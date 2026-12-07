@@ -3,6 +3,7 @@
   "app_id": 54932850,
   "update_dev": true,
   "update_prod": false,
+  "noprompt": true,
   "endpoints": {
     "mobile": "index.html",
     "mvk": "index.html",

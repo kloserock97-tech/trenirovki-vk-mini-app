@@ -1,0 +1,24 @@
+import { motion, useDragControls } from 'motion/react';
+import { haptic, pageSpring, pageVariants } from '../motion';
+import { IconButton } from './Button';
+
+/** Push screen: slides in from the right; a swipe from the left edge goes back. */
+export function Screen({ app, className, onBack, children }) {
+  const controls = useDragControls();
+  return <motion.main className={'wk-screen ' + className} custom={app.dir} variants={pageVariants} initial="enter" animate="center" exit="exit"
+    transition={pageSpring} drag={onBack ? 'x' : false} dragListener={false} dragControls={controls} dragConstraints={{ left: 0, right: 0 }}
+    dragElastic={{ left: 0, right: 0.9 }} dragMomentum={false}
+    onDragEnd={(_, info) => { if (info.offset.x > 100 || info.velocity.x > 600) { haptic.tap(); onBack(); } }}
+    onPointerDown={event => { if (onBack && event.clientX - event.currentTarget.getBoundingClientRect().left < 28) controls.start(event); }}>
+    {children}
+  </motion.main>;
+}
+
+
+export function ScreenHeader({ title, onBack, action }) {
+  return <header className="wk-navbar wk-account__header">
+    <IconButton icon="profile-back" label="Назад" variant="plain" size={48} onClick={onBack} />
+    <h1>{title}</h1>
+    {action ?? <span />}
+  </header>;
+}

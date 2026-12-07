@@ -18,6 +18,28 @@ function App() {
   }, []);
 
   useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const root = document.getElementById('root');
+    const fit = () => {
+      if (viewport.scale === 1) {
+        root.style.setProperty('--wk-viewport-height', viewport.height + 'px');
+        root.style.setProperty('--wk-viewport-top', viewport.offsetTop + 'px');
+      } else {
+        root.style.removeProperty('--wk-viewport-height');
+        root.style.removeProperty('--wk-viewport-top');
+      }
+    };
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!bridge.isEmbedded()) return;
     let active = true;
     const update = data => { if (active) setConfig(current => ({ ...current, ...data })); };

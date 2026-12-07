@@ -4,6 +4,7 @@ import { phoneDecorator } from './Specimen';
 const today = '2026-12-03';
 const withPlan = { schedule: { days: [3, 4], key: 'body-20' }, focus: 'body', minutes: 20,
   history: [{ day: '2026-11-26', key: 'body-20', completed: 5, total: 5 }, { day: '2026-11-27', key: 'body-20', completed: 3, total: 5 }] };
+const health = { limits: 'Без прыжков', measurements: { height: '170', weight: '65' } };
 const fresh = { ...withPlan, history: [], fresh: true };
 const doneToday = { ...withPlan, history: [{ day: today, key: 'body-20', completed: 5, total: 5 }, ...withPlan.history] };
 const run = { key: 'body-20', step: 0, phase: 'work', elapsed: 42, completed: [], day: today, paused: false, loading: false };
@@ -45,3 +46,24 @@ export const Move = { name: '4.2 · Перенос занятия', args: { init
 export const Technique = { name: '6.3 · Техника упражнения', args: { initialState: withPlan, initialScreen: 'complex', initialSheet: 'technique:1689' } };
 export const VkInsets = { name: 'Безопасные отступы VK', args: { initialState: withPlan, insets: { top: 44, bottom: 34 } } };
 export const Wide = { name: 'Широкое окно', parameters: { phone: false }, decorators: [Story => <div style={{ height: '100vh' }}><Story /></div>], args: { initialState: withPlan, wide: true } };
+
+export const Profile = { name: '9.1 · Профиль', args: { initialScreen: 'profile' } };
+export const ProfileSaved = { name: '9.1 · Профиль с заполненными данными', args: { initialScreen: 'profile', initialState: health } };
+export const LimitsEmpty = { name: '9.2 · Физические ограничения не указаны', args: { initialScreen: 'limits' } };
+export const LimitsEdit = { name: '9.3–9.4 · Ввод физических ограничений', args: { initialScreen: 'edit-limit' } };
+export const LimitsSaved = { name: '9.5 · Физические ограничения указаны', args: { initialScreen: 'limits', initialState: health } };
+export const LimitsNone = { name: '9.6 · Ограничений нет', args: { initialScreen: 'limits', initialState: { limits: '' } } };
+export const MeasurementsEmpty = { name: '9.7 · Измерений пока нет', args: { initialScreen: 'measurements' } };
+export const MeasurementsEdit = { name: '9.8 · Изменение измерений', args: { initialScreen: 'edit-measurements' } };
+export const MeasurementsSaved = { name: '9.9 · Измерения сохранены', args: { initialScreen: 'measurements', initialState: health } };
+export const Reminders = { name: '8.1 · Напоминания на сегодня и завтра', args: { initialScreen: 'reminders', initialState: withPlan } };
+export const ReminderSettings = { name: '8.2 · Настройки напоминаний', args: { initialScreen: 'reminder-settings', initialState: withPlan } };
+export const RemindersOff = { name: '8.3 · Напоминания выключены', args: { initialScreen: 'reminders', initialState: { reminderMode: 'off' } } };
+export const RemindersEmpty = { name: '8.4 · Нет ближайших напоминаний', args: { initialScreen: 'reminders' } };
+export const ReminderMode = { name: '1.12 · Шторка выбора напоминаний', args: { initialSheet: 'reminder-mode', initialState: withPlan } };
+export const ReminderMoved = { name: '4.7 · Напоминание о переносе', args: { initialScreen: 'reminders', initialState: {
+  ...withPlan, moved: { [today]: '2026-12-06' }, reminderUpdates: [{ id: 'move-demo', type: 'moved', from: today, to: '2026-12-06', created: today }],
+} } };
+export const ReminderCancelled = { name: '4.11 · Напоминание об отмене', args: { initialScreen: 'reminders', initialState: {
+  ...withPlan, cancelled: [today], reminderUpdates: [{ id: 'cancel-demo', type: 'cancelled', from: today, to: null, created: today }],
+} } };

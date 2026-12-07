@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Icon } from './Icon';
 import { Button } from './Button';
 import { weekdayShort, weekdayTitle } from '../calendar';
@@ -46,29 +46,21 @@ export function CalendarHandle({ expanded = false, onClick, stretch }) {
   </motion.button>;
 }
 
-/** Pull-down zone around the handle: the panel stretches with the finger and opens the month past the threshold. */
+/** Pulling on the handle opens the month without moving the weekly header. */
 function PullToExpand({ onExpand, children }) {
-  const pull = useMotionValue(0);
-  const stretch = useTransform(pull, [0, 60], [1, 1.6]);
   const armed = useRef(false);
-  return <>
-    <motion.div className="wk-week__pull" style={{ height: pull }} aria-hidden="true" />
-    <motion.div className="wk-week__handle-row" style={{ touchAction: 'none' }}
-      onPan={(_, info) => {
-        const next = Math.max(0, Math.min(72, info.offset.y * 0.55));
-        pull.set(next);
-        if (next > 36 && !armed.current) { armed.current = true; haptic.select(); }
-        if (next <= 36) armed.current = false;
-      }}
-      onPanEnd={(_, info) => {
-        const open = info.offset.y > 60 || info.velocity.y > 450;
-        animate(pull, 0, spring);
-        armed.current = false;
-        if (open) { haptic.press(); onExpand?.(); }
-      }}>
-      {children(stretch)}
-    </motion.div>
-  </>;
+  return <motion.div className="wk-week__handle-row" style={{ touchAction: 'none' }}
+    onPan={(_, info) => {
+      const ready = info.offset.y > 60;
+      if (ready && !armed.current) haptic.select();
+      armed.current = ready;
+    }}
+    onPanEnd={(_, info) => {
+      armed.current = false;
+      if (info.offset.y > 60 || info.velocity.y > 650) { haptic.press(); onExpand?.(); }
+    }}>
+    {children}
+  </motion.div>;
 }
 
 /** Horizontal pager: swipe left/right (or flick) to move by one page. */
@@ -111,16 +103,16 @@ export function WeekStrip({ period, days, selected, onSelect, onExpand, showToda
         })}
       </div>
     </Pager>
-    <PullToExpand onExpand={onExpand}>{stretch => <>
+    <PullToExpand onExpand={onExpand}>
       <span className="wk-week__side" />
-      <CalendarHandle onClick={onExpand} stretch={stretch} />
+      <CalendarHandle onClick={onExpand} />
       <span className="wk-week__side">
         <AnimatePresence>{showToday && <motion.button type="button" className="wk-text-chip" onClick={() => { haptic.tap(); onToday?.(); }}
           onPointerDown={event => event.stopPropagation()}
           initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} whileTap={tapSmall} transition={spring}>Сегодня</motion.button>}
         </AnimatePresence>
       </span>
-    </>}</PullToExpand>
+    </PullToExpand>
   </section>;
 }
 

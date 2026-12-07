@@ -1,3 +1,29 @@
+import profileAsset0 from "../assets/profile/profile.svg";
+import profileAsset1 from "../assets/profile/bell.svg";
+import profileAsset2 from "../assets/profile/back.svg";
+import profileAsset3 from "../assets/profile/info.svg";
+import profileAsset4 from "../assets/profile/list.svg";
+import profileAsset5 from "../assets/profile/chevron.svg";
+import profileAsset6 from "../assets/profile/settings.svg";
+import profileAsset7 from "../assets/profile/calendar.svg";
+import profileAsset8 from "../assets/profile/empty.svg";
+import profileAsset9 from "../assets/profile/info-small.svg";
+import profileAsset10 from "../assets/profile/check-small.svg";
+
+const images = {
+  'profile': profileAsset0,
+  'profile-bell': profileAsset1,
+  'profile-back': profileAsset2,
+  'profile-info': profileAsset3,
+  'profile-list': profileAsset4,
+  'profile-chevron': profileAsset5,
+  'reminder-settings': profileAsset6,
+  'reminder-calendar': profileAsset7,
+  'reminder-empty': profileAsset8,
+  'limits-info': profileAsset9,
+  'limits-check': profileAsset10,
+};
+
 const paths = {
   calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="3.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   'chevron-right': <path d="m9.5 6 6 6-6 6" />,
@@ -31,9 +57,10 @@ const paths = {
   wifi: <><path d="M3.5 9a12 12 0 0 1 17 0M6.5 12.2a7.5 7.5 0 0 1 11 0M9.5 15.3a3.2 3.2 0 0 1 5 0" /><circle cx="12" cy="18.5" r="1" fill="currentColor" /></>,
 };
 
-export const iconNames = Object.keys(paths);
+export const iconNames = [...Object.keys(paths), ...Object.keys(images)];
 
 export function Icon({ name, size = 24, stroke = 1.8, className, title, ...rest }) {
+  if (images[name]) return <img className={className} src={images[name]} alt={title ?? ''} {...rest} />;
   return <svg className={'wk-icon' + (className ? ' ' + className : '')} width={size} height={size} viewBox="0 0 24 24" fill="none"
     stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round"
     role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title} {...rest}>

@@ -1,0 +1,88 @@
+/* «Тренировки · Токены» — mirrors the Figma variable collection 646:11442 and the «Тренировки / *» text styles. */
+:root {
+  /* Text */
+  --wk-text-primary: #0d0d0d;
+  --wk-text-secondary: #4d4d53;
+  --wk-text-tertiary: #75757c;
+  --wk-text-accent: #0066dd;
+  --wk-text-on-accent: #ffffff;
+  --wk-text-card-title: #242225;
+
+  /* Surfaces */
+  --wk-bg-screen: #f4f4f4;
+  --wk-bg-surface: #ffffff;
+  --wk-bg-secondary: rgba(0, 0, 0, 0.05);
+  --wk-bg-inverse: #0d0d0d;
+  --wk-bg-image: #f4f2f5;
+  --wk-calendar-planned: #ecedf1;
+
+  /* Accent (VK blue) */
+  --wk-accent: #0077ff;
+  --wk-accent-soft: rgba(0, 119, 255, 0.1);
+  --wk-accent-gradient: linear-gradient(180deg, #2b8cff 0%, #0068e6 100%);
+
+  /* Borders */
+  --wk-border-divider: rgba(0, 0, 0, 0.12);
+  --wk-border-outline: rgba(0, 0, 0, 0.22);
+  --wk-card-divider: #edebee;
+
+  /* Statuses */
+  --wk-status-done: #4bb34b;
+  --wk-status-done-soft: #e9f6e9;
+  --wk-status-done-text: #2e7d32;
+  --wk-status-partial: #ffa000;
+  --wk-status-partial-soft: #fff3dc;
+  --wk-status-partial-text: #8a5200;
+  --wk-status-missed: #e64646;
+  --wk-status-missed-soft: #fdecec;
+  --wk-status-missed-text: #c62828;
+
+  /* Spacing */
+  --wk-space-screen: 16px;
+  --wk-space-section: 24px;
+  --wk-space-title: 8px;
+  --wk-space-chips: 6px;
+  --wk-space-row: 12px;
+  --wk-space-card: 16px;
+  --wk-space-illustration: 8px;
+  --wk-stroke: 1px;
+
+  /* Radii */
+  --wk-radius-chip: 14px;
+  --wk-radius-control: 14px;
+  --wk-radius-card: 24px;
+  --wk-radius-sheet: 32px;
+  --wk-radius-pill: 999px;
+
+  /* Elevation */
+  --wk-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --wk-shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.12);
+  --wk-shadow-accent: 0 6px 16px rgba(0, 119, 255, 0.28);
+
+  /* Typography */
+  --wk-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', Inter, Roboto, 'Segoe UI', system-ui, sans-serif;
+  --wk-type-display: 700 40px/44px var(--wk-font);
+  --wk-type-card-title: 700 28px/32px var(--wk-font);
+  --wk-type-day-title: 700 22px/26px var(--wk-font);
+  --wk-type-section: 700 20px/24px var(--wk-font);
+  --wk-type-metric: 600 22px/26px var(--wk-font);
+  --wk-type-screen-title: 600 17px/22px var(--wk-font);
+  --wk-type-row-title: 600 16px/20px var(--wk-font);
+  --wk-type-body: 400 16px/22px var(--wk-font);
+  --wk-type-hint: 400 15px/20px var(--wk-font);
+  --wk-type-action: 600 15px/20px var(--wk-font);
+  --wk-type-caption: 400 14px/18px var(--wk-font);
+  --wk-type-chip: 500 14px/18px var(--wk-font);
+  --wk-type-overline: 500 13px/18px var(--wk-font);
+  --wk-type-counter: 600 13px/18px var(--wk-font);
+  --wk-type-weekday: 600 12px/14px var(--wk-font);
+  --wk-type-date: 600 18px/22px var(--wk-font);
+  --wk-type-month-in-date: 600 10px/12px var(--wk-font);
+
+  --wk-tracking-display: -0.05em;
+  --wk-tracking-title: -0.03em;
+  --wk-tracking-body: -0.02em;
+  --wk-tracking-caps: 0.04em;
+
+  --wk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

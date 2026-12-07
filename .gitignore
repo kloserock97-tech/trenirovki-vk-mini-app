@@ -1,0 +1,8 @@
+node_modules/
+dist/
+storybook-static/
+build.zip
+.DS_Store
+*.log
+.env*
+vk-hosting-token*

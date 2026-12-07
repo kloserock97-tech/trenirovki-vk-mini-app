@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { Gallery, Specimen } from './Specimen';
+import { CalendarLegend, DateChip, DayDock, ModeBanner, MonthCalendar, WeekStrip } from '../components/Calendar';
+import { buildMonth, buildWeek, parse, periodTitle } from '../calendar';
+import { covers } from '../data';
+
+const today = parse('2026-12-03');
+const planState = { schedule: { days: [3, 4], key: 'body-20' }, history: [
+  { day: '2026-11-26', key: 'body-20', completed: 5, total: 5 }, { day: '2026-11-27', key: 'body-20', completed: 2, total: 5 },
+], oneOff: {}, cancelled: [], moved: {} };
+const statuses = [['rest', 'Отдых'], ['planned', 'Запланировано'], ['double', 'Два занятия'], ['done', 'Выполнено'], ['partial', 'Частично'], ['missed', 'Пропущено']];
+const accents = [['none', 'Обычный'], ['selected', 'Выбрано'], ['today', 'Сегодня'], ['today-selected', 'Сегодня выбрано']];
+
+export default {
+  title: 'Компоненты/Календарь',
+  component: DateChip,
+};
+
+export const Chip = {
+  name: 'Чип даты',
+  args: { weekday: 'чт', date: 3, status: 'planned', accent: 'none', kind: 'body' },
+  argTypes: {
+    status: { control: 'select', options: statuses.map(s => s[0]) },
+    accent: { control: 'select', options: accents.map(a => a[0]) },
+    kind: { control: 'inline-radio', options: ['body', 'balance'] },
+  },
+  decorators: [Story => <div className="wk-root" style={{ background: '#fff', padding: 24, borderRadius: 20, display: 'inline-block' }}><Story /></div>],
+};
+
+export const ChipMatrix = {
+  name: 'Чип даты · все состояния',
+  render: () => <Gallery title="Календарь / Чип даты" description="Монохромные статусы: выполнено — чёрная заливка, частично — чёрный контур, запланировано — светло-серая заливка, пропуск — зачёркнутое число. Синий — только сегодня и выбранный день." columns={4}>
+    {statuses.flatMap(([s, sl]) => accents.map(([a, al]) => <Specimen key={s + a} label={sl} note={al} surface="white">
+      <DateChip weekday="чт" date={3} status={s} accent={a} />
+    </Specimen>))}
+  </Gallery>,
+};
+
+export const Week = {
+  name: 'Неделя',
+  render: () => {
+    const days = buildWeek(planState, today);
+    const [selected, setSelected] = useState(null);
+    return <div className="wk-root" style={{ maxWidth: 393, background: 'var(--wk-bg-screen)', paddingBottom: 24 }}>
+      <WeekStrip period={periodTitle(days.map(d => d.date))} days={days} selected={selected} onSelect={d => setSelected(d.key)}
+        showToday={selected != null && selected !== '2026-12-03'} onToday={() => setSelected(null)} />
+    </div>;
+  },
+};
+
+export const WeekStates = {
+  name: 'Неделя · варианты',
+  render: () => <Gallery title="Календарь / Неделя" description="Ручка всегда по центру: кнопка «Сегодня» занимает левую колонку и не сдвигает композицию." columns={2}>
+    <Specimen label="До настройки" note="только сегодняшний день" surface="none" width={393}>
+      <WeekStrip period="Ноябрь — декабрь" days={buildWeek({}, today)} />
+    </Specimen>
+    <Specimen label="План Чт + Пт" note="прошлое и будущее" surface="none" width={393}>
+      <WeekStrip period="Ноябрь — декабрь" days={buildWeek(planState, today)} />
+    </Specimen>
+    <Specimen label="Выбран другой день" note="кнопка «Сегодня» слева" surface="none" width={393}>
+      <WeekStrip period="Ноябрь — декабрь" days={buildWeek(planState, today)} selected="2026-12-04" showToday />
+    </Specimen>
+    <Specimen label="Прошлая неделя" note="выполнено и частично" surface="none" width={393}>
+      <WeekStrip period="Ноябрь" days={buildWeek(planState, today, -1)} showToday />
+    </Specimen>
+  </Gallery>,
+};
+
+export const Month = {
+  name: 'Месяц',
+  render: () => {
+    const [selected, setSelected] = useState('2026-12-03');
+    return <div className="wk-root" style={{ maxWidth: 393, display: 'grid', gap: 12 }}>
+      <MonthCalendar title="Декабрь 2026" weeks={buildMonth(planState, today, 2026, 11)} selected={selected} onSelect={d => setSelected(d.key)} onPrev={() => {}} onNext={() => {}} />
+    </div>;
+  },
+};
+
+export const Dock = {
+  name: 'Док дня · варианты',
+  render: () => <Gallery title="Календарь / Док дня" columns={2}>
+    <Specimen label="Запланировано" surface="none" width={360}><DayDock variant="planned" dateLabel="Чт, 3 декабря · сегодня" title="Занятие на всё тело" caption="20 мин · 5 упражнений" image={covers.body} onOpen={() => {}} onStart={() => {}} /></Specimen>
+    <Specimen label="Свободный день" surface="none" width={360}><DayDock variant="free" dateLabel="Сб, 5 декабря" title="Нет занятия" caption="День отдыха" /></Specimen>
+    <Specimen label="Пропущено" surface="none" width={360}><DayDock variant="missed" dateLabel="Пт, 27 ноября" title="Занятие на всё тело" caption="Пропущено · 20 мин" image={covers.body} onOpen={() => {}} /></Specimen>
+    <Specimen label="Выполнено" surface="none" width={360}><DayDock variant="done" dateLabel="Чт, 26 ноября" title="Занятие на всё тело" caption="Выполнено · 20 мин" image={covers.body} onOpen={() => {}} /></Specimen>
+  </Gallery>,
+};
+
+export const Misc = {
+  name: 'Легенда и баннер режима',
+  render: () => <Gallery columns={2}>
+    <Specimen label="Календарь / Легенда" surface="white"><CalendarLegend /></Specimen>
+    <Specimen label="Календарь / Баннер режима" note="во время переноса"><ModeBanner onCancel={() => {}}>Выберите новый день для занятия</ModeBanner></Specimen>
+  </Gallery>,
+};

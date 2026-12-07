@@ -456,3 +456,6 @@ button.wk-session-row { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .wk-root *, .wk-root *::before, .wk-root *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Logo: squat inside the progress ring (animated with SMIL, see components/Logo.jsx). */
+.wk-logo { display: block; flex: none; }

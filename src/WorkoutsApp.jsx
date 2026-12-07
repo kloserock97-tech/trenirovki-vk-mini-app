@@ -9,6 +9,8 @@ import { CalendarHandle, DayDock, ModeBanner, MonthCalendar, WeekStrip } from '.
 import { ComplexCover, DayCard, ExerciseRow, ListRow, NoticeCard, PlanReadyCard, PlanStartCard, ScheduledCard, SessionRow, WeekSummary } from './components/Cards';
 import { FeedbackCard, ResultCard } from './components/Feedback';
 import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, PlayerSkeleton, RepsCounter, TimerRing, TipRow, clock2 } from './components/Player';
+import { Logo } from './components/Logo';
+import { PullToRefresh } from './components/PullToRefresh';
 import { ActionRow, ChoiceChip, DateOption, OptionRow, SelectionTip, SessionSummary, SettingRow, Sheet, SheetFooter, WeekdayToggle } from './components/Sheet';
 import { addDays, buildMonth, buildWeek, dayStatus, iso, monthGenitive, monthNominative, parse,
   periodTitle, plannedOn, startOfWeek, weekday, weekdayFull, weekdayShort, weekdayTitle } from './calendar';
@@ -56,9 +58,16 @@ const weeksBetween = (a, b) => Math.round((startOfWeek(a) - startOfWeek(b)) / (7
 /** «Тренировки» mini app. All screens are assembled from the workouts design-system components. */
 export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'home', initialSheet = null, initialRun, initialSelected = null, persist = true,
   wide = false, insets, mediaState }) {
-  const today = useMemo(() => todayProp ? (typeof todayProp === 'string' ? parse(todayProp) : todayProp) : new Date(), [todayProp]);
+  const [now, setNow] = useState(() => new Date());
+  const today = useMemo(() => todayProp ? (typeof todayProp === 'string' ? parse(todayProp) : todayProp) : now, [todayProp, now]);
   const todayKey = iso(today);
-  const [state, setState] = useStoredState(initialState, persist && !initialState);
+  const stored = persist && !initialState;
+  const [state, setState] = useStoredState(initialState, stored);
+  /** Pull-to-refresh: re-read saved progress and roll «today» over if the date changed while the app was open. */
+  const refresh = useCallback(async () => {
+    if (stored) try { const saved = JSON.parse(localStorage.getItem(STORAGE)); if (saved) setState({ ...emptyState, ...saved }); } catch { /* keep current */ }
+    setNow(new Date());
+  }, [stored, setState]);
   const [stack, setStack] = useState(() => [initialScreen === 'month' ? 'home' : initialScreen]);
   const [dir, setDir] = useState(0);
   const screen = stack.at(-1);
@@ -149,7 +158,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   const app = { state, setState, today, todayKey, plan, week, thisWeek, todayPlan, todayStatus, upcoming, weekPlanned, weekDone, go, back, home, sheet, setSheet, notify,
     selected, setSelected, weekOffset, setWeekOffset, weekDir, setWeekDir, monthOffset, setMonthOffset, monthDir, setMonthDir, moving, setMoving,
     target, setTarget, view, setView, run, setRun, startRun, finishRun, openComplex, openMonth, closeMonth, cancelSession, moveSession, addOneOff, toggleSaved,
-    mediaState, screen, expanded, draft, dir };
+    mediaState, screen, expanded, draft, dir, refresh };
 
   return <MotionConfig reducedMotion="user">
     <div className="wk-root wk-app" data-wide={wide || undefined} style={style}>
@@ -196,11 +205,10 @@ function Toast({ toast, onClose }) {
   </motion.div>;
 }
 
-function TopBar({ app }) {
+function TopBar() {
   return <div className="wk-topbar">
     <span className="wk-topbar__side">
-      <IconButton icon="user" label="Профиль" variant="plain" />
-      <IconButton icon="bell" label="Напоминания" variant="plain" onClick={() => app.setSheet('schedule')} />
+      <Logo size={28} title="" />
     </span>
     <h1>Тренировки</h1>
     <span className="wk-topbar__side" />
@@ -215,32 +223,33 @@ function Home({ app }) {
   const showToday = Boolean(selected) || weekOffset !== 0;
   return <Screen app={app} className="wk-screen--home">
     <div className="wk-home__head">
-      <TopBar app={app} />
+      <TopBar />
       <WeekStrip period={periodTitle(week.map(d => d.date))} days={week} selected={sel} direction={weekDir}
         onSelect={day => setSelected(day.key)} onExpand={openMonth}
         onPage={d => { setWeekDir(d); setWeekOffset(o => o + d); }}
         showToday={showToday} onToday={() => { setWeekDir(-Math.sign(weekOffset)); setWeekOffset(0); setSelected(todayKey); }} />
     </div>
-    <div className="wk-screen__content">
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.div key={sel === todayKey ? 'today' : sel} className="wk-home__day" initial={{ opacity: 0, x: weekDir >= 0 ? 24 : -24 }} animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, scale: 0.98 }} transition={spring}>
-          {sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} hasPlan={hasPlan} />
-            : hasPlan ? <TodayWithPlan app={app} /> : <TodayWithoutPlan app={app} />}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+    <PullToRefresh className="wk-home__scroll" onRefresh={app.refresh}>
+      <div className="wk-screen__content">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div key={sel === todayKey ? 'today' : sel} className="wk-home__day" initial={{ opacity: 0, x: weekDir >= 0 ? 24 : -24 }} animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, scale: 0.98 }} transition={spring}>
+            {sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} hasPlan={hasPlan} />
+              : hasPlan ? <TodayWithPlan app={app} /> : <TodayWithoutPlan app={app} />}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </PullToRefresh>
   </Screen>;
 }
 
 function TodayWithoutPlan({ app }) {
-  const { state, go, setSheet, setView, plan } = app;
+  const { go, setSheet, setView, plan } = app;
   return <>
     <PlanStartCard image={covers.body} title="Начните с трёх тренировок в неделю" description="20 минут дома, без инвентаря"
       onSetup={() => setSheet('schedule')} onOneOff={() => { setView({ key: plan.key, day: null }); go('complex'); }} />
     <div className="wk-card wk-group">
       <ListRow icon="list" title="Подборки тренировок" caption="По времени и типу занятия" onClick={() => setSheet('pick')} />
-      <ListRow icon="bell" title="Напоминания" caption={state.reminders ? 'Утром в день занятия' : 'Выключены'} onClick={() => setSheet('schedule')} />
     </div>
   </>;
 }
@@ -268,10 +277,9 @@ function TodayWithPlan({ app }) {
       <PlanReadyCard days={state.schedule.days} perWeek={perWeek(state.schedule.days.length)} onEdit={() => setSheet('schedule')}
         session={fp && { image: fp.thumb, overline: relDate(first, today), title: fp.title, caption: fp.meta }}
         onOpen={fp ? () => openComplex(fp.key, iso(first)) : undefined}
-        reminder={state.reminders ? 'Напомним за день и в день тренировки' : 'Напоминания выключены'}
         onStart={todayPlan && todayStatus === 'planned' ? () => startRun(todayPlan) : undefined} />
-      <NoticeCard title="Уточните физические ограничения" action="Уточнить ограничения" onAction={() => app.notify('Раздел ограничений появится в следующей версии')}>
-        Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.
+      <NoticeCard title="Учитывайте физические ограничения">
+        Перед началом просмотрите упражнения. Пропустите движения, которые вызывают боль или которых вам рекомендовали избегать.
       </NoticeCard>
     </>;
   }
@@ -581,11 +589,10 @@ function ScheduleSheet({ app }) {
   const { state, setState, today, plan, setSheet, notify, draft, setSelected, setWeekOffset, todayKey } = app;
   const [days, setDays] = useState(draft.current ?? state.schedule?.days ?? [weekday(today)]);
   const [touched, setTouched] = useState(Boolean(state.schedule || draft.current));
-  const [reminders, setReminders] = useState(state.reminders);
   const toggle = d => { setTouched(true); setDays(ds => ds.includes(d) ? ds.filter(x => x !== d) : [...ds, d]); };
   const close = () => { draft.current = null; setSheet(null); };
   const save = () => {
-    setState(s => ({ ...s, schedule: { days: days.slice().sort(), key: plan.key }, reminders, fresh: true }));
+    setState(s => ({ ...s, schedule: { days: days.slice().sort(), key: plan.key }, fresh: true }));
     draft.current = null; setSheet(null); setSelected(todayKey); setWeekOffset(0); haptic.success();
     notify('Расписание сохранено: ' + daysLabel(days));
   };
@@ -606,7 +613,6 @@ function ScheduleSheet({ app }) {
     </div>
     <div>
       <SettingRow label="Комплекс" value={plan.title + ' · ' + plan.minutes + ' мин'} image={plan.thumb} onClick={() => { draft.current = days; setSheet('pick:schedule'); }} />
-      <SettingRow label="Напоминания" value={reminders ? 'Утром в день занятия' : 'Выключены'} icon="bell" trailing="toggle" checked={reminders} onToggle={setReminders} divider={false} />
     </div>
   </Sheet>;
 }

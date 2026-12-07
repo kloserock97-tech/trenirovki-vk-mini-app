@@ -6,11 +6,29 @@
   background: var(--wk-bg-screen); will-change: transform; }
 .wk-screen__content { padding: 16px var(--wk-space-screen) 0; display: grid; gap: var(--wk-space-section); }
 
-/* Home: status bar, title bar and week strip are one white panel with a rounded bottom. */
-.wk-home__head { position: sticky; top: 0; z-index: 5; background: var(--wk-bg-surface); border-radius: 0 0 var(--wk-radius-sheet) var(--wk-radius-sheet);
+/* Home: status bar, title bar and week strip are one white panel with a rounded bottom. It stays fixed;
+   only the area below scrolls and can be pulled down to refresh. */
+.wk-screen--home { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0; }
+.wk-home__head { position: relative; flex: none; z-index: 5; background: var(--wk-bg-surface); border-radius: 0 0 var(--wk-radius-sheet) var(--wk-radius-sheet);
   box-shadow: 0 1px 0 var(--wk-border-divider), 0 8px 24px rgba(0, 0, 0, .05); }
 .wk-home__head .wk-week { padding-top: 0; background: transparent; box-shadow: none; }
 .wk-home__day { display: grid; gap: var(--wk-space-section); }
+/* The scroll area tucks under the panel's rounded corners so content slides beneath them. */
+.wk-home__scroll { flex: 1; min-height: 0; margin-top: calc(-1 * var(--wk-radius-sheet)); padding-top: var(--wk-radius-sheet);
+  padding-bottom: calc(var(--wk-safe-bottom, 0px) + 24px); }
+
+/* Pull to refresh: the background and the header stay; only the content moves down and reveals the indicator. */
+.wk-ptr-scroll { position: relative; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+.wk-ptr-content { position: relative; z-index: 1; will-change: transform; }
+.wk-ptr { position: absolute; z-index: 0; left: 0; right: 0; top: calc(var(--wk-radius-sheet) + 12px); display: flex; flex-direction: column; align-items: center; gap: 6px;
+  pointer-events: none; }
+.wk-ptr__ring { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--wk-bg-surface);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .08), 0 0 0 1px rgba(0, 0, 0, .03); }
+.wk-ptr__pop { display: grid; place-items: center; }
+.wk-ptr__track { fill: none; stroke: var(--wk-bg-secondary); stroke-width: 3; }
+.wk-ptr__arc { fill: none; stroke: var(--wk-text-tertiary, #99a2ad); stroke-width: 3; stroke-linecap: round; transition: stroke .2s; }
+.wk-ptr__ring[data-phase="armed"] .wk-ptr__arc, .wk-ptr__ring[data-phase="refreshing"] .wk-ptr__arc { stroke: var(--wk-accent); }
+.wk-ptr__label { font: var(--wk-type-caption, 500 13px/16px system-ui); color: var(--wk-text-secondary); }
 .wk-topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 52px; padding: calc(var(--wk-safe-top, 0px) + 4px) 8px 0; background: transparent; }
 .wk-topbar__side { display: flex; }
 .wk-topbar h1 { text-align: center; font: var(--wk-type-screen-title); letter-spacing: -0.03em; }

@@ -39,25 +39,29 @@ export const ChipMatrix = {
 export const Week = {
   name: 'Неделя',
   render: () => {
-    const days = buildWeek(planState, today);
+    const [offset, setOffset] = useState(0);
+    const [dir, setDir] = useState(0);
+    const days = buildWeek(planState, today, offset);
     const [selected, setSelected] = useState(null);
     return <div className="wk-root" style={{ maxWidth: 393, background: 'var(--wk-bg-screen)', paddingBottom: 24 }}>
-      <WeekStrip period={periodTitle(days.map(d => d.date))} days={days} selected={selected} onSelect={d => setSelected(d.key)}
-        showToday={selected != null && selected !== '2026-12-03'} onToday={() => setSelected(null)} />
+      <WeekStrip period={periodTitle(days.map(d => d.date))} days={days} selected={selected} onSelect={d => setSelected(d.key)} direction={dir}
+        onPage={d => { setDir(d); setOffset(o => o + d); }} onExpand={() => {}}
+        showToday={offset !== 0 || (selected != null && selected !== '2026-12-03')} onToday={() => { setDir(-Math.sign(offset)); setOffset(0); setSelected(null); }} />
+      <p className="wk-caption" style={{ padding: '12px 16px' }}>Свайп влево/вправо листает недели, потяните ручку вниз — откроется месяц.</p>
     </div>;
   },
 };
 
 export const WeekStates = {
   name: 'Неделя · варианты',
-  render: () => <Gallery title="Календарь / Неделя" description="Ручка всегда по центру: кнопка «Сегодня» занимает левую колонку и не сдвигает композицию." columns={2}>
+  render: () => <Gallery title="Календарь / Неделя" description="Ручка всегда по центру: кнопка «Сегодня» занимает правую колонку и не сдвигает композицию." columns={2}>
     <Specimen label="До настройки" note="только сегодняшний день" surface="none" width={393}>
       <WeekStrip period="Ноябрь — декабрь" days={buildWeek({}, today)} />
     </Specimen>
     <Specimen label="План Чт + Пт" note="прошлое и будущее" surface="none" width={393}>
       <WeekStrip period="Ноябрь — декабрь" days={buildWeek(planState, today)} />
     </Specimen>
-    <Specimen label="Выбран другой день" note="кнопка «Сегодня» слева" surface="none" width={393}>
+    <Specimen label="Выбран другой день" note="кнопка «Сегодня» справа" surface="none" width={393}>
       <WeekStrip period="Ноябрь — декабрь" days={buildWeek(planState, today)} selected="2026-12-04" showToday />
     </Specimen>
     <Specimen label="Прошлая неделя" note="выполнено и частично" surface="none" width={393}>

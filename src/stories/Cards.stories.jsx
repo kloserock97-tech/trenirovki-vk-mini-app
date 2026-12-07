@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
-import { ComplexCover, ComplexPickCard, CoverTag, DayRow, ExerciseRow, ListRow, PlanSavedCard, PlanStartCard, ScheduledCard, WeekSummary } from '../components/Cards';
+import { Button } from '../components/Button';
+import { ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanReadyCard, PlanStartCard, ScheduledCard, SessionRow, WeekSummary } from '../components/Cards';
 import { covers, plans } from '../data';
 
 const body = plans['body-20'];
@@ -13,14 +14,26 @@ export const Cards = {
     <Specimen label="Карточка / Старт плана" surface="none" width={361}>
       <PlanStartCard image={covers.body} title="Начните с трёх тренировок в неделю" description="20 минут дома, без инвентаря" onSetup={() => {}} onOneOff={() => {}} />
     </Specimen>
-    <Specimen label="Карточка / Запланированное занятие" note="фото во всю ширину, «Ещё» — перенос и отмена" surface="none" width={361}>
+    <Specimen label="Карточка / Запланированное занятие" note="свайп влево или долгое нажатие — перенос и отмена" surface="none" width={361}>
       <ScheduledCard image={covers.body} title="Занятие на всё тело" caption="20 мин · 5 упражнений" onOpen={() => {}} onMore={() => {}} />
     </Specimen>
     <Specimen label="Карточка / Запланированное занятие" note="отменено" surface="none" width={361}>
       <ScheduledCard image={covers.balance} badge="Отменено" title="Подвижность и баланс" caption="15 мин · 4 упражнения" state="cancelled" onOpen={() => {}} />
     </Specimen>
-    <Specimen label="Карточка / План сохранён" surface="none" width={361}>
-      <PlanSavedCard image={covers.body} days="Чт и Пт, каждую неделю" complex={{ title: body.title, meta: body.meta }} onOpen={() => {}} onEdit={() => {}} />
+    <Specimen label="Карточка / План готов" note="1.8 · после сохранения расписания" surface="none" width={361}>
+      <PlanReadyCard days={[3, 4]} perWeek="2 тренировки в неделю" onEdit={() => {}} onStart={() => {}} onOpen={() => {}}
+        session={{ image: covers.thumb, overline: 'Сегодня · чт, 3 декабря', title: body.title, caption: body.meta }} reminder="Напомним за день и в день тренировки" />
+    </Specimen>
+    <Specimen label="Карточка / Уведомление" surface="none" width={361}>
+      <NoticeCard title="Уточните физические ограничения" action="Уточнить ограничения">Укажите травмы или движения, которых вам нужно избегать.</NoticeCard>
+    </Specimen>
+    <Specimen label="Карточка / День" note="3.13 · выбран день без тренировки" surface="none" width={361}>
+      <DayCard title="5 декабря" tag="5 декабря · без тренировки" caption="Обычные дни занятий · четверг и пятница" onEdit={() => {}}>
+        <Button variant="secondary" block>Добавить занятие</Button>
+      </DayCard>
+    </Specimen>
+    <Specimen label="Карточка / Строка занятия" surface="none" width={361}>
+      <div className="wk-card" style={{ width: '100%' }}><SessionRow image={covers.thumb} overline="Сегодня · чт, 3 декабря" accent title={body.title} caption={body.meta} onClick={() => {}} /></div>
     </Specimen>
     <Specimen label="Сводка недели" note="0 из 2 / 1 из 2 / 2 из 2" surface="none" width={361}>
       <div style={{ display: 'grid', gap: 8, width: '100%' }}>
@@ -37,17 +50,17 @@ export const Complex = {
   render: () => {
     const [pick, setPick] = useState('body');
     return <Gallery title="Комплекс" columns={2}>
-      <Specimen label="Комплекс / Обложка" surface="none" width={393}>
+      <Specimen label="Комплекс / Обложка" note="2.1" surface="none" width={393}>
         <div style={{ width: '100%', borderRadius: 24, overflow: 'hidden' }}>
-          <ComplexCover image={covers.body} title="Занятие на всё тело" onBack={() => {}} onShare={() => {}}
-            tags={[{ icon: 'clock', label: '20 мин' }, { icon: 'bolt', label: '5 упр.' }, { label: 'Без инвентаря' }]} />
+          <ComplexCover image={covers.body} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" onBack={() => {}} onShare={() => {}} onLike={() => {}}
+            tags={[{ icon: 'clock', label: '20 мин' }, { label: '5 упражнений' }, { label: 'Без инвентаря' }]} />
         </div>
       </Specimen>
-      <Specimen label="Комплекс / Метка на обложке" surface="photo"><div style={{ display: 'flex', gap: 6 }}><CoverTag icon="clock">20 мин</CoverTag><CoverTag>Без инвентаря</CoverTag></div></Specimen>
+      <Specimen label="Комплекс / Метка на обложке" surface="white"><div style={{ display: 'flex', gap: 6 }}><CoverTag icon="clock">20 мин</CoverTag><CoverTag>Без инвентаря</CoverTag></div></Specimen>
       <Specimen label="Комплекс / Строка упражнения" note="обычная / выполнена" surface="white" width={393}>
         <div style={{ width: '100%' }}>
-          <ExerciseRow index="1 из 5" image={body.moves[0].poster} title={body.moves[0].name} dose={body.moves[0].dose} />
-          <ExerciseRow index="2 из 5" image={body.moves[1].poster} title={body.moves[1].name} dose={body.moves[1].dose} state="done" />
+          <ExerciseRow index={0} image={body.moves[0].poster} title={body.moves[0].name} dose={body.moves[0].dose} />
+          <ExerciseRow index={1} image={body.moves[1].poster} title={body.moves[1].name} dose={body.moves[1].dose} state="done" />
         </div>
       </Specimen>
       <Specimen label="Карточка / Комплекс для выбора" note="обычная / выбрана" surface="white" width={393}>

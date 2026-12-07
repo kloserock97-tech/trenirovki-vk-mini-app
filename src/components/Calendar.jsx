@@ -1,11 +1,13 @@
+import { useId, useRef } from 'react';
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { Icon } from './Icon';
 import { Button } from './Button';
 import { weekdayShort, weekdayTitle } from '../calendar';
+import { haptic, slideVariants, spring, swiped, tapSmall } from '../motion';
 
 const statusLabel = { rest: 'нет занятия', planned: 'занятие запланировано', done: 'занятие выполнено',
   partial: 'занятие выполнено частично', missed: 'занятие пропущено', double: 'два занятия' };
 
-/** Kind glyph shown inside a date chip. */
 function KindGlyph({ kind }) {
   return <Icon name={kind === 'balance' ? 'balance' : 'body'} size={16} stroke={2} />;
 }
@@ -14,12 +16,18 @@ function KindGlyph({ kind }) {
  * Календарь / Чип даты.
  * status: rest | planned | double | done | partial | missed
  * accent: none | selected | today | today-selected
+ * group: chips that share a group pass the selection highlight between each other with a shared-layout animation.
  */
-export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind = 'body', count, compact = false, onClick, label }) {
-  const Tag = onClick ? 'button' : 'div';
+export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind = 'body', count, compact = false, onClick, label, group }) {
+  const Tag = onClick ? motion.button : motion.div;
   const name = label ?? `${date}, ${weekday ?? ''} — ${statusLabel[status]}${accent.startsWith('today') ? ', сегодня' : ''}`;
+  const highlighted = accent === 'today-selected' || accent === 'selected';
   return <Tag type={onClick ? 'button' : undefined} className="wk-date-chip" data-status={status} data-accent={accent}
-    data-compact={compact || undefined} onClick={onClick} aria-label={name} aria-pressed={onClick ? accent.includes('selected') : undefined}>
+    data-compact={compact || undefined} aria-label={name} aria-pressed={onClick ? accent.includes('selected') : undefined}
+    whileTap={onClick ? tapSmall : undefined} transition={spring}
+    onClick={onClick ? () => { haptic.select(); onClick(); } : undefined}>
+    {highlighted && <motion.span className="wk-date-chip__highlight" data-kind={accent} layoutId={group ? group + '-highlight' : undefined}
+      transition={spring} aria-hidden="true" />}
     {weekday && <span className="wk-date-chip__weekday">{weekday}</span>}
     <span className="wk-date-chip__date">{date}</span>
     <span className="wk-date-chip__mark" aria-hidden="true">
@@ -29,32 +37,90 @@ export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind
   </Tag>;
 }
 
-/** Календарь / Ручка — pill handle that expands the week into the month. */
-export function CalendarHandle({ expanded = false, onClick }) {
-  return <button type="button" className="wk-calendar-handle" onClick={onClick} aria-expanded={expanded}
-    aria-label={expanded ? 'Свернуть календарь' : 'Открыть календарь на месяц'}>
-    <span aria-hidden="true" />
-  </button>;
+/** Календарь / Ручка — tap to open the month; the bar stretches while it is pulled. */
+export function CalendarHandle({ expanded = false, onClick, stretch }) {
+  return <motion.button type="button" className="wk-calendar-handle" aria-expanded={expanded}
+    aria-label={expanded ? 'Свернуть календарь' : 'Открыть календарь на месяц'} whileTap={{ scale: 0.9 }}
+    onClick={() => { haptic.tap(); onClick?.(); }}>
+    <motion.span aria-hidden="true" style={stretch ? { scaleX: stretch } : undefined} />
+  </motion.button>;
 }
 
-/** Календарь / Неделя — week strip with a centred handle. «Сегодня» sits on the left so the handle stays centred. */
-export function WeekStrip({ period, days, selected, onSelect, onExpand, showToday = false, onToday }) {
+/** Pull-down zone around the handle: the panel stretches with the finger and opens the month past the threshold. */
+function PullToExpand({ onExpand, children }) {
+  const pull = useMotionValue(0);
+  const stretch = useTransform(pull, [0, 60], [1, 1.6]);
+  const armed = useRef(false);
+  return <>
+    <motion.div className="wk-week__pull" style={{ height: pull }} aria-hidden="true" />
+    <motion.div className="wk-week__handle-row" style={{ touchAction: 'none' }}
+      onPan={(_, info) => {
+        const next = Math.max(0, Math.min(72, info.offset.y * 0.55));
+        pull.set(next);
+        if (next > 36 && !armed.current) { armed.current = true; haptic.select(); }
+        if (next <= 36) armed.current = false;
+      }}
+      onPanEnd={(_, info) => {
+        const open = info.offset.y > 60 || info.velocity.y > 450;
+        animate(pull, 0, spring);
+        armed.current = false;
+        if (open) { haptic.press(); onExpand?.(); }
+      }}>
+      {children(stretch)}
+    </motion.div>
+  </>;
+}
+
+/** Horizontal pager: swipe left/right (or flick) to move by one page. */
+function Pager({ pageKey, direction, onPage, children, className }) {
+  const dragging = useRef(false);
+  return <div className={'wk-pager ' + (className ?? '')}>
+    <AnimatePresence initial={false} custom={direction} mode="popLayout">
+      <motion.div key={pageKey} custom={direction} variants={slideVariants} initial="enter" animate="center" exit="exit" transition={spring}
+        drag={onPage ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.35} dragDirectionLock
+        onDragStart={() => { dragging.current = true; }}
+        onDragEnd={(_, info) => {
+          setTimeout(() => { dragging.current = false; }, 0);
+          if (swiped(info.offset.x, info.velocity.x, 60, 400)) { haptic.select(); onPage(info.offset.x < 0 ? 1 : -1); }
+        }}
+        onClickCapture={event => { if (dragging.current) { event.stopPropagation(); event.preventDefault(); } }}>
+        {children}
+      </motion.div>
+    </AnimatePresence>
+  </div>;
+}
+
+/**
+ * Календарь / Неделя — week strip with a centred handle. «Сегодня» sits on the left so the handle stays centred.
+ * Swipe sideways to change the week; pull the handle down to open the month.
+ */
+export function WeekStrip({ period, days, selected, onSelect, onExpand, showToday = false, onToday, onPage, direction = 0 }) {
+  const group = useId();
   return <section className="wk-week" aria-label={'Неделя: ' + period}>
-    <h2 className="wk-week__period">{period}</h2>
-    <div className="wk-week__days" role="group">
-      {days.map((day, i) => {
-        const isSel = selected === day.key;
-        const accent = day.today ? (isSel || selected == null ? 'today-selected' : 'today') : isSel ? 'selected' : 'none';
-        return <DateChip key={day.key} weekday={weekdayShort[i]} date={day.date.getDate()} status={day.status}
-          kind={day.plan?.startsWith('balance') ? 'balance' : 'body'} accent={accent}
-          onClick={onSelect ? () => onSelect(day) : undefined} />;
-      })}
-    </div>
-    <div className="wk-week__handle-row">
-      <span className="wk-week__side">{showToday && <button type="button" className="wk-text-chip" onClick={onToday}>Сегодня</button>}</span>
-      <CalendarHandle onClick={onExpand} />
+    <AnimatePresence initial={false} mode="wait">
+      <motion.h2 key={period} className="wk-week__period" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>{period}</motion.h2>
+    </AnimatePresence>
+    <Pager pageKey={days[0]?.key} direction={direction} onPage={onPage}>
+      <div className="wk-week__days" role="group">
+        {days.map((day, i) => {
+          const isSel = selected === day.key;
+          const accent = day.today ? (isSel || selected == null ? 'today-selected' : 'today') : isSel ? 'selected' : 'none';
+          return <DateChip key={day.key} group={group} weekday={weekdayShort[i]} date={day.date.getDate()} status={day.status}
+            kind={day.plan?.startsWith('balance') ? 'balance' : 'body'} accent={accent}
+            onClick={onSelect ? () => onSelect(day) : undefined} />;
+        })}
+      </div>
+    </Pager>
+    <PullToExpand onExpand={onExpand}>{stretch => <>
       <span className="wk-week__side" />
-    </div>
+      <CalendarHandle onClick={onExpand} stretch={stretch} />
+      <span className="wk-week__side">
+        <AnimatePresence>{showToday && <motion.button type="button" className="wk-text-chip" onClick={() => { haptic.tap(); onToday?.(); }}
+          onPointerDown={event => event.stopPropagation()}
+          initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} whileTap={tapSmall} transition={spring}>Сегодня</motion.button>}
+        </AnimatePresence>
+      </span>
+    </>}</PullToExpand>
   </section>;
 }
 
@@ -68,61 +134,71 @@ export function CalendarLegend() {
   </ul>;
 }
 
-/** Календарь / Месяц */
-export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext, legend = true }) {
+/** Календарь / Месяц — swipe sideways to change the month. */
+export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext, legend = true, direction = 0 }) {
+  const group = useId();
   return <section className="wk-month" aria-label={title}>
     <header className="wk-month__header">
-      <h2>{title}</h2>
+      <AnimatePresence initial={false} mode="wait">
+        <motion.h2 key={title} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>{title}</motion.h2>
+      </AnimatePresence>
       {(onPrev || onNext) && <div className="wk-month__nav">
-        <button type="button" className="wk-icon-button wk-icon-button--plain" aria-label="Предыдущий месяц" onClick={onPrev} disabled={!onPrev}><Icon name="chevron-left" size={22} /></button>
-        <button type="button" className="wk-icon-button wk-icon-button--plain" aria-label="Следующий месяц" onClick={onNext} disabled={!onNext}><Icon name="chevron-right" size={22} /></button>
+        <motion.button type="button" whileTap={tapSmall} className="wk-icon-button wk-icon-button--plain" aria-label="Предыдущий месяц" onClick={onPrev} disabled={!onPrev}><Icon name="chevron-left" size={22} /></motion.button>
+        <motion.button type="button" whileTap={tapSmall} className="wk-icon-button wk-icon-button--plain" aria-label="Следующий месяц" onClick={onNext} disabled={!onNext}><Icon name="chevron-right" size={22} /></motion.button>
       </div>}
     </header>
     <div className="wk-month__weekdays" aria-hidden="true">{weekdayTitle.map(d => <span key={d}>{d}</span>)}</div>
-    <div className="wk-month__grid">
-      {weeks.map((week, w) => <div className="wk-month__row" key={w}>
-        {week.map((day, d) => day ? <DateChip key={day.key} compact date={day.date.getDate()} status={day.status}
-          kind={day.plan?.startsWith('balance') ? 'balance' : 'body'}
-          accent={day.today ? (selected === day.key ? 'today-selected' : 'today') : selected === day.key ? 'selected' : 'none'}
-          onClick={onSelect ? () => onSelect(day) : undefined} /> : <span key={'e' + d} className="wk-month__empty" />)}
-      </div>)}
-    </div>
+    <Pager pageKey={title} direction={direction} onPage={(onPrev || onNext) ? dir => (dir > 0 ? onNext : onPrev)?.() : undefined}>
+      <div className="wk-month__grid">
+        {weeks.map((week, w) => <div className="wk-month__row" key={w}>
+          {week.map((day, d) => day ? <DateChip key={day.key} group={group} compact date={day.date.getDate()} status={day.status}
+            kind={day.plan?.startsWith('balance') ? 'balance' : 'body'}
+            accent={day.today ? (selected === day.key ? 'today-selected' : 'today') : selected === day.key ? 'selected' : 'none'}
+            onClick={onSelect ? () => onSelect(day) : undefined} /> : <span key={'e' + d} className="wk-month__empty" />)}
+        </div>)}
+      </div>
+    </Pager>
     {legend && <CalendarLegend />}
   </section>;
 }
 
-/** Календарь / Док дня — selected-day card under the month. */
-export function DayDock({ variant = 'planned', dateLabel, title, caption, image, onOpen, onStart, onMove, onCancel, onAdd }) {
-  return <article className="wk-day-dock" data-variant={variant}>
-    <div className="wk-day-dock__row" onClick={onOpen} role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined}>
-      {image ? <img className="wk-day-dock__thumb" src={image} alt="" /> : <span className="wk-day-dock__thumb wk-day-dock__thumb--empty"><Icon name="calendar" size={22} /></span>}
-      <div className="wk-day-dock__text">
-        <span className="wk-caption">{dateLabel}</span>
-        <strong>{title}</strong>
-        {caption && <span className="wk-caption">{caption}</span>}
-      </div>
-      {onOpen && <Icon name="chevron-right" size={20} className="wk-muted" />}
-    </div>
-    {variant === 'planned' && <div className="wk-day-dock__actions">
-      {onStart && <Button block onClick={onStart}>Начать тренировку</Button>}
-      <div className="wk-day-dock__pair">
-        <Button variant="secondary" onClick={onMove}>Перенести</Button>
-        <Button variant="secondary" onClick={onCancel}>Отменить</Button>
-      </div>
-    </div>}
-    {variant === 'free' && <Button variant="secondary" block icon="plus" onClick={onAdd}>Добавить занятие</Button>}
-    {variant === 'missed' && <div className="wk-day-dock__pair">
-      <Button variant="secondary" onClick={onMove}>Перенести</Button>
-      <Button onClick={onStart}>Сделать сейчас</Button>
-    </div>}
-  </article>;
+/** Календарь / Док дня — selected-day card under the month. Content cross-fades when the day changes. */
+export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onMove, onCancel, onAdd }) {
+  return <motion.article className="wk-day-dock" data-variant={variant} layout transition={spring}
+    initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }}>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div key={dayKey ?? dateLabel} className="wk-day-dock__inner" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.16 }}>
+        <motion.div className="wk-day-dock__row" onClick={onOpen} role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined} whileTap={onOpen ? { scale: 0.98 } : undefined}>
+          {image ? <img className="wk-day-dock__thumb" src={image} alt="" /> : <span className="wk-day-dock__thumb wk-day-dock__thumb--empty"><Icon name="calendar" size={22} /></span>}
+          <div className="wk-day-dock__text">
+            <span className="wk-caption">{dateLabel}</span>
+            <strong>{title}</strong>
+            {caption && <span className="wk-caption">{caption}</span>}
+          </div>
+          {onOpen && <Icon name="chevron-right" size={20} className="wk-muted" />}
+        </motion.div>
+        {variant === 'planned' && <div className="wk-day-dock__actions">
+          {onStart && <Button block onClick={onStart}>Начать тренировку</Button>}
+          <div className="wk-day-dock__pair">
+            <Button variant="secondary" onClick={onMove}>Перенести</Button>
+            <Button variant="secondary" onClick={onCancel}>Отменить</Button>
+          </div>
+        </div>}
+        {variant === 'free' && <Button variant="secondary" block icon="plus" onClick={onAdd}>Добавить занятие</Button>}
+        {variant === 'missed' && <div className="wk-day-dock__pair">
+          <Button variant="secondary" onClick={onMove}>Перенести</Button>
+          <Button onClick={onStart}>Сделать сейчас</Button>
+        </div>}
+      </motion.div>
+    </AnimatePresence>
+  </motion.article>;
 }
 
 /** Календарь / Баннер режима — shows while the user is picking a new date. */
 export function ModeBanner({ children = 'Выберите новый день', onCancel }) {
-  return <div className="wk-mode-banner" role="status">
+  return <motion.div className="wk-mode-banner" role="status" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={spring}>
     <Icon name="calendar" size={18} />
     <span>{children}</span>
     {onCancel && <button type="button" onClick={onCancel}>Отмена</button>}
-  </div>;
+  </motion.div>;
 }

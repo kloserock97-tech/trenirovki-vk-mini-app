@@ -1,51 +1,69 @@
 import { useEffect, useId, useRef } from 'react';
+import { motion, useDragControls, useMotionValue, useTransform } from 'motion/react';
 import { Icon } from './Icon';
 import { Button } from './Button';
+import { haptic, pop, sheetSpring, spring, tapSmall } from '../motion';
 
-/** Шторка v2 / Заголовок — grabber, centred title, close button. */
-export function SheetHeader({ title, onClose, divider = true, id }) {
-  return <header className="wk-sheet-header" data-divider={divider || undefined}>
+/** Шторка v2 / Заголовок — grabber, centred title, close button. Dragging the header pulls the sheet. */
+export function SheetHeader({ title, onClose, divider = true, id, onDragStart }) {
+  return <header className="wk-sheet-header" data-divider={divider || undefined} onPointerDown={onDragStart}
+    style={onDragStart ? { touchAction: 'none', cursor: 'grab' } : undefined}>
     <span className="wk-sheet-header__grabber" aria-hidden="true" />
     <div className="wk-sheet-header__bar">
       <span />
       <h2 id={id}>{title}</h2>
-      {onClose ? <button type="button" className="wk-icon-button wk-icon-button--secondary" style={{ '--size': '36px' }} aria-label="Закрыть" onClick={onClose}>
-        <Icon name="close" size={18} stroke={2} /></button> : <span />}
+      {onClose ? <motion.button type="button" className="wk-icon-button wk-icon-button--secondary" style={{ '--size': '36px' }} aria-label="Закрыть"
+        whileTap={tapSmall} transition={spring} onPointerDown={event => event.stopPropagation()} onClick={onClose}>
+        <Icon name="close" size={18} stroke={2} /></motion.button> : <span />}
     </div>
   </header>;
 }
 
 /** Шторка v2 / Футер — one or two actions pinned to the bottom. */
-export function SheetFooter({ primary, secondary, onPrimary, onSecondary, disabled, divider = true }) {
+export function SheetFooter({ primary, secondary, onPrimary, onSecondary, disabled, divider = true, destructive = false }) {
   return <footer className="wk-sheet-footer" data-divider={divider || undefined} data-type={secondary ? 'two' : 'one'}>
     {secondary && <Button variant="secondary" onClick={onSecondary}>{secondary}</Button>}
-    <Button block={!secondary} onClick={onPrimary} disabled={disabled}>{primary}</Button>
+    <Button block={!secondary} variant={destructive ? 'destructive' : 'primary'} onClick={onPrimary} disabled={disabled}>{primary}</Button>
   </footer>;
 }
 
-/** Bottom sheet (iOS-style half modal) with scrim. Focus moves into the sheet and Escape closes it. */
-export function Sheet({ open = true, title, onClose, footer, children, inline = false, label }) {
+/**
+ * Bottom sheet (iOS half modal). Slides up on a spring, the scrim fades with the drag,
+ * and a downward swipe or flick on the header closes it. Escape closes it too.
+ * Render it inside <AnimatePresence> so the exit animation plays.
+ */
+export function Sheet({ open = true, title, onClose, footer, children, inline = false, label, header, divider = true }) {
   const ref = useRef(null);
   const titleId = useId();
+  const controls = useDragControls();
+  const y = useMotionValue(0);
+  const scrim = useTransform(y, [0, 420], [1, 0]);
   useEffect(() => {
-    if (!open || inline) return;
+    if (!open || inline) return undefined;
     const previous = document.activeElement;
-    ref.current?.focus();
+    ref.current?.focus({ preventScroll: true });
     const onKey = event => { if (event.key === 'Escape') onClose?.(); };
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); previous?.focus?.(); };
+    return () => { document.removeEventListener('keydown', onKey); previous?.focus?.({ preventScroll: true }); };
   }, [open, inline, onClose]);
   if (!open) return null;
-  const sheet = <div className="wk-sheet" role="dialog" aria-modal={!inline || undefined} aria-labelledby={title ? titleId : undefined}
-    aria-label={title ? undefined : label} ref={ref} tabIndex={-1}>
-    {title && <SheetHeader id={titleId} title={title} onClose={onClose} />}
+  const content = <>
+    {header ? <div className="wk-sheet__drag" onPointerDown={inline ? undefined : event => controls.start(event)} style={inline ? undefined : { touchAction: 'none' }}>{header}</div>
+      : title && <SheetHeader id={titleId} title={title} onClose={onClose} divider={divider} onDragStart={inline ? undefined : event => controls.start(event)} />}
     <div className="wk-sheet__body">{children}</div>
     {footer}
-  </div>;
-  if (inline) return sheet;
+  </>;
+  if (inline) return <div className="wk-sheet" role="dialog" aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label}>{content}</div>;
   return <div className="wk-sheet-layer">
-    <button type="button" className="wk-scrim" aria-label="Закрыть" tabIndex={-1} onClick={onClose} />
-    {sheet}
+    <motion.button type="button" className="wk-scrim" aria-label="Закрыть" tabIndex={-1} onClick={onClose}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} style={{ opacity: scrim }} />
+    <motion.div className="wk-sheet" role="dialog" aria-modal aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label}
+      ref={ref} tabIndex={-1} style={{ y }}
+      initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={sheetSpring}
+      drag="y" dragListener={false} dragControls={controls} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0.04, bottom: 0.9 }}
+      onDragEnd={(_, info) => { if (info.offset.y > 110 || info.velocity.y > 650) { haptic.tap(); onClose?.(); } }}>
+      {content}
+    </motion.div>
   </div>;
 }
 
@@ -61,7 +79,9 @@ export function OptionRow({ title, caption, selected = false, onSelect, name, va
 
 /** Шторка v2 / День недели — round weekday toggle. */
 export function WeekdayToggle({ label, selected = false, onToggle, fullLabel }) {
-  return <button type="button" className="wk-weekday" aria-pressed={selected} aria-label={fullLabel} onClick={onToggle}>{label}</button>;
+  return <motion.button type="button" className="wk-weekday" aria-pressed={selected} aria-label={fullLabel}
+    whileTap={tapSmall} animate={{ scale: selected ? [1, 1.08, 1] : 1 }} transition={spring}
+    onClick={() => { haptic.select(); onToggle?.(); }}>{label}</motion.button>;
 }
 
 /** Переключатель (тумблер) */
@@ -89,35 +109,53 @@ export function SettingRow({ label, value, icon = 'calendar', image, leading = i
     : <div className="wk-setting" data-divider={divider || undefined}>{content}</div>;
 }
 
-/** Шторка v2 / Подсказка выбора — dark tooltip pointing at the preselected chip. */
+/** Шторка v2 / Подсказка выбора — dark tooltip pointing at the preselected chip. Pops in after the sheet settles. */
 export function SelectionTip({ children, arrow = true, align = 'center' }) {
-  return <div className="wk-tip" data-align={align} role="note">
+  return <motion.div className="wk-tip" data-align={align} role="note"
+    initial={{ opacity: 0, y: -6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }}
+    transition={{ ...spring, delay: 0.35 }}>
     {arrow && <span className="wk-tip__arrow" aria-hidden="true" />}
     <span className="wk-tip__bubble">{children}</span>
-  </div>;
+  </motion.div>;
 }
 
 /** Шторка v2 / Действие — action row in an action sheet. destructive = red label. */
 export function ActionRow({ icon, title, caption, destructive = false, onClick }) {
-  return <button type="button" className="wk-action-row" data-destructive={destructive || undefined} onClick={onClick}>
+  return <motion.button type="button" className="wk-action-row" data-destructive={destructive || undefined}
+    whileTap={{ scale: 0.985, backgroundColor: 'rgba(0,0,0,0.04)' }} transition={spring}
+    onClick={() => { haptic.tap(); onClick?.(); }}>
     <span className="wk-action-row__icon"><Icon name={icon} size={22} /></span>
     <span className="wk-action-row__text"><strong>{title}</strong>{caption && <span className="wk-caption">{caption}</span>}</span>
-  </button>;
+    <Icon name="chevron-right" size={20} className="wk-muted" />
+  </motion.button>;
 }
 
-/** Шторка v2 / Дата — date option used when moving a session. state: free | busy | selected */
-export function DateOption({ weekday, date, month, state = 'free', onClick }) {
-  return <button type="button" className="wk-date-option" data-state={state} disabled={state === 'busy'} aria-pressed={state === 'selected'} onClick={onClick}>
-    <span className="wk-date-option__weekday">{weekday}</span>
-    <strong>{date}</strong>
-    <span className="wk-date-option__month">{state === 'busy' ? 'занято' : month}</span>
-  </button>;
+/** Шторка v2 / Занятие — summary of the session the sheet acts on. */
+export function SessionSummary({ image, overline = 'Занятие дня', title, caption }) {
+  return <div className="wk-session-summary">
+    <img src={image} alt="" />
+    <span><span className="wk-caption">{overline}</span><strong>{title}</strong><span className="wk-caption">{caption}</span></span>
+  </div>;
 }
 
-/** Чип выбора — choice chip (time, reasons). */
+/** Шторка v2 / Дата — day tile used when moving a session. state: free | busy | selected | other */
+export function DateOption({ weekday, date, state = 'free', onClick }) {
+  const other = state === 'other';
+  return <motion.button type="button" className="wk-date-option" data-state={state} disabled={state === 'busy'} aria-pressed={state === 'selected'}
+    whileTap={state === 'busy' ? undefined : tapSmall} animate={{ scale: state === 'selected' ? [1, 1.05, 1] : 1 }} transition={spring}
+    onClick={() => { haptic.select(); onClick?.(); }}>
+    {other ? <><Icon name="calendar" size={22} /><span className="wk-date-option__note">Другой</span></>
+      : <><span className="wk-date-option__weekday">{weekday}</span><strong>{date}</strong>
+        <span className="wk-date-option__note">{state === 'busy' ? 'Занято' : 'Свободно'}</span></>}
+  </motion.button>;
+}
+
+/** Чип выбора — choice chip (time, reasons). The check mark grows in when selected. */
 export function ChoiceChip({ children, selected = false, onClick, icon }) {
-  return <button type="button" className="wk-choice-chip" aria-pressed={selected} onClick={onClick}>
-    {selected ? <Icon name="check" size={16} stroke={2.2} /> : icon && <Icon name={icon} size={16} />}
+  return <motion.button type="button" className="wk-choice-chip" aria-pressed={selected} layout transition={spring}
+    whileTap={tapSmall} onClick={() => { haptic.select(); onClick?.(); }}>
+    {selected ? <motion.span initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop} style={{ display: 'flex' }}>
+      <Icon name="check" size={16} stroke={2.2} /></motion.span> : icon && <Icon name={icon} size={16} />}
     {children}
-  </button>;
+  </motion.button>;
 }

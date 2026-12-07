@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
-import { ActionRow, ChoiceChip, DateOption, OptionRow, SelectionTip, SettingRow, Sheet, SheetFooter, SheetHeader, Toggle, WeekdayToggle } from '../components/Sheet';
+import { ActionRow, ChoiceChip, DateOption, OptionRow, SelectionTip, SessionSummary, SettingRow, Sheet, SheetFooter, SheetHeader, Toggle, WeekdayToggle } from '../components/Sheet';
 import { covers } from '../data';
 import { weekdayFull, weekdayTitle } from '../calendar';
 
@@ -44,14 +44,16 @@ export const Parts = {
       <Specimen label="Шторка v2 / Настройка" note="обложка + шеврон" surface="white" width={360}><div style={{ width: '100%' }}><SettingRow label="Комплекс" value="Занятие на всё тело · 20 мин" image={covers.body} /></div></Specimen>
       <Specimen label="Шторка v2 / Настройка" note="иконка + тумблер" surface="white" width={360}><div style={{ width: '100%' }}><SettingRow label="Напоминания" value="Утром в день занятия" icon="bell" trailing="toggle" checked /></div></Specimen>
       <Specimen label="Шторка v2 / Действие" note="обычное и опасное" surface="white" width={360}><div style={{ width: '100%' }}>
-        <ActionRow icon="calendar" title="Перенести на другой день" caption="Выберите свободный день" />
-        <ActionRow icon="close" title="Отменить занятие" caption="Только четверг, 3 декабря" destructive /></div></Specimen>
+        <ActionRow icon="calendar" title="Перенести на другой день" caption="Покажем свободные дни рядом" />
+        <ActionRow icon="trash" title="Отменить занятие" caption="Остальные дни плана не изменятся" destructive /></div></Specimen>
+      <Specimen label="Шторка v2 / Занятие" note="сводка в шторках переноса и управления" surface="white" width={360}><div style={{ width: '100%' }}>
+        <SessionSummary image={covers.thumb} overline="Чт, 3 декабря" title="Занятие на всё тело" caption="Запланировано · 20 мин" /></div></Specimen>
     </Gallery>
     <Gallery title="Выбор" columns={4}>
       <Specimen label="День недели" note="обычный / выбран" surface="white"><div style={{ display: 'flex', gap: 8 }}><WeekdayToggle label="Ср" /><WeekdayToggle label="Чт" selected /></div></Specimen>
       <Specimen label="Тумблер" note="вкл / выкл" surface="white"><div style={{ display: 'flex', gap: 12 }}><Toggle checked label="Вкл" /><Toggle checked={false} label="Выкл" /></div></Specimen>
       <Specimen label="Чип выбора" note="обычный / выбран" surface="white"><div style={{ display: 'flex', gap: 8 }}><ChoiceChip>10 минут</ChoiceChip><ChoiceChip selected>20 минут</ChoiceChip></div></Specimen>
-      <Specimen label="Дата" note="свободна / выбрана / занята" surface="white"><div style={{ display: 'flex', gap: 8 }}><DateOption weekday="сб" date={5} month="дек" /><DateOption weekday="вс" date={6} month="дек" state="selected" /><DateOption weekday="пт" date={4} month="дек" state="busy" /></div></Specimen>
+      <Specimen label="Дата" note="занята / свободна / выбрана / другой" surface="white" width={360}><div className="wk-date-options" style={{ width: '100%' }}><DateOption weekday="Пт" date={4} state="busy" /><DateOption weekday="Сб" date={5} /><DateOption weekday="Вс" date={6} state="selected" /><DateOption state="other" /></div></Specimen>
       <Specimen label="Подсказка выбора" note="со стрелкой" surface="white" width={340}><SelectionTip>Начнём с сегодня — добавьте ещё день</SelectionTip></Specimen>
       <Specimen label="Подсказка выбора" note="без стрелки" surface="white" width={340}><SelectionTip arrow={false}>Можно выбрать несколько дней</SelectionTip></Specimen>
     </Gallery>

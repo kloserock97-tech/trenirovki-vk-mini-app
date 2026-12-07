@@ -7,6 +7,7 @@ const withPlan = { schedule: { days: [3, 4], key: 'body-20' }, focus: 'body', mi
 const health = { limits: 'Без прыжков', measurements: { height: '170', weight: '65' } };
 const fresh = { ...withPlan, history: [], fresh: true };
 const doneToday = { ...withPlan, history: [{ day: today, key: 'body-20', completed: 5, total: 5 }, ...withPlan.history] };
+const scheduled = { key: 'body-20', day: today };
 const run = { key: 'body-20', step: 0, phase: 'work', elapsed: 42, completed: [], day: today, paused: false, loading: false };
 const finished = completed => ({ ...run, completed, finished: true, paused: true });
 
@@ -18,18 +19,42 @@ export default {
     layout: 'fullscreen',
     docs: { description: { component: 'Жесты: свайп недели влево/вправо листает недели (месяц в заголовке меняется), ручку под неделей можно потянуть вниз — откроется месяц, а в месяце горизонтальный свайп листает месяцы, а свайп вверх по подсказке под календарём сворачивает его. Тап по дате оставляет на главной и показывает её занятие. Свайп карточки «Сегодня» влево или долгое нажатие — перенос и отмена. В плеере свайп картинки меняет упражнение, тап — пауза. Вертикальный свайп прокручивает карточку упражнения под закреплённым заголовком; кнопки остаются внизу. Шторки закрываются свайпом вниз, экраны — свайпом от левого края.' } },
   },
-  args: { today, persist: false },
+  args: { today, persist: false, insets: { top: 47, bottom: 34 } },
 };
 
+const layout = node => ({
+  docs: { description: { story: '[Экран в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=' + node + ')' } },
+});
+
+export const Welcome = { name: '1.1 · Первый вход', args: { initialScreen: 'welcome' }, parameters: layout('225-46') };
 export const FirstVisit = { name: '1.2 · Главная до настройки', args: { initialState: {} } };
 export const Schedule = { name: '1.3 · Расписание · выбран сегодняшний день', args: { initialState: {}, initialSheet: 'schedule' } };
 export const Today = { name: '1.4 · Сегодня и завтра', args: { initialState: withPlan } };
 export const PlanReady = { name: '1.8 · План готов', args: { initialState: fresh } };
 export const Month = { name: '1.9 · Месяц', args: { initialState: withPlan, initialScreen: 'month' } };
 export const Pick = { name: '1.13 · Подбор комплекса', args: { initialState: {}, initialSheet: 'pick' } };
-export const Complex = { name: '2.1 · Комплекс', args: { initialState: withPlan, initialScreen: 'complex' } };
+export const SchedulePicker = { name: '1.17 · Комплексы для расписания', args: { initialScreen: 'schedule-picker', initialState: withPlan }, parameters: layout('230-7038') };
+export const Complex = { name: '2.1 · Комплекс', args: { initialState: withPlan, initialScreen: 'complex', initialView: scheduled }, parameters: layout('849-15315') };
+export const ComplexExercises = {
+  name: '2.11 · Комплекс · прокрутка до упражнений',
+  args: Complex.args,
+  parameters: layout('849-15430'),
+  play: ({ canvasElement }) => {
+    const list = canvasElement.querySelector('.wk-complex__scroll');
+    if (list) list.scrollTop = list.scrollHeight;
+  },
+};
 export const Player = { name: '2.2 · Упражнение на повторы', args: { initialState: withPlan, initialScreen: 'player', initialRun: run } };
 export const Rest = { name: '2.3 · Отдых между упражнениями', args: { initialState: withPlan, initialScreen: 'player', initialRun: { ...run, phase: 'rest', left: 20, restTotal: 20, completed: ['1689'], elapsed: 118 } } };
+export const Squat = { name: '2.4 · Приседания с опорой руками', args: {
+  initialScreen: 'player', initialState: withPlan, initialRun: { ...run, step: 1, elapsed: 151, completed: ['1689'] },
+}, parameters: layout('858-15747') };
+export const WallPushUp = { name: '2.5 · Отжимания от стены', args: {
+  initialScreen: 'player', initialState: withPlan, initialRun: { ...run, step: 2, elapsed: 340, completed: ['1689', '3132'] },
+}, parameters: layout('858-15810') };
+export const CalfRaises = { name: '2.6 · Подъём на носки', args: {
+  initialScreen: 'player', initialState: withPlan, initialRun: { ...run, step: 3, elapsed: 552, completed: ['1689', '3132', '0659'] },
+}, parameters: layout('858-15874') };
 export const Timer = { name: '2.7 · Упражнение на время', args: { initialState: withPlan, initialScreen: 'player', initialRun: { ...run, step: 4, left: 14, elapsed: 1025, completed: ['1689', '3132', '0659', '1373'] } } };
 export const Pause = { name: '2.18 · Пауза', args: { initialState: withPlan, initialScreen: 'player', initialSheet: 'pause', initialRun: { ...run, step: 4, left: 14, elapsed: 1025, completed: ['1689', '3132', '0659', '1373'] } } };
 export const PlayerLoading = { name: '2.13 · Тренировка загружается', args: { initialState: withPlan, initialScreen: 'player', initialRun: run, mediaState: 'loading' } };
@@ -38,14 +63,14 @@ export const Result = { name: '2.8 · Результат и оценка', args:
 export const TodayDone = { name: '2.9 · Занятие выполнено', args: { initialState: doneToday } };
 export const None = { name: '2.14 · Занятие без выполнения', args: { initialState: { ...withPlan, history: [{ day: today, key: 'body-20', completed: 0, total: 5 }] }, initialScreen: 'result', initialRun: finished([]) } };
 export const Partial = { name: '2.15 · Частично выполнено', args: { initialState: { ...withPlan, history: [{ day: today, key: 'body-20', completed: 2, total: 5 }] }, initialScreen: 'result', initialRun: finished(['1689', '3132']) } };
-export const RestDay = { name: '3.2 · Свободный день', args: { initialState: withPlan, today: '2026-12-02' } };
+export const RestDay = { name: '3.2 · Свободный день', args: { initialState: withPlan, initialScreen: 'month', initialSelected: '2026-12-07' }, parameters: layout('846-14190') };
 export const FreeDay = { name: '3.13 · Выбран свободный день', args: { initialState: withPlan, initialSelected: '2026-12-05' } };
 export const NextWeek = { name: '3.11 · Следующая неделя', args: { initialState: withPlan, initialSelected: '2026-12-10' } };
 export const Manage = { name: '4.1 · Управление занятием', args: { initialState: withPlan, initialSheet: 'manage' } };
 export const Move = { name: '4.2 · Перенос занятия', args: { initialState: withPlan, initialSheet: 'move' } };
-export const Technique = { name: '6.3 · Техника упражнения', args: { initialState: withPlan, initialScreen: 'complex', initialSheet: 'technique:1689' } };
+export const Technique = { name: '6.3 · Техника упражнения', args: { initialState: withPlan, initialScreen: 'complex', initialView: scheduled, initialSheet: 'technique:1689' }, parameters: { ...layout('230-7284'), hideStatus: true } };
 export const VkInsets = { name: 'Безопасные отступы VK', args: { initialState: withPlan, insets: { top: 44, bottom: 34 } } };
-export const Wide = { name: 'Широкое окно', parameters: { phone: false }, decorators: [Story => <div style={{ height: '100vh' }}><Story /></div>], args: { initialState: withPlan, wide: true } };
+export const Wide = { name: 'Широкое окно', parameters: { phone: false }, decorators: [Story => <div style={{ height: '100vh' }}><Story /></div>], args: { initialState: withPlan, wide: true, insets: { top: 0, bottom: 0 } } };
 
 export const Profile = { name: '9.1 · Профиль', args: { initialScreen: 'profile' } };
 export const ProfileSaved = { name: '9.1 · Профиль с заполненными данными', args: { initialScreen: 'profile', initialState: health } };

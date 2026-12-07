@@ -29,3 +29,9 @@
 .wk-ds-hero p { font: var(--wk-type-body); color: var(--wk-text-secondary); max-width: 720px; }
 .wk-ds-page { display: grid; gap: 40px; max-width: 1160px; }
 .wk-specimen[style] > .wk-specimen__stage > * { width: 100%; }
+
+.wk-phone__status { position: absolute; inset: 0 0 auto; z-index: 50; pointer-events: none; display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 30px 0 42px; font: 600 17px/22px var(--wk-font); color: #0d0d0d; }
+.wk-phone__status img { flex: none; }
+.wk-phone__indicator { position: absolute; bottom: 8px; z-index: 50; height: 5px; width: 140px; left: 50%; transform: translateX(-50%);
+  background: #0d0d0d; border-radius: 4px; pointer-events: none; }

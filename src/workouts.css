@@ -193,6 +193,7 @@ button.wk-date-chip { cursor: pointer; }
 .wk-toggle span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .15); transition: transform .2s var(--wk-ease); }
 .wk-toggle input:checked + span { background: var(--wk-accent); }
 .wk-toggle input:checked + span::after { transform: translateX(20px); }
+.wk-toggle span > svg { position: absolute; z-index: 1; top: 6px; right: 6px; color: var(--wk-text-primary); }
 .wk-toggle input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--wk-accent) 55%, transparent); outline-offset: 2px; }
 
 .wk-setting { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 0; border: 0; background: none; text-align: left; cursor: pointer; }
@@ -275,6 +276,18 @@ div.wk-setting { cursor: default; }
 .wk-complex-pick img { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; }
 .wk-complex-pick__text { flex: 1; display: grid; gap: 2px; }
 .wk-complex-pick__text strong { font: var(--wk-type-row-title); }
+
+.wk-complex-pick--poster { display: grid; gap: 0; padding: 10px; border-radius: 24px; cursor: default; }
+.wk-complex-pick--poster label { display: grid; gap: 12px; cursor: pointer; }
+.wk-complex-pick__poster { position: relative; display: block; }
+.wk-complex-pick__poster img { display: block; width: 100%; height: auto; aspect-ratio: 2; object-fit: cover; border-radius: 18px; }
+.wk-complex-pick__duration, .wk-complex-pick__radio { display: flex; align-items: center; gap: 4px; position: absolute; background: var(--wk-bg-surface); }
+.wk-complex-pick__duration { bottom: 12px; left: 12px; padding: 5px 10px; border-radius: var(--wk-radius-pill); font: var(--wk-type-caption); }
+.wk-complex-pick__radio { top: 12px; right: 12px; width: 32px; height: 32px; justify-content: center; border: 1px solid var(--wk-border-divider); border-radius: 50%; }
+.wk-complex-pick[data-selected] .wk-complex-pick__radio { background: var(--wk-bg-inverse); color: #fff; }
+.wk-complex-pick--poster .wk-complex-pick__text { padding: 0 10px; gap: 4px; }
+.wk-complex-pick--poster .wk-complex-pick__text strong { font: var(--wk-type-section); }
+.wk-complex-pick__preview { justify-self: start; display: flex; align-items: center; gap: 4px; margin: 8px 10px 4px; }
 
 .wk-week-summary { display: flex; align-items: center; gap: 14px; }
 .wk-week-summary > div { display: grid; gap: 1px; }
@@ -364,9 +377,10 @@ button.wk-session-row { cursor: pointer; }
 .wk-week-summary__ring > svg:first-child { position: absolute; inset: 0; }
 
 /* ── Complex (2.1) ───────────────────────────────────── */
-.wk-cover { position: relative; min-height: 520px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; color: var(--wk-text-primary);
+.wk-cover { position: relative; min-height: 560px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; color: var(--wk-text-primary);
   padding: calc(var(--wk-safe-top, 0px) + 12px) 16px 40px; background: var(--wk-bg-image); }
-.wk-cover__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 0; }
+.wk-cover__image { position: absolute; inset: 0 0 auto; width: 100%; height: auto; aspect-ratio: 1;
+  object-fit: cover; object-position: 50% 30%; transform-origin: 50% 0; }
 .wk-cover::after { content: ''; position: absolute; inset: auto 0 0 0; height: 55%; background: linear-gradient(180deg, rgba(240, 238, 246, 0), rgba(236, 234, 244, .92) 62%); pointer-events: none; }
 .wk-cover > :not(.wk-cover__image) { position: relative; z-index: 1; }
 .wk-cover__bar { display: flex; justify-content: space-between; }
@@ -396,16 +410,21 @@ button.wk-session-row { cursor: pointer; }
 .wk-progress { display: flex; gap: 4px; }
 .wk-segment { flex: 1; height: 4px; border-radius: 2px; background: rgba(13, 13, 13, .14); overflow: hidden; position: relative; }
 .wk-segment i { position: absolute; inset: 0; transform-origin: left; background: var(--wk-accent); border-radius: inherit; }
-/* The artwork covers the frame behind both the stationary header and the scrolling sheet. */
-.wk-player__artwork { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.wk-player__artwork::before { content: ""; position: absolute; inset: -24px; background: var(--wk-exercise-poster) center / cover no-repeat; filter: blur(28px); }
-.wk-player__artwork .wk-media { position: absolute; inset: 0 0 auto; height: max(64%, 235px); aspect-ratio: auto; background: transparent;
-  -webkit-mask-image: linear-gradient(#000 87%, transparent); mask-image: linear-gradient(#000 87%, transparent); }
-.wk-player__artwork .wk-media img { position: absolute; inset: 0; object-position: 50% 20%; }
-.wk-player__scroll { position: relative; margin-top: calc(var(--wk-safe-top, 0px) + 72px); }
+/* Keep the image inside the area measured below the header, even when its title wraps. */
+.wk-player__artwork { position: relative; align-self: start; height: min(calc(100% - 8px), max(72%, 220px)); margin-top: 8px;
+  overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 92%, transparent);
+  mask-image: linear-gradient(transparent, #000 7%, #000 92%, transparent); }
+.wk-player__artwork .wk-media { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; background: transparent;
+  -webkit-mask-image: radial-gradient(ellipse 76% 68% at 50% 50%, #000 59%, transparent 96%);
+  mask-image: radial-gradient(ellipse 76% 68% at 50% 50%, #000 59%, transparent 96%); }
+.wk-player__artwork .wk-media img { position: absolute; inset: 0; object-fit: contain; object-position: center top; transform-origin: center top; }
+.wk-player__scroll { position: relative; }
 .wk-player__scroll-content { position: relative; min-height: calc(100% + 40px); display: flex; flex-direction: column; }
 .wk-player__scroll-content:not([data-loading])::after { content: ""; flex: 0 0 40px; background: var(--wk-bg-surface); }
-.wk-player__scroll-content[data-loading] { min-height: 100%; }
+.wk-player__scroll-content[data-loading], .wk-screen--player-unavailable .wk-player__scroll-content { min-height: 100%; }
+.wk-screen--player-unavailable .wk-player__scroll-content::after { display: none; }
+.wk-screen--player-unavailable .wk-player__stage { min-height: 150px; }
 .wk-player__stage { position: relative; flex: 1 0 0; min-height: min(46dvh, 270px); touch-action: pan-y; cursor: grab; user-select: none; }
 .wk-player__stage .wk-media { position: absolute; inset: 0; aspect-ratio: auto; height: auto; background: transparent; }
 .wk-player__badge { position: absolute; z-index: 3; top: 38px; left: 16px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font: var(--wk-type-counter); font-size: 14px; }
@@ -418,6 +437,7 @@ button.wk-session-row { cursor: pointer; }
 .wk-next-card__dose { font: var(--wk-type-row-title); }
 .wk-player__sheet { position: relative; z-index: 5; margin-top: -32px; background: var(--wk-bg-surface); border-radius: var(--wk-radius-sheet) var(--wk-radius-sheet) 0 0;
   flex: none; padding: 24px 24px 16px; box-shadow: 0 -6px 24px rgba(0, 0, 0, .05); }
+.wk-player__error-details, .wk-player__error-actions { display: grid; gap: 16px; }
 .wk-player__footer { position: relative; z-index: 6; flex: none; padding: 0 24px calc(var(--wk-safe-bottom, 0px) + 16px); background: var(--wk-bg-surface); }
 .wk-player__body { display: grid; gap: 12px; }
 .wk-player__name { font: var(--wk-type-day-title); font-size: 24px; line-height: 30px; letter-spacing: var(--wk-tracking-title); }
@@ -482,3 +502,8 @@ button.wk-session-row { cursor: pointer; }
 
 /* Logo: squat inside the progress ring (animated with SMIL, see components/Logo.jsx). */
 .wk-logo { display: block; flex: none; }
+
+.wk-setting__option { display: flex; flex: 1; align-items: center; gap: 14px; background: none; border: 0; text-align: left; padding: 0; cursor: pointer; }
+.wk-screen--player-unavailable .wk-media__status { font: var(--wk-type-hint); }
+.wk-screen--player-unavailable .wk-media__status strong { font: var(--wk-type-section); }
+.wk-screen--player-unavailable .wk-media__status .wk-spinner { width: 32px; height: 32px; }

@@ -111,9 +111,23 @@ export function DayCard({ title, tag, caption, onEdit, editLabel = 'Измени
 }
 
 /** Карточка / Комплекс для выбора */
-export function ComplexPickCard({ image, title, meta, selected = false, onSelect, name, value }) {
+export function ComplexPickCard({ image, title, meta, selected = false, onSelect, name, value, minutes, onPreview }) {
+  const radio = <input type="radio" className="wk-sr-only" name={name} value={value} checked={selected} onChange={onSelect} />;
+  if (onPreview) {
+    return <article className="wk-complex-pick wk-complex-pick--poster" data-selected={selected || undefined}>
+      <label>
+        {radio}
+        <span className="wk-complex-pick__poster"><img src={image} alt="" />
+          <span className="wk-complex-pick__duration"><Icon name="clock" size={16} />{minutes} мин</span>
+          <span className="wk-complex-pick__radio" aria-hidden="true">{selected && <Icon name="check" size={18} />}</span>
+        </span>
+        <span className="wk-complex-pick__text"><strong>{title}</strong><span className="wk-caption">{meta}</span></span>
+      </label>
+      <button type="button" className="wk-link wk-complex-pick__preview" onClick={onPreview}>Смотреть упражнения <Icon name="chevron-right" size={16} /></button>
+    </article>;
+  }
   return <label className="wk-complex-pick" data-selected={selected || undefined}>
-    <input type="radio" className="wk-sr-only" name={name} value={value} checked={selected} onChange={onSelect} />
+    {radio}
     <img src={image} alt="" />
     <span className="wk-complex-pick__text"><strong>{title}</strong><span className="wk-caption">{meta}</span></span>
     <span className="wk-radio" aria-hidden="true" />

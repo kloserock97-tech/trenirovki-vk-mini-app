@@ -60,7 +60,7 @@ function App() {
   const platform = new URLSearchParams(window.location.search).get('vk_platform');
   const mobileClient = bridge.isWebView() || ['mobile_web', 'mobile_iphone', 'mobile_android'].includes(platform);
   const wide = wideViewport && !mobileClient && !['force_mobile', 'force_mobile_compact'].includes(config.adaptivity);
-  return <WorkoutsApp wide={wide} insets={config.insets} />;
+  return <WorkoutsApp wide={wide} insets={config.insets} showWelcome />;
 }
 
 createRoot(document.getElementById('root')).render(<App />);

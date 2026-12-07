@@ -1,5 +1,6 @@
 import '../workouts.css';
 import './stories.css';
+import statusLevels from '../assets/storybook/status-levels.svg';
 
 /** Storybook helpers: a labelled cell for one variant, and a grid of cells. */
 export function Specimen({ label, note, children, surface = 'screen', width }) {
@@ -17,8 +18,14 @@ export function Gallery({ title, description, children, columns }) {
 }
 
 /** iPhone-sized frame for screen-level stories. */
-export function Phone({ children }) {
-  return <div className="wk-phone"><div className="wk-phone__screen">{children}</div></div>;
+export function Phone({ children, insets, hideStatus }) {
+  return <div className="wk-phone">
+    <div className="wk-phone__screen">
+      {children}
+      {!!insets?.top && !hideStatus && <div className="wk-phone__status" style={{ height: insets.top }} aria-hidden="true"><span>09:41</span><img src={statusLevels} alt="" /></div>}
+      {!!insets?.bottom && <div className="wk-phone__indicator" aria-hidden="true" />}
+    </div>
+  </div>;
 }
-export const phoneDecorator = (Story, context) => context.parameters.phone === false ? <Story /> : <Phone><Story /></Phone>;
+export const phoneDecorator = (Story, context) => context.parameters.phone === false ? <Story /> : <Phone insets={context.args.insets} hideStatus={context.parameters.hideStatus}><Story /></Phone>;
 export const surfaceDecorator = Story => <div className="wk-root wk-story-surface"><Story /></div>;

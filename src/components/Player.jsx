@@ -23,17 +23,17 @@ export function ExerciseProgress({ total, current, value = 0 }) {
 }
 
 /** Плеер / Шапка — close, title with elapsed and remaining time, more, progress. */
-export function PlayerHeader({ title, subtitle, total, current, value, onClose, onMore }) {
+export function PlayerHeader({ title, subtitle, total, current, value, onClose, onMore, closeLabel = 'Пауза и выход' }) {
   return <header className="wk-player-header">
     <div className="wk-player-header__bar">
-      <IconButton icon="close" label="Пауза и выход" variant="frost" onClick={onClose} />
+      <IconButton icon="close" label={closeLabel} variant="frost" onClick={onClose} />
       <div className="wk-player-header__title">
         <AnimatePresence mode="wait" initial={false}>
           <motion.strong key={title} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>{title}</motion.strong>
         </AnimatePresence>
         <span>{subtitle}</span>
       </div>
-      <IconButton icon="more" label="Пауза" variant="frost" onClick={onMore} />
+      {onMore ? <IconButton icon="more" label="Пауза" variant="frost" onClick={onMore} /> : <span />}
     </div>
     <ExerciseProgress total={total} current={current} value={value} />
   </header>;
@@ -101,18 +101,18 @@ export function PlayerNav({ action, onAction, variant = 'primary', onPrev, onNex
 }
 
 /** Плеер / Медиа · состояние — state: ready | loading | error. The figure «breathes» while the exercise runs. */
-export function PlayerMedia({ state = 'ready', image, playing = true, alt = '', onRetry }) {
+export function PlayerMedia({ state = 'ready', image, playing = true, alt = '', onRetry, onError }) {
   return <div className="wk-media" data-state={state}>
     <AnimatePresence initial={false} mode="popLayout">
-      {state === 'ready' && <motion.img key={image} src={image} alt={alt} draggable={false}
+      {state === 'ready' && <motion.img key={image} src={image} alt={alt} draggable={false} onError={onError}
         initial={{ opacity: 0, scale: 1.06 }} animate={playing ? { opacity: 1, scale: [1, 1.025, 1] } : { opacity: 1, scale: 1 }}
         exit={{ opacity: 0 }} transition={playing ? { opacity: { duration: 0.3 }, scale: { duration: 4, repeat: Infinity, ease: 'easeInOut' } } : spring} />}
     </AnimatePresence>
     {state === 'loading' && <div className="wk-media__status" role="status"><span className="wk-spinner wk-spinner--dark" aria-hidden="true" />Загружаем упражнение</div>}
     {state === 'error' && <div className="wk-media__status" role="alert">
       <span className="wk-media__icon"><Icon name="wifi" size={24} /></span>
-      <strong>Не удалось загрузить упражнение</strong>
-      <span className="wk-caption">Проверьте интернет. Подсказка и счётчик ниже работают без картинки.</span>
+      <strong>Не удалось загрузить</strong>
+      <span className="wk-caption">Проверьте интернет и попробуйте ещё раз</span>
       {onRetry && <Button size="small" variant="secondary" icon="refresh" onClick={onRetry}>Повторить</Button>}
     </div>}
   </div>;
@@ -121,9 +121,9 @@ export function PlayerMedia({ state = 'ready', image, playing = true, alt = '', 
 /** Плеер / Лист · скелетон */
 export function PlayerSkeleton() {
   return <div className="wk-skeleton" aria-hidden="true">
-    <span style={{ width: '85%', height: 28 }} />
-    <span style={{ width: '100%', height: 56, borderRadius: 16 }} />
-    <span style={{ width: '40%', height: 48 }} />
-    <span style={{ width: '100%', height: 52, borderRadius: 999, marginTop: 'auto' }} />
+    <span style={{ width: '87%', height: 24 }} />
+    <span style={{ width: '55%', height: 24 }} />
+    <span style={{ width: '100%', height: 60, borderRadius: 18, marginTop: 20 }} />
+    <span style={{ width: '40%', height: 56, borderRadius: 14 }} />
   </div>;
 }

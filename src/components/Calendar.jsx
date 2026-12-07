@@ -166,7 +166,7 @@ export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption
     <AnimatePresence mode="wait" initial={false}>
       <motion.div key={dayKey ?? dateLabel} className="wk-day-dock__inner" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.16 }}>
         <motion.div className="wk-day-dock__row" onClick={onOpen} role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined} whileTap={onOpen ? { scale: 0.98 } : undefined}>
-          {image ? <img className="wk-day-dock__thumb" src={image} alt="" /> : <span className="wk-day-dock__thumb wk-day-dock__thumb--empty"><Icon name="calendar" size={22} /></span>}
+          {image ? <img className="wk-day-dock__thumb" src={image} alt="" /> : <span className="wk-day-dock__thumb wk-day-dock__thumb--empty"><Icon name={variant === 'free' ? 'plus' : 'calendar'} size={22} /></span>}
           <div className="wk-day-dock__text">
             <span className="wk-caption">{dateLabel}</span>
             <strong>{title}</strong>
@@ -181,7 +181,7 @@ export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption
             <Button variant="secondary" onClick={onCancel}>Отменить</Button>
           </div>
         </div>}
-        {variant === 'free' && <Button variant="secondary" block icon="plus" onClick={onAdd}>Добавить занятие</Button>}
+        {variant === 'free' && onAdd && <Button block onClick={onAdd}>Добавить занятие</Button>}
         {variant === 'missed' && <div className="wk-day-dock__pair">
           <Button variant="secondary" onClick={onMove}>Перенести</Button>
           <Button onClick={onStart}>Сделать сейчас</Button>

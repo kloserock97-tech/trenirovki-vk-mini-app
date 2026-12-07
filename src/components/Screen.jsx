@@ -18,7 +18,7 @@ export function Screen({ app, className, onBack, children }) {
 export function ScreenHeader({ title, onBack, action }) {
   return <header className="wk-navbar wk-account__header">
     <IconButton icon="profile-back" label="Назад" variant="plain" size={48} onClick={onBack} />
-    <h1>{title}</h1>
+    {title ? <h1>{title}</h1> : <span />}
     {action ?? <span />}
   </header>;
 }

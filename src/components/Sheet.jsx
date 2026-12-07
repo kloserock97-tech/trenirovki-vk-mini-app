@@ -32,7 +32,7 @@ export function SheetFooter({ primary, secondary, onPrimary, onSecondary, disabl
  * and a downward swipe or flick on the header closes it. Escape closes it too.
  * Render it inside <AnimatePresence> so the exit animation plays.
  */
-export function Sheet({ open = true, title, onClose, footer, children, inline = false, label, header, divider = true }) {
+export function Sheet({ open = true, title, onClose, footer, children, inline = false, label, header, divider = true, scrimClassName }) {
   const ref = useRef(null);
   const titleId = useId();
   const controls = useDragControls();
@@ -55,7 +55,7 @@ export function Sheet({ open = true, title, onClose, footer, children, inline = 
   </>;
   if (inline) return <div className="wk-sheet" role="dialog" aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label}>{content}</div>;
   return <div className="wk-sheet-layer">
-    <motion.button type="button" className="wk-scrim" aria-label="Закрыть" tabIndex={-1} onClick={onClose}
+    <motion.button type="button" className={scrimClassName ? 'wk-scrim ' + scrimClassName : 'wk-scrim'} aria-label="Закрыть" tabIndex={-1} onClick={onClose}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} style={{ opacity: scrim }} />
     <motion.div className="wk-sheet" role="dialog" aria-modal aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label}
       ref={ref} tabIndex={-1} style={{ y }}
@@ -88,7 +88,7 @@ export function WeekdayToggle({ label, selected = false, onToggle, fullLabel }) 
 export function Toggle({ checked, onChange, label }) {
   return <label className="wk-toggle">
     <input type="checkbox" role="switch" className="wk-sr-only" checked={checked} onChange={event => onChange?.(event.target.checked)} aria-label={label} />
-    <span aria-hidden="true" />
+    <span aria-hidden="true">{checked && <Icon name="check" size={19} />}</span>
   </label>;
 }
 
@@ -102,11 +102,16 @@ export function SettingRow({ label, value, icon = 'calendar', image, leading = i
     {leading === 'cover' ? <img className="wk-setting__lead wk-setting__lead--cover" src={image} alt="" />
       : <span className="wk-setting__lead"><Icon name={icon} size={22} /></span>}
     <span className="wk-setting__text"><span className="wk-caption">{label}</span><strong>{value}</strong></span>
-    {trailing === 'chevron' ? <Icon name="chevron-right" size={20} className="wk-muted" /> : <Toggle checked={checked} onChange={onToggle} label={label} />}
   </>;
-  return trailing === 'chevron'
-    ? <button type="button" className="wk-setting" data-divider={divider || undefined} onClick={onClick}>{content}</button>
-    : <div className="wk-setting" data-divider={divider || undefined}>{content}</div>;
+  if (trailing === 'chevron') {
+    return <button type="button" className="wk-setting" data-divider={divider || undefined} onClick={onClick}>
+      {content}<Icon name="chevron-right" size={20} className="wk-muted" />
+    </button>;
+  }
+  return <div className="wk-setting" data-divider={divider || undefined}>
+    {onClick ? <button type="button" className="wk-setting__option" onClick={onClick}>{content}</button> : content}
+    <Toggle checked={checked} onChange={onToggle} label={label} />
+  </div>;
 }
 
 /** Шторка v2 / Подсказка выбора — dark tooltip pointing at the preselected chip. Pops in after the sheet settles. */

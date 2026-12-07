@@ -45,6 +45,7 @@ export function RefreshIndicator({ progress, phase }) {
  */
 export function PullToRefresh({ onRefresh, className = '', children }) {
   const scroller = useRef(null);
+  const content = useRef(null);
   const y = useMotionValue(0);
   const progress = useTransform(y, [0, THRESHOLD], [0, 1], { clamp: true });
   const [phase, setPhase] = useState('idle');
@@ -54,39 +55,69 @@ export function PullToRefresh({ onRefresh, className = '', children }) {
 
   useEffect(() => {
     const el = scroller.current;
-    const g = { active: false, pulling: false, x: 0, y: 0, base: 0, moved: false };
+    const g = { active: false, pulling: false, x: 0, startY: 0, lastY: 0, position: 0, startedAtTop: false, moved: false };
     let mounted = true;
-    const set = p => { state.current.phase = p; setPhase(p); };
+    const set = p => {
+      if (state.current.phase === p) return;
+      state.current.phase = p;
+      setPhase(p);
+    };
 
     const start = (cx, cy) => {
       g.moved = false;
-      if (state.current.phase === 'refreshing' || el.scrollTop > 0) return;
-      Object.assign(g, { active: true, pulling: false, x: cx, y: cy, moved: false });
+      if (state.current.phase === 'refreshing') return;
+      Object.assign(g, { active: true, pulling: false, x: cx, startY: cy, lastY: cy, startedAtTop: el.scrollTop <= 1 });
     };
     const move = (cx, cy, event) => {
       if (!g.active) return;
-      const dx = cx - g.x, dy = cy - g.y;
+      const dx = cx - g.x;
+      const dy = cy - g.startY;
+      const delta = cy - g.lastY;
+      g.lastY = cy;
       if (!g.pulling) {
-        if (el.scrollTop > 0 || dy <= 0) { if (el.scrollTop > 0 || dy < -8) g.active = false; return; }
-        if (Math.abs(dx) > Math.abs(dy)) { if (Math.abs(dx) > 8) g.active = false; return; }
-        if (!event.cancelable || dy < 6) return;
+        if (Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) {
+          g.active = false;
+          return;
+        }
+        if (el.scrollTop > 1) {
+          g.startedAtTop = false;
+          return;
+        }
+        const offset = y.get();
+        if (!event.cancelable || Math.abs(dy) < 4 || (offset <= 0.5 && (delta <= 0 || dy < 0))) return;
+        // A new touch can catch the card in either direction while it is springing back.
         y.stop();
-        g.pulling = true; g.base = cy - dy + 6; set('pulling');
+        g.position = -MAX * 1.15 * Math.log1p(-offset / MAX);
+        g.pulling = true;
+        if (g.startedAtTop) g.position += dy - delta;
       }
       if (event.cancelable) event.preventDefault();
       g.moved = true;
-      const value = rubber(Math.max(0, cy - g.base));
+
+      // Keep the same drag when it crosses the top. Negative travel scrolls the list;
+      // positive travel moves only the cards and reveals the refresh indicator.
+      const height = Math.max(0, content.current.offsetHeight - el.clientHeight);
+      g.position = Math.max(-height, g.position + delta);
+      el.scrollTop = Math.max(0, -g.position);
+      const value = rubber(Math.max(0, g.position));
       y.set(value);
-      const armed = value >= THRESHOLD;
-      if (armed && state.current.phase !== 'armed') { set('armed'); haptic.press(); }
-      else if (!armed && state.current.phase === 'armed') set('pulling');
+      if (value >= THRESHOLD) {
+        if (state.current.phase !== 'armed') haptic.press();
+        set('armed');
+      } else {
+        set(value > 0 ? 'pulling' : 'idle');
+      }
     };
     const end = async (cancelled = false) => {
       if (!g.active) return;
       g.active = false;
       if (!g.pulling) return;
       g.pulling = false;
-      if (cancelled || state.current.phase !== 'armed') { set('idle'); animate(y, 0, spring); return; }
+      if (cancelled || state.current.phase !== 'armed') {
+        set('idle');
+        if (y.get() > 0) animate(y, 0, spring);
+        return;
+      }
       set('refreshing');
       animate(y, HOLD, spring);
       await Promise.allSettled([Promise.resolve().then(() => refresh.current?.()), new Promise(r => setTimeout(r, MIN_SPIN))]);
@@ -138,6 +169,6 @@ export function PullToRefresh({ onRefresh, className = '', children }) {
 
   return <div ref={scroller} className={'wk-ptr-scroll ' + className} data-phase={phase}>
     <RefreshIndicator progress={progress} phase={phase} />
-    <motion.div className="wk-ptr-content" style={{ y }}>{children}</motion.div>
+    <motion.div ref={content} className="wk-ptr-content" style={{ y }}>{children}</motion.div>
   </div>;
 }

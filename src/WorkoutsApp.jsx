@@ -257,7 +257,7 @@ function Home({ app }) {
   return <Screen app={app} className="wk-screen--home">
     <div className="wk-home__head">
       <TopBar app={app} />
-      <WeekStrip period={periodTitle(week.map(d => d.date))} days={week} selected={sel} direction={weekDir}
+      <WeekStrip period={periodTitle(week.map(d => d.date))} days={week} selected={sel} direction={weekDir} expanded={app.expanded}
         onSelect={day => setSelected(day.key)} onExpand={openMonth}
         onPage={d => { setWeekDir(d); setWeekOffset(o => o + d); }}
         showToday={showToday} onToday={() => { setWeekDir(-Math.sign(weekOffset)); setWeekOffset(0); setSelected(todayKey); }} />
@@ -501,56 +501,63 @@ function Player({ app }) {
   const nextLabel = upcoming && upcoming.move.id === shown.move.id ? 'Затем' : 'Далее';
 
   return <Screen app={app} className="wk-screen--player">
-    <motion.div className="wk-player__stage" drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.5} dragDirectionLock
-      onDragStart={() => { dragged.current = true; }}
-      onDragEnd={(_, info) => {
-        setTimeout(() => { dragged.current = false; }, 80);
-        if (!swiped(info.offset.x, info.velocity.x, 70, 500)) return;
-        if (info.offset.x < 0) { if (resting) startNow(); else if (nextStep) go(run.step + 1); else skip(); }
-        else if (run.step > 0 || resting) go(resting ? run.step : run.step - 1);
-      }}
-      onTap={() => { if (dragged.current) return; haptic.tap(); setSheet('pause'); }}>
-      <PlayerMedia state={media} image={shown.move.poster} playing={!halted} alt={shown.move.name} onRetry={() => setRun(r => ({ ...r, loading: true }))} />
-      {resting && <motion.span className="wk-player__badge" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>Далее · {shown.index + 1} из {p.moves.length}</motion.span>}
-      {upcoming && !resting && media === 'ready' && <NextCard label={nextLabel} image={upcoming.move.poster}
-        title={upcoming.move.id === shown.move.id ? upcoming.side : upcoming.move.name} dose={upcoming.move.id === shown.move.id ? upcoming.move.dose : upcoming.move.dose} />}
-    </motion.div>
+    {media === 'ready' && <div className="wk-player__artwork" style={{ '--wk-exercise-poster': `url("${shown.move.poster}")` }}>
+      <PlayerMedia image={shown.move.poster} playing={!halted} alt={shown.move.name} />
+    </div>}
     <PlayerHeader title={resting ? 'Отдых' : `Упражнение ${step.index + 1} из ${p.moves.length}`} subtitle={subtitle}
       total={p.moves.length} current={segment} value={value} onClose={() => setSheet('pause')} onMore={() => setSheet('pause')} />
-    {media === 'loading' ? <PlayerSkeleton /> : <section className="wk-player__sheet">
-      <div className="wk-player__detail wk-screen__scroll">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={run.step + run.phase} className="wk-player__body" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.18 }}>
-            {resting ? <>
-              <span className="wk-caption">Следующее упражнение · {shown.move.dose}</span>
-              <h2 className="wk-player__name">{shown.move.name}</h2>
-              <div className="wk-player__timer">
-                <TimerRing seconds={left} total={run.restTotal ?? REST} caption="отдых" />
-                <div className="wk-player__aside"><p className="wk-secondary-sm">Восстановите дыхание.{shown.move.prep ? ' ' + shown.move.prep : ''}</p>
-                  <Button size="small" variant="secondary" icon="plus" className="wk-on-light" onClick={() => setRun(r => ({ ...r, left: (r.left ?? REST) + 10, restTotal: (r.restTotal ?? REST) + 10 }))}>10 сек</Button></div>
-              </div>
-            </> : <>
-              {step.side && <span className="wk-caption">{step.side}</span>}
-              <h2 className="wk-player__name">{move.name}</h2>
-              {timed ? <div className="wk-player__timer">
-                <TimerRing seconds={left} total={move.seconds} caption={'из ' + clock2(move.seconds).replace(/^0/, '')} />
-                <div className="wk-player__aside"><p className="wk-secondary-sm">{move.tip}</p>
-                  <Button size="small" variant="secondary" icon="plus" className="wk-on-light" onClick={() => setRun(r => ({ ...r, left: (r.left ?? move.seconds) + 10 }))}>10 сек</Button></div>
-              </div> : <>
-                <TipRow onClick={() => setSheet('technique:' + move.id)}>{move.tip}</TipRow>
-                <RepsCounter value={reps} unit="раз" label={repsFor(move).label}
-                  onMinus={reps > 1 ? () => setRun(r => ({ ...r, reps: reps - 1 })) : undefined} onPlus={() => setRun(r => ({ ...r, reps: reps + 1 }))} />
+    <div className="wk-player__scroll wk-screen__scroll">
+      <div className="wk-player__scroll-content" data-loading={media === 'loading' || undefined}>
+        <motion.div className="wk-player__stage" drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.5} dragDirectionLock
+          onDragStart={() => { dragged.current = true; }}
+          onDragEnd={(_, info) => {
+            setTimeout(() => { dragged.current = false; }, 80);
+            if (!swiped(info.offset.x, info.velocity.x, 70, 500)) return;
+            if (info.offset.x < 0) { if (resting) startNow(); else if (nextStep) go(run.step + 1); else skip(); }
+            else if (run.step > 0 || resting) go(resting ? run.step : run.step - 1);
+          }}
+          onTap={() => { if (dragged.current || media !== 'ready') return; haptic.tap(); setSheet('pause'); }}>
+          {media !== 'ready' && <PlayerMedia state={media} onRetry={() => setRun(r => ({ ...r, loading: true }))} />}
+          {resting && <motion.span className="wk-player__badge" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>Далее · {shown.index + 1} из {p.moves.length}</motion.span>}
+          {upcoming && !resting && media === 'ready' && <NextCard label={nextLabel} image={upcoming.move.poster}
+            title={upcoming.move.id === shown.move.id ? upcoming.side : upcoming.move.name} dose={upcoming.move.dose} />}
+        </motion.div>
+        {media === 'loading' ? <PlayerSkeleton /> : <section className="wk-player__sheet">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={run.step + run.phase} className="wk-player__body" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.18 }}>
+              {resting ? <>
+                <span className="wk-caption">Следующее упражнение · {shown.move.dose}</span>
+                <h2 className="wk-player__name">{shown.move.name}</h2>
+                <div className="wk-player__timer">
+                  <TimerRing seconds={left} total={run.restTotal ?? REST} caption="отдых" />
+                  <div className="wk-player__aside"><p className="wk-secondary-sm">Восстановите дыхание.{shown.move.prep ? ' ' + shown.move.prep : ''}</p>
+                    <Button size="small" variant="secondary" icon="plus" className="wk-on-light" onClick={() => setRun(r => ({ ...r, left: (r.left ?? REST) + 10, restTotal: (r.restTotal ?? REST) + 10 }))}>10 сек</Button></div>
+                </div>
+              </> : <>
+                {step.side && <span className="wk-caption">{step.side}</span>}
+                <h2 className="wk-player__name">{move.name}</h2>
+                {timed ? <div className="wk-player__timer">
+                  <TimerRing seconds={left} total={move.seconds} caption={'из ' + clock2(move.seconds).replace(/^0/, '')} />
+                  <div className="wk-player__aside"><p className="wk-secondary-sm">{move.tip}</p>
+                    <Button size="small" variant="secondary" icon="plus" className="wk-on-light" onClick={() => setRun(r => ({ ...r, left: (r.left ?? move.seconds) + 10 }))}>10 сек</Button></div>
+                </div> : <>
+                  <TipRow onClick={() => setSheet('technique:' + move.id)}>{move.tip}</TipRow>
+                  <RepsCounter value={reps} unit="раз" label={repsFor(move).label}
+                    onMinus={reps > 1 ? () => setRun(r => ({ ...r, reps: reps - 1 })) : undefined} onPlus={() => setRun(r => ({ ...r, reps: reps + 1 }))} />
+                </>}
               </>}
-            </>}
-          </motion.div>
-        </AnimatePresence>
+            </motion.div>
+          </AnimatePresence>
+        </section>}
       </div>
+    </div>
+    {media !== 'loading' && <div className="wk-player__footer">
       <PlayerNav action={resting ? 'Начать сейчас' : timed ? (run.paused ? 'Продолжить' : 'Пауза') : lastMove && !nextStep ? 'Завершить' : 'Готово'}
         variant={!resting && timed && !run.paused ? 'dark' : 'primary'}
         onAction={resting ? startNow : timed ? () => setRun(r => ({ ...r, paused: !r.paused })) : complete}
         onPrev={run.step > 0 || resting ? () => go(resting ? run.step : run.step - 1) : undefined}
         onNext={resting ? startNow : nextStep ? () => go(run.step + 1) : skip} />
-    </section>}
+    </div>}
   </Screen>;
 }
 

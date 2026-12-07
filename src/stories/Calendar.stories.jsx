@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
-import { CalendarLegend, DateChip, DayDock, ModeBanner, MonthCalendar, WeekStrip } from '../components/Calendar';
+import { CalendarHandle, CalendarLegend, DateChip, DayDock, ModeBanner, MonthCalendar, WeekStrip } from '../components/Calendar';
 import { buildMonth, buildWeek, parse, periodTitle } from '../calendar';
 import { covers } from '../data';
 
@@ -96,4 +96,16 @@ export const Misc = {
     <Specimen label="Календарь / Легенда" surface="white"><CalendarLegend /></Specimen>
     <Specimen label="Календарь / Баннер режима" note="во время переноса"><ModeBanner onCancel={() => {}}>Выберите новый день для занятия</ModeBanner></Specimen>
   </Gallery>,
+};
+
+export const GestureHint = {
+  name: 'Раскрытие и сворачивание календаря',
+  render: () => {
+    const [expanded, setExpanded] = useState(false);
+    return <Gallery columns={1}>
+      <Specimen label={expanded ? 'Месяц' : 'Неделя'} surface="white">
+        <CalendarHandle expanded={expanded} onClick={() => setExpanded(value => !value)} />
+      </Specimen>
+    </Gallery>;
+  },
 };

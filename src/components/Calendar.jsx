@@ -1,6 +1,8 @@
 import { useId, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Icon } from './Icon';
+import workoutGlyph from '../assets/calendar/workout.svg';
+import balanceGlyph from '../assets/calendar/balance.svg';
 import { Button } from './Button';
 import { weekdayShort, weekdayTitle } from '../calendar';
 import { haptic, slideVariants, spring, swiped, tapSmall } from '../motion';
@@ -9,7 +11,8 @@ const statusLabel = { rest: 'нет занятия', planned: 'занятие з
   partial: 'занятие выполнено частично', missed: 'занятие пропущено', double: 'два занятия' };
 
 function KindGlyph({ kind }) {
-  return <Icon name={kind === 'balance' ? 'balance' : 'body'} size={16} stroke={2} />;
+  const asset = kind === 'balance' ? balanceGlyph : workoutGlyph;
+  return <span className="wk-date-chip__glyph" style={{ '--wk-date-glyph': `url("${asset}")` }} />;
 }
 
 /**
@@ -37,12 +40,14 @@ export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind
   </Tag>;
 }
 
-/** Календарь / Ручка — tap to open the month; the bar stretches while it is pulled. */
+/** Ручка раскрытия недели и подсказка для сворачивания месяца. */
 export function CalendarHandle({ expanded = false, onClick, stretch }) {
   return <motion.button type="button" className="wk-calendar-handle" aria-expanded={expanded}
-    aria-label={expanded ? 'Свернуть календарь' : 'Открыть календарь на месяц'} whileTap={{ scale: 0.9 }}
+    data-expanded={expanded || undefined} aria-label={expanded ? 'Свернуть календарь' : 'Открыть календарь на месяц'} whileTap={{ scale: 0.9 }}
     onClick={() => { haptic.tap(); onClick?.(); }}>
-    <motion.span aria-hidden="true" style={stretch ? { scaleX: stretch } : undefined} />
+    {expanded
+      ? <span className="wk-calendar-handle__hint" aria-hidden="true"><Icon name="chevron-down" size={20} /></span>
+      : <motion.span className="wk-calendar-handle__bar" aria-hidden="true" style={stretch ? { scaleX: stretch } : undefined} />}
   </motion.button>;
 }
 
@@ -86,7 +91,7 @@ function Pager({ pageKey, direction, onPage, children, className }) {
  * Календарь / Неделя — week strip with a centred handle. «Сегодня» sits on the left so the handle stays centred.
  * Swipe sideways to change the week; pull the handle down to open the month.
  */
-export function WeekStrip({ period, days, selected, onSelect, onExpand, showToday = false, onToday, onPage, direction = 0 }) {
+export function WeekStrip({ period, days, selected, onSelect, onExpand, expanded = false, showToday = false, onToday, onPage, direction = 0 }) {
   const group = useId();
   return <section className="wk-week" aria-label={'Неделя: ' + period}>
     <AnimatePresence initial={false} mode="wait">
@@ -103,7 +108,7 @@ export function WeekStrip({ period, days, selected, onSelect, onExpand, showToda
         })}
       </div>
     </Pager>
-    <PullToExpand onExpand={onExpand}>
+    {expanded ? <div className="wk-week__handle-row" aria-hidden="true" /> : <PullToExpand onExpand={onExpand}>
       <span className="wk-week__side" />
       <CalendarHandle onClick={onExpand} />
       <span className="wk-week__side">
@@ -112,7 +117,7 @@ export function WeekStrip({ period, days, selected, onSelect, onExpand, showToda
           initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} whileTap={tapSmall} transition={spring}>Сегодня</motion.button>}
         </AnimatePresence>
       </span>
-    </PullToExpand>
+    </PullToExpand>}
   </section>;
 }
 

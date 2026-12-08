@@ -86,8 +86,7 @@ export function PlanReadyCard({ days = [], perWeek, session, reminder, onEdit, o
 export function ResumePanel({ onResume }) {
   return <motion.div className="wk-resume-reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} transition={spring}>
     <motion.div className="wk-resume-panel" initial={{ y: -18 }} animate={{ y: 0 }} transition={spring}>
-      <p className="wk-secondary-sm">Можно продолжить с места остановки.</p>
-      <Button block onClick={onResume}>Продолжить тренировку</Button>
+      <Button block size="medium" onClick={onResume}>Продолжить тренировку</Button>
     </motion.div>
   </motion.div>;
 }
@@ -232,7 +231,7 @@ export function ExerciseRow({ image, title, dose, state = 'default', onClick, in
 /** Строка списка — navigation row. */
 export function ListRow({ icon, title, caption, onClick, trailing }) {
   return <motion.button type="button" className="wk-list-row" onClick={onClick} whileTap={{ scale: 0.98 }} transition={spring}>
-    <span className="wk-list-row__icon"><Icon name={icon} size={22} /></span>
+    <span className="wk-list-row__icon"><Icon name={icon} size={24} /></span>
     <span className="wk-list-row__text"><strong>{title}</strong>{caption && <span className="wk-caption">{caption}</span>}</span>
     {trailing ?? <Icon name="chevron-right" size={20} className="wk-muted" />}
   </motion.button>;

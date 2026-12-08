@@ -84,11 +84,15 @@ export const Month = {
 export const Dock = {
   name: 'Док дня · варианты',
   render: () => <Gallery title="Календарь / Док дня" columns={2}>
-    <Specimen label="Запланировано" surface="none" width={360}><DayDock variant="planned" dateLabel="Чт, 3 декабря · сегодня" title="Занятие на всё тело" caption="20 мин · 5 упражнений" image={covers.thumb} onOpen={() => {}} onStart={() => {}} /></Specimen>
+    <Specimen label="Запланировано" surface="none" width={360}><DayDock variant="planned" dateLabel="Чт, 3 декабря · сегодня" title="Занятие на всё тело" caption="20 мин · 5 упражнений" image={covers.thumb} onOpen={() => {}} onStart={() => {}} onAdd={() => {}} /></Specimen>
+    <Specimen label="Частично выполнено" surface="none" width={360}>
+      <DayDock variant="partial" dateLabel="Выполнено 3 из 4 · сегодня" title="Подвижность и баланс" caption="15 мин · 4 упражнения"
+        image={plans['balance-15'].thumb} onOpen={() => {}} onResume={() => {}} onAdd={() => {}} />
+    </Specimen>
     <Specimen label="Два занятия" surface="none" width={360}>
-      <DayDock variant="double" dateLabel="Чт, 3 декабря">
-        <SessionRow image={covers.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onClick={() => {}} />
-        <SessionRow image={plans['balance-15'].thumb} overline="Сегодня · вечером, в 19:00" title="Подвижность и баланс" caption="15 мин · 4 упражнения" onClick={() => {}} />
+      <DayDock variant="double" dateLabel="Чт, 3 декабря" onAdd={() => {}}>
+        <div className="wk-session-stack"><SessionRow image={covers.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onClick={() => {}} />
+        <SessionRow image={plans['balance-15'].thumb} overline="Сегодня · вечером, в 19:00" title="Подвижность и баланс" caption="15 мин · 4 упражнения" onClick={() => {}} /></div>
       </DayDock>
     </Specimen>
     <Specimen label="Свободный день" surface="none" width={360}><DayDock variant="free" dateLabel="Сб, 5 декабря" title="Нет занятия" caption="День отдыха" /></Specimen>

@@ -1,3 +1,4 @@
+import collectionsIcon from '../assets/icons/collections.svg';
 import profileAsset0 from "../assets/profile/profile.svg";
 import profileAsset1 from "../assets/profile/bell.svg";
 import profileAsset2 from "../assets/profile/back.svg";
@@ -11,6 +12,7 @@ import profileAsset9 from "../assets/profile/info-small.svg";
 import profileAsset10 from "../assets/profile/check-small.svg";
 
 const images = {
+  grid: collectionsIcon,
   'profile': profileAsset0,
   'profile-bell': profileAsset1,
   'profile-back': profileAsset2,
@@ -25,7 +27,6 @@ const images = {
 };
 
 const paths = {
-  grid: <path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z" />,
   sort: <path d="M7 20V4m0 0L4 7m3-3 3 3m7-3v16m0 0-3-3m3 3 3-3" />,
   chart: <path d="M5 18V8m5 10V4m5 14v-7m5 7V6" />,
   medal: <><path d="M7 3h10l4 5-6 7H9L3 8zM7 3l5 10 5-10M5 7h14" /><circle cx="12" cy="17" r="4" /></>,

@@ -4,7 +4,7 @@ import { Icon } from './Icon';
 import workoutGlyph from '../assets/calendar/workout.svg';
 import balanceGlyph from '../assets/calendar/balance.svg';
 import { Button } from './Button';
-import { ResumePanel, SessionRow } from './Cards';
+import { SessionRow } from './Cards';
 import { weekdayShort, weekdayTitle } from '../calendar';
 import { haptic, slideVariants, spring, swiped, tapSmall } from '../motion';
 
@@ -111,16 +111,18 @@ export function WeekStrip({ period, days, selected, onSelect, onExpand, expanded
       </div>
     </Pager>
     {expanded ? <div className="wk-week__handle-row" aria-hidden="true" /> : <PullToExpand onExpand={onExpand}>
-      <span className="wk-week__side" />
       <CalendarHandle onClick={onExpand} />
-      <span className="wk-week__side">
-        <AnimatePresence>{showToday && <motion.button type="button" className="wk-text-chip" onClick={() => { haptic.tap(); onToday?.(); }}
-          onPointerDown={event => event.stopPropagation()}
-          initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} whileTap={tapSmall} transition={spring}>Сегодня</motion.button>}
-        </AnimatePresence>
-      </span>
+      <AnimatePresence>{showToday && <CalendarToday onClick={onToday} />}</AnimatePresence>
     </PullToExpand>}
   </section>;
+}
+
+export function CalendarToday({ onClick, surface = false }) {
+  return <motion.button type="button" className="wk-calendar-today" data-surface={surface || undefined}
+    onClick={() => { haptic.tap(); onClick?.(); }} onPointerDown={event => event.stopPropagation()}
+    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} whileTap={tapSmall} transition={spring}>
+    Сегодня
+  </motion.button>;
 }
 
 /** Календарь / Легенда */
@@ -172,9 +174,13 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
 }
 
 /** Календарь / Док дня — selected-day card under the month. Content cross-fades when the day changes. */
-export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onMove, onCancel, onAdd, onResume, children }) {
-  return <motion.article className="wk-day-dock" data-variant={variant} layout transition={spring}
-    initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }}>
+export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onAdd, onResume, children }) {
+  const primary = onResume ?? onStart;
+  const primaryLabel = onResume ? 'Продолжить тренировку' : variant === 'missed' ? 'Сделать сейчас' : 'Начать тренировку';
+  const shortLabel = onResume ? 'Продолжить' : variant === 'missed' ? 'Сделать' : 'Начать';
+  const addLabel = variant === 'free' ? 'Добавить занятие' : 'Добавить ещё занятие';
+  return <motion.article className="wk-day-dock" data-variant={variant}
+    initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={spring}>
     <AnimatePresence mode="wait" initial={false}>
       <motion.div key={dayKey ?? dateLabel} className="wk-day-dock__inner" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.16 }}>
         {children ?? (image ? <SessionRow image={image} overline={dateLabel} title={title} caption={caption} status={variant} onClick={onOpen} />
@@ -183,19 +189,11 @@ export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption
             <div className="wk-day-dock__text"><span className="wk-caption">{dateLabel}</span><strong>{title}</strong>
               {caption && <span className="wk-caption">{caption}</span>}</div>
           </div>)}
-        {!children && variant === 'planned' && (onStart || onMove || onCancel) && <div className="wk-day-dock__actions">
-          {onStart && <Button block onClick={onStart}>Начать тренировку</Button>}
-          {onMove && onCancel && <div className="wk-day-dock__pair">
-            <Button variant="secondary" onClick={onMove}>Перенести</Button>
-            <Button variant="secondary" onClick={onCancel}>Отменить</Button>
-          </div>}
+        {(primary || onAdd) && <div className="wk-day-dock__actions" data-pair={Boolean(primary && onAdd) || undefined}>
+          {primary && <Button size="medium" aria-label={primaryLabel} onClick={primary}>{onAdd ? shortLabel : primaryLabel}</Button>}
+          {onAdd && <Button size="medium" variant={variant === 'free' ? 'primary' : 'secondary'}
+            aria-label={addLabel} onClick={onAdd}>{primary ? 'Добавить' : addLabel}</Button>}
         </div>}
-        {variant === 'free' && onAdd && <Button block onClick={onAdd}>Добавить занятие</Button>}
-        {!children && variant === 'missed' && (onMove || onStart) && <div className="wk-day-dock__pair">
-          <Button variant="secondary" onClick={onMove}>Перенести</Button>
-          <Button onClick={onStart}>Сделать сейчас</Button>
-        </div>}
-        {onResume && <ResumePanel onResume={onResume} />}
       </motion.div>
     </AnimatePresence>
   </motion.article>;

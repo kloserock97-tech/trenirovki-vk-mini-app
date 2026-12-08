@@ -175,3 +175,36 @@ export const SavedRemoved = { name: '7.2 · Последний комплекс 
     await canvas.findByText('Пока ничего не сохранено');
   },
 };
+
+const compactPhone = {
+  parameters: { phone: false },
+  decorators: [Story => <div style={{ width: 'min(100vw, 360px)', height: 594 }}><Story /></div>],
+};
+const tuesday = '2026-12-08';
+const partialBalance = { day: tuesday, key: 'balance-15', completed: 3, total: 4,
+  checkpoint: { step: 3, phase: 'work', left: 12, reps: null, elapsed: 494, completed: ['1368', '1689', '1373'] } };
+const compactMonth = {
+  today: tuesday, initialScreen: 'month', insets: { top: 42, bottom: 34 },
+  initialState: { schedule: { days: [1, 4], key: 'balance-15' }, history: [partialBalance] },
+};
+export const MonthPartial = {
+  name: '2.17 · Месяц · продолжить или добавить',
+  args: compactMonth,
+  parameters: layout('859-16672'),
+};
+export const MonthPartialCompact = {
+  ...compactPhone,
+  name: '2.17 · Месяц · частичное занятие на компактном экране',
+  args: compactMonth,
+};
+const triple = { ...doubleToday, addedSessions: { [today]: [extra, { id: 'extra-short', key: 'body-10', reminder: 'off', oneOff: true }] } };
+export const TripleToday = {
+  name: '1.20 · Три занятия · статистика над списком',
+  args: { initialState: triple },
+  parameters: layout('1040-78'),
+};
+export const TripleMonthCompact = {
+  ...compactPhone,
+  name: '1.20 · Три занятия · прокрутка под календарём',
+  args: { initialScreen: 'month', initialState: triple, insets: { top: 42, bottom: 34 } },
+};

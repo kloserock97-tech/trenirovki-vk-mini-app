@@ -11,7 +11,7 @@
 .wk-screen--home { overflow: hidden; overflow: clip; display: flex; flex-direction: column; padding-bottom: 0; }
 .wk-home__head { position: relative; flex: none; z-index: 5; background: var(--wk-bg-surface); border-radius: 0 0 var(--wk-radius-sheet) var(--wk-radius-sheet);
   box-shadow: 0 1px 0 var(--wk-border-divider), 0 8px 24px rgba(0, 0, 0, .05); }
-.wk-home__head .wk-week { padding-top: 8px; padding-bottom: 16px; background: transparent; box-shadow: none; }
+.wk-home__head .wk-week { padding-top: 8px; padding-bottom: 0; background: transparent; box-shadow: none; }
 .wk-home__day { display: grid; gap: var(--wk-space-section); }
 .wk-home__scroll { flex: 1; min-height: 0; }
 .wk-home__scroll .wk-ptr-content { padding-bottom: calc(var(--wk-safe-bottom, 0px) + 24px); }
@@ -48,18 +48,33 @@
 .wk-move-confirm { display: grid; gap: 8px; }
 
 /* Month opens over Home. */
-.wk-month-layer { position: absolute; inset: 0; z-index: 15; padding: calc(var(--wk-safe-top, 0px) + 12px) 12px calc(var(--wk-safe-bottom, 0px) + 12px);
-  display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.wk-month-layer {
+  --wk-month-reserved: 360px;
+  --wk-month-cell-height: clamp(34px, calc((100dvh - var(--wk-safe-top, 0px) - var(--wk-safe-bottom, 0px) - var(--wk-month-reserved)) / var(--wk-month-rows)), 48px);
+  position: absolute; inset: 0; z-index: 15; display: flex; flex-direction: column; gap: 8px;
+  padding-top: calc(var(--wk-safe-top, 0px) + 6px); overflow: hidden;
+}
+.wk-month-layer[data-moving] { --wk-month-reserved: 406px; }
 .wk-month-layer__backdrop { position: absolute; inset: 0; z-index: -1; background: rgba(244, 244, 244, .72); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
-.wk-month-bar { display: flex; justify-content: space-between; align-items: center; }
-.wk-month-card { position: relative; }
-.wk-month-card__handle { position: absolute; left: 0; right: 0; bottom: 1px; display: flex; justify-content: center; cursor: grab; }
-.wk-month-layer .wk-month { padding-bottom: 34px; }
-.wk-month-layer__day { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: none; }
-.wk-month-layer__dock { min-height: 100%; display: flex; flex-direction: column; }
-.wk-month-layer .wk-day-dock { margin-top: auto; flex: none; }
-.wk-month-bar, .wk-month-card { flex: none; }
-.wk-on-surface { background: var(--wk-bg-surface); box-shadow: var(--wk-shadow-card); color: var(--wk-text-primary); }
+.wk-month-bar { display: flex; justify-content: space-between; align-items: center; margin-inline: 16px; }
+.wk-month-card { position: relative; margin-inline: 8px; }
+.wk-month-layer > .wk-mode-banner { margin-inline: 8px; }
+.wk-month-card__handle { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; cursor: grab; }
+.wk-month-card__handle .wk-calendar-handle { height: 24px; }
+.wk-month-layer .wk-month { padding-block: 6px 22px; }
+.wk-month-layer .wk-month__weekdays { padding-block: 2px; }
+.wk-month-layer .wk-month__header { padding-bottom: 2px; }
+.wk-month-layer .wk-month__nav .wk-icon-button { height: 38px; }
+.wk-month-layer .wk-month__grid { gap: 3px; }
+.wk-month-layer .wk-date-chip[data-compact], .wk-month-layer .wk-month__empty { height: var(--wk-month-cell-height); min-height: 0; }
+.wk-month-layer .wk-date-chip[data-compact] { padding-block: 2px; gap: 0; }
+.wk-month-layer .wk-date-chip[data-compact] .wk-date-chip__date { line-height: 18px; }
+.wk-month-layer .wk-date-chip[data-compact] .wk-date-chip__mark { height: 13px; }
+.wk-month-layer .wk-date-chip[data-compact] .wk-date-chip__glyph { width: 14px; height: 14px; }
+.wk-month-layer__day { flex: 1; min-height: 0; overflow: auto; overflow-x: hidden; overscroll-behavior: none; }
+.wk-month-layer__dock { min-height: 100%; display: flex; flex-direction: column; padding: 0 8px calc(var(--wk-safe-bottom, 0px) + 8px); }
+.wk-month-layer__dock > .wk-day-dock { margin-top: auto; flex: none; }
+.wk-month-bar, .wk-month-card, .wk-month-layer > .wk-mode-banner { flex: none; }
 
 /* Complex (2.1) */
 .wk-screen__scroll { flex: 1; min-height: 0; overflow: auto; overflow-x: hidden; overscroll-behavior: none; }
@@ -119,7 +134,7 @@
 .wk-profile__section { display: grid; gap: 4px; }
 .wk-profile__section h2, .wk-account__measurements h2 { font: var(--wk-type-day-title); letter-spacing: var(--wk-tracking-title); }
 .wk-profile__rows { box-shadow: none; padding: 0 16px; }
-.wk-profile__rows .wk-list-row { min-height: 74px; gap: 16px; border: 0; }
+.wk-profile__rows .wk-list-row { min-height: 74px; gap: 16px; }
 .wk-profile__rows .wk-list-row__icon { width: 40px; height: 40px; border-radius: 12px; }
 .wk-profile__rows .wk-list-row__text strong { font-weight: 400; }
 .wk-profile__rows .wk-list-row__text { min-width: 0; overflow-wrap: anywhere; }

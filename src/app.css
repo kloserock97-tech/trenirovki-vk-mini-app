@@ -12,6 +12,10 @@
 .wk-home__head { position: relative; flex: none; z-index: 5; background: var(--wk-bg-surface); border-radius: 0 0 var(--wk-radius-sheet) var(--wk-radius-sheet);
   box-shadow: 0 1px 0 var(--wk-border-divider), 0 8px 24px rgba(0, 0, 0, .05); }
 .wk-home__head .wk-week { padding-top: 8px; padding-bottom: 0; background: transparent; box-shadow: none; }
+.wk-home__main { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.wk-home__content { gap: 0; }
+.wk-home__notice-inner { padding-bottom: 12px; }
+.wk-home__notice-float { position: absolute; inset: 16px 0 auto; z-index: 2; display: grid; justify-items: center; pointer-events: none; }
 .wk-home__day { display: grid; gap: var(--wk-space-section); }
 .wk-home__scroll { flex: 1; min-height: 0; }
 .wk-home__scroll .wk-ptr-content { padding-bottom: calc(var(--wk-safe-bottom, 0px) + 24px); }

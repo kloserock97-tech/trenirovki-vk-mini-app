@@ -5,7 +5,7 @@ const today = '2026-12-03';
 const withPlan = { schedule: { days: [3, 4], key: 'body-20' }, focus: 'body', minutes: 20,
   history: [{ day: '2026-11-26', key: 'body-20', completed: 5, total: 5 }, { day: '2026-11-27', key: 'body-20', completed: 3, total: 5 }] };
 const health = { limits: 'Без прыжков', measurements: { height: '170', weight: '65' } };
-const fresh = { ...withPlan, history: [], fresh: true };
+const newPlan = { ...withPlan, history: [] };
 const doneToday = { ...withPlan, history: [{ day: today, key: 'body-20', completed: 5, total: 5 }, ...withPlan.history] };
 const scheduled = { key: 'body-20', day: today, sessionId: 'schedule:' + today };
 const extra = { id: 'extra-balance', key: 'balance-15', oneOff: true, reminder: '19:00' };
@@ -45,7 +45,8 @@ export const Welcome = { name: '1.1 · Первый вход', args: { initialSc
 export const FirstVisit = { name: '1.2 · Главная до настройки', args: { initialState: {} } };
 export const Schedule = { name: '1.3 · Расписание · выбран сегодняшний день', args: { initialState: {}, initialSheet: 'schedule' } };
 export const Today = { name: '1.4 · Сегодня и завтра', args: { initialState: withPlan }, parameters: layout('229-362') };
-export const PlanReady = { name: '1.8 · План готов', args: { initialState: fresh }, parameters: layout('230-5867') };
+export const PlanReady = { name: '1.8 · Виджет «План составлен»', args: { initialState: newPlan, initialPlanNotice: 'docked' }, parameters: layout('230-5867') };
+export const PlanSaveFlow = { name: '1.8 · Анимация сохранения плана', args: { initialState: {}, initialSheet: 'schedule' }, parameters: layout('1079-20486') };
 export const Month = { name: '1.9 · Месяц', args: { initialState: withPlan, initialScreen: 'month' } };
 export const Pick = { name: '1.13 · Подбор комплекса', args: { initialState: {}, initialSheet: 'pick' } };
 export const SchedulePicker = { name: '1.17 · Комплексы для расписания', args: { initialScreen: 'schedule-picker', initialState: withPlan }, parameters: layout('230-7038') };
@@ -159,7 +160,7 @@ export const FirstOneOffAdded = { name: '1.7 · Разовое занятие с
   initialState: { addedSessions: { [today]: [{ ...extra, key: 'body-20', reminder: '09:00' }] } },
 }, parameters: layout('230-8361') };
 export const CancelledDay = { name: '4.9 · Занятие отменено', args: {
-  initialState: { ...withPlan, cancelled: [today], fresh: false },
+  initialState: { ...withPlan, cancelled: [today] },
 }, parameters: layout('230-45') };
 export const ExploreHelp = { name: '6.17 · Как выбрать комплекс', args: { ...Explore.args, initialSheet: 'collection-help' }, parameters: layout('230-9707') };
 export const Saved = { name: '7.1 · Сохранённые комплексы', args: {

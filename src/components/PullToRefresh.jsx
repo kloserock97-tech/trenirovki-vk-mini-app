@@ -170,8 +170,8 @@ export function PullToRefresh({ onRefresh, className = '', children }) {
 
   useElasticBottom(scroller, content);
 
-  return <div ref={scroller} className={'wk-ptr-scroll ' + className} data-phase={phase}>
+  return <motion.div layoutScroll ref={scroller} className={'wk-ptr-scroll ' + className} data-phase={phase}>
     <RefreshIndicator progress={progress} phase={phase} />
     <motion.div ref={content} className="wk-ptr-content" style={{ y }}>{children}</motion.div>
-  </div>;
+  </motion.div>;
 }

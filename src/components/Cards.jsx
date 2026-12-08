@@ -60,26 +60,28 @@ export function SessionRow({ onClick, action, tone, ...content }) {
   </div>;
 }
 
-/** Карточка / План готов (1.8) — shown once after the schedule is saved. */
-export function PlanReadyCard({ days = [], perWeek, session, reminder, onEdit, onStart, onOpen }) {
-  return <motion.article className="wk-card wk-plan-ready" initial={{ opacity: 0, y: 20, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring}>
-    <div className="wk-plan-ready__head">
-      <motion.span className="wk-status-icon wk-status-icon--lg" data-status="done" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...pop, delay: 0.15 }}>
-        <Icon name="check" size={26} stroke={2.4} /></motion.span>
-      <div><h3 className="wk-title-lg">План готов</h3><p className="wk-secondary-sm">{perWeek}</p></div>
-      {onEdit && <button type="button" className="wk-link" onClick={onEdit}>Изменить</button>}
-    </div>
-    <ol className="wk-day-pills" aria-label="Дни занятий">
-      {weekdayTitle.map((d, i) => <motion.li key={d} data-on={days.includes(i) || undefined}
-        initial={days.includes(i) ? { scale: 0.6, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={{ ...pop, delay: 0.25 + i * 0.04 }}>
-        <span>{d}</span><span className="wk-day-pills__mark" aria-hidden="true">
-          {days.includes(i) && <span style={{ maskImage: 'url("' + workoutGlyph + '")' }} />}
-        </span>
-      </motion.li>)}
-    </ol>
-    {session && <SessionRow {...session} tone="muted" accent onClick={onOpen} />}
-    {reminder && <p className="wk-plan-ready__reminder"><Icon name="bell" size={18} />{reminder}</p>}
-    {onStart && <Button block onClick={onStart}>Начать тренировку</Button>}
+export const PLAN_SAVE_PROGRESS_MS = 660;
+
+/** The same surface moves from the floating confirmation into the Home feed. */
+export function PlanSavedNotice({ phase = 'docked', caption, layoutId }) {
+  const loading = phase === 'progress';
+  const docked = phase === 'docked';
+  return <motion.article className="wk-plan-saved" data-phase={phase} aria-hidden={layoutId && !docked || undefined}
+    layoutId={layoutId} style={{ borderRadius: 'var(--wk-radius-card)' }}
+    initial={docked ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+    transition={{ layout: spring, opacity: { duration: 0.15 }, y: spring }}>
+    <motion.span className="wk-plan-saved__badge" aria-hidden="true" data-complete={!loading || undefined}
+      layoutId={layoutId && layoutId + '-badge'}>
+      {loading ? <svg viewBox="0 0 48 48" className="wk-plan-saved__ring" style={{ '--wk-plan-progress-ms': PLAN_SAVE_PROGRESS_MS + 'ms' }}>
+        <circle cx="24" cy="24" r="20" />
+        <circle cx="24" cy="24" r="20" pathLength="1" />
+      </svg> : <motion.span className="wk-plan-saved__check" initial={docked ? false : { opacity: 0, scale: 0.65 }}
+        animate={{ opacity: 1, scale: 1 }} transition={pop}><Icon name="check" size={docked ? 20 : 24} stroke={2.6} /></motion.span>}
+    </motion.span>
+    <motion.div className="wk-plan-saved__text" layoutId={layoutId && layoutId + '-text'}>
+      <strong>{loading ? 'Сохраняем план…' : 'План составлен'}</strong>
+      {docked && caption && <p className="wk-caption">{caption}</p>}
+    </motion.div>
   </motion.article>;
 }
 

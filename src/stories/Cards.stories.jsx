@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { Button } from '../components/Button';
-import { CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanReadyCard, PlanStartCard, ScheduledCard, SessionRow, WeekSummary } from '../components/Cards';
+import { CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ScheduledCard, SessionRow, WeekSummary } from '../components/Cards';
 import { covers, plans } from '../data';
 
 const body = plans['body-20'];
@@ -17,9 +17,8 @@ export const Cards = {
     <Specimen label="Карточка / Запланированное занятие" note="свайп влево или долгое нажатие — перенос и отмена" surface="none" width={361}>
       <ScheduledCard image={body.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onOpen={() => {}} onMore={() => {}} />
     </Specimen>
-    <Specimen label="Карточка / План готов" note="1.8 · после сохранения расписания" surface="none" width={361}>
-      <PlanReadyCard days={[3, 4]} perWeek="2 тренировки в неделю" onEdit={() => {}} onStart={() => {}} onOpen={() => {}}
-        session={{ image: covers.thumb, overline: 'Сегодня · чт, 3 декабря', title: body.title, caption: body.meta }} reminder="Напомним за день и в день тренировки" />
+    <Specimen label="Уведомление / План составлен" surface="none" width={361}>
+      <div style={{ width: '100%' }}><PlanSavedNotice caption="2 тренировки в неделю" /></div>
     </Specimen>
     <Specimen label="Карточка / Уведомление" surface="none" width={361}>
       <NoticeCard title="Уточните физические ограничения" action="Уточнить ограничения">Укажите травмы или движения, которых вам нужно избегать.</NoticeCard>
@@ -50,6 +49,15 @@ export const Cards = {
         <WeekSummary done={2} total={2} caption="На этой неделе всё" />
       </div>
     </Specimen>
+  </Gallery>,
+};
+
+export const PlanSaved = {
+  name: 'Сохранение плана',
+  render: () => <Gallery title="Сохранение плана" columns={3}>
+    <Specimen label="Кольцо прогресса" surface="none" width={220}><PlanSavedNotice phase="progress" /></Specimen>
+    <Specimen label="Подтверждение" surface="none" width={220}><PlanSavedNotice phase="success" /></Specimen>
+    <Specimen label="Виджет на главной" surface="none" width={361}><div style={{ width: '100%' }}><PlanSavedNotice caption="2 тренировки в неделю" /></div></Specimen>
   </Gallery>,
 };
 

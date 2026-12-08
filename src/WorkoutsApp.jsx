@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion, useIsPresent, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, LayoutGroup, MotionConfig, motion, useIsPresent, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import bridge from '@vkontakte/vk-bridge';
 import './workouts.css';
 import './app.css';
 import { Button, IconButton } from './components/Button';
 import { Icon } from './components/Icon';
 import { CalendarHandle, CalendarToday, DayDock, ModeBanner, MonthCalendar, WeekStrip } from './components/Calendar';
-import { CollectionCard, ComplexCover, ComplexPickCard, DayCard, ExerciseRow, ListRow, NoticeCard, PlanReadyCard, PlanStartCard, ResumePanel, ScheduledCard, SessionRow, WeekSummary } from './components/Cards';
+import { CollectionCard, ComplexCover, ComplexPickCard, DayCard, ExerciseRow, ListRow, NoticeCard, PLAN_SAVE_PROGRESS_MS, PlanSavedNotice, PlanStartCard, ResumePanel, ScheduledCard, SessionRow, WeekSummary } from './components/Cards';
 import { FeedbackCard, ResultCard } from './components/Feedback';
 import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, PlayerSkeleton, RepsCounter, TimerRing, TipRow, clock2 } from './components/Player';
 import { Screen, ScreenHeader } from './components/Screen';
@@ -27,7 +27,7 @@ import { haptic, spring, swiped } from './motion';
 import { useBackNavigation, useModalFocus } from './navigation';
 
 const STORAGE = 'wk-state-v1';
-export const emptyState = { schedule: null, history: [], oneOff: {}, cancelled: [], moved: {}, addedSessions: {}, hiddenSessions: [], cancelledSessions: {}, scheduleVersions: [], reminderUpdates: [], readReminders: [], focus: 'body', minutes: 20, saved: [], fresh: false, welcomed: false };
+export const emptyState = { schedule: null, history: [], oneOff: {}, cancelled: [], moved: {}, addedSessions: {}, hiddenSessions: [], cancelledSessions: {}, scheduleVersions: [], reminderUpdates: [], readReminders: [], focus: 'body', minutes: 20, saved: [], welcomed: false };
 const REST = 20;
 const scheduleChoices = ['body-20', 'balance-15', 'body-10', 'balance-10'].map(key => plans[key]);
 const pickerArt = { 'body-20': pickerBodyArt, 'body-10': pickerShortArt, 'balance-15': pickerBalanceArt, 'balance-10': pickerBalanceArt };
@@ -42,10 +42,10 @@ function useStoredState(initial, persist) {
     if (!persist) return emptyState;
     try {
       const previous = JSON.parse(localStorage.getItem(STORAGE));
-      return previous ? normalizeScheduleCapacity({ ...emptyState, welcomed: true, ...previous, fresh: false }) : { ...emptyState, scheduleCapacityVersion: 1 };
+      return previous ? normalizeScheduleCapacity({ ...emptyState, welcomed: true, ...previous }) : { ...emptyState, scheduleCapacityVersion: 1 };
     } catch { return emptyState; }
   });
-  useEffect(() => { if (persist) try { localStorage.setItem(STORAGE, JSON.stringify({ ...state, fresh: false })); } catch { /* storage full or blocked */ } }, [state, persist]);
+  useEffect(() => { if (persist) try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch { /* storage full or blocked */ } }, [state, persist]);
   return [state, setState];
 }
 
@@ -74,7 +74,7 @@ const weeksBetween = (a, b) => Math.round((startOfWeek(a) - startOfWeek(b)) / (7
 
 /** «Тренировки» mini app. All screens are assembled from the workouts design-system components. */
 export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'home', initialSheet = null, initialRun, initialSelected = null, persist = true,
-  wide = false, insets, mediaState, initialView = null, initialFilter = null, showWelcome = false }) {
+  wide = false, insets, mediaState, initialView = null, initialFilter = null, initialPlanNotice = null, showWelcome = false }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     if (todayProp) return;
@@ -95,7 +95,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   const [state, setState] = useStoredState(initialState, stored);
   /** Pull-to-refresh: re-read saved progress and roll «today» over if the date changed while the app was open. */
   const refresh = useCallback(async () => {
-    if (stored) try { const saved = JSON.parse(localStorage.getItem(STORAGE)); if (saved) setState(current => normalizeScheduleCapacity({ ...emptyState, ...saved, fresh: current.fresh })); } catch { /* keep current */ }
+    if (stored) try { const saved = JSON.parse(localStorage.getItem(STORAGE)); if (saved) setState(normalizeScheduleCapacity({ ...emptyState, ...saved })); } catch { /* keep current */ }
     setNow(new Date());
   }, [stored, setState]);
   const [stack, setStack] = useState(() => {
@@ -107,6 +107,10 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   const screen = stack.at(-1);
   const AccountScreen = accountScreens[screen];
   const [expanded, setExpanded] = useState(initialScreen === 'month');
+  const [planNotice, setPlanNotice] = useState(initialPlanNotice);
+  useEffect(() => {
+    if (screen !== 'home' || expanded) setPlanNotice(null);
+  }, [screen, expanded]);
   const [initialMonthYear, initialMonth] = initialSelected?.split('-').map(Number) ?? [today.getFullYear(), today.getMonth() + 1];
   const [sheet, setVisibleSheet] = useState(initialSheet);
   const moveParent = useRef(initialSheet === 'move');
@@ -186,7 +190,6 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
 
   function beginRun(next) {
     setPendingRun(null); setRun(next);
-    setState(s => ({ ...s, fresh: false }));
     setSheet(null); setExpanded(false);
     go('player');
   }
@@ -204,12 +207,12 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     const p = plans[r.key];
     const checkpoint = workoutCheckpoint(r);
     setState(s => {
-      if (!r.completed.length && !checkpoint) return { ...s, fresh: false };
+      if (!r.completed.length && !checkpoint) return s;
       const existing = sessionsOn(s, parse(r.day), today).find(session => session.id === r.sessionId)?.entry;
       const history = s.history.filter(item => item !== existing);
       const entry = { day: r.day, key: r.key, sessionId: r.sessionId, completed: r.completed.length,
         total: p.moves.length, checkpoint };
-      return { ...s, fresh: false, history: [entry, ...history] };
+      return { ...s, history: [entry, ...history] };
     });
     setRun({ ...r, finished: true, paused: true });
     setSheet(null);
@@ -317,7 +320,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     }
     const id = 'one-off:' + crypto.randomUUID();
     setState(s => sessionsOn(s, parse(day), today).length < DAY_LIMIT
-      ? addSession({ ...s, fresh: false }, day, { id, key, oneOff: true, reminder })
+      ? addSession(s, day, { id, key, oneOff: true, reminder })
       : s);
     setSheet(null); showWeekDay(day);
     haptic.success(); notify('Занятие добавлено на ' + dayMonth(parse(day)));
@@ -364,7 +367,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     target, setTarget, view, run, setRun, startRun, resumeRun, finishRun, openComplex, chooseScheduleComplex, returnToComplex, openMonth, closeMonth,
     manageSession, selectSessions, cancelSession, restoreCancelled, moveSessions, openAdd, commitExtra, toggleSaved, showWeekDay,
     exploreFilter, setExploreFilter, sort, setSort,
-    mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, readAllReminders, showCalendarDay, movedHint, setMovedHint };
+    mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, readAllReminders, showCalendarDay, movedHint, setMovedHint, planNotice, setPlanNotice };
 
   return <MotionConfig reducedMotion="user">
     <div className="wk-root wk-app" data-wide={wide || undefined} style={style}>
@@ -453,6 +456,17 @@ function TopBar({ app }) {
 /** Home: one white panel for the header and the week; tapping a day keeps you here and shows that day. */
 function Home({ app }) {
   const { state, today, todayKey, week, weekOffset, setWeekOffset, weekDir, setWeekDir, selected, setSelected, openMonth } = app;
+  const { planNotice, setPlanNotice } = app;
+  const reduceMotion = useReducedMotion();
+  const noticeId = useId();
+  const planPhase = app.expanded || !state.schedule || !planNotice ? null : reduceMotion ? 'docked' : planNotice;
+  useEffect(() => {
+    if (!planPhase || planPhase === 'docked') return undefined;
+    const receiving = planPhase === 'progress';
+    const timer = setTimeout(() => setPlanNotice(current => current === planPhase ? (receiving ? 'success' : 'docked') : current),
+      receiving ? PLAN_SAVE_PROGRESS_MS : 440);
+    return () => clearTimeout(timer);
+  }, [planPhase, setPlanNotice]);
   const hasPlan = Boolean(state.schedule?.days?.length);
   const hadCancellationToday = Boolean(cancelledOn(state, todayKey));
   const sel = week.some(day => day.key === selected) ? selected : week.find(day => day.today)?.key ?? week[weekday(today)].key;
@@ -470,17 +484,31 @@ function Home({ app }) {
         }}
         showToday={showToday} onToday={() => { setWeekDir(-Math.sign(weekOffset)); setWeekOffset(0); setSelected(todayKey); }} />
     </div>
-    <PullToRefresh className="wk-home__scroll" onRefresh={app.refresh}>
-      <div className="wk-screen__content">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div key={sel === todayKey ? 'today' : sel} className="wk-home__day" initial={{ opacity: 0, x: weekDir >= 0 ? 24 : -24 }} animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, scale: 0.98 }} transition={spring}>
-            {sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} hasPlan={hasPlan} />
-              : (hasPlan || hadCancellationToday || app.todaysSessions.length > 0) ? <TodayWithPlan app={app} /> : <TodayWithoutPlan app={app} />}
-          </motion.div>
-        </AnimatePresence>
+    <LayoutGroup id={noticeId}>
+      <div className="wk-home__main">
+        <p className="wk-sr-only" role="status" aria-atomic="true">{!planPhase ? '' : planPhase === 'progress' ? 'Сохраняем план…' : 'План составлен'}</p>
+        <PullToRefresh className="wk-home__scroll" onRefresh={app.refresh}>
+          <div className="wk-screen__content wk-home__content">
+            {planPhase === 'docked' && <motion.div className="wk-home__notice" initial={reduceMotion ? false : { height: 0 }}
+              animate={{ height: 'auto' }} transition={{ duration: 0.35, ease: [0.22, 0.61, 0.36, 1] }}>
+              <div className="wk-home__notice-inner">
+                <PlanSavedNotice caption={perWeek(state.schedule.days.length)} layoutId="plan-saved" />
+              </div>
+            </motion.div>}
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div key={sel === todayKey ? 'today' : sel} className="wk-home__day" initial={{ opacity: 0, x: weekDir >= 0 ? 24 : -24 }} animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, scale: 0.98 }} transition={spring}>
+                {sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} hasPlan={hasPlan} />
+                  : (hasPlan || hadCancellationToday || app.todaysSessions.length > 0) ? <TodayWithPlan app={app} planSaved={planPhase === 'docked'} /> : <TodayWithoutPlan app={app} />}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </PullToRefresh>
+        {planPhase && planPhase !== 'docked' && <div className="wk-home__notice-float">
+          <PlanSavedNotice phase={planPhase} layoutId="plan-saved" />
+        </div>}
       </div>
-    </PullToRefresh>
+    </LayoutGroup>
   </Screen>;
 }
 
@@ -579,7 +607,7 @@ function UpcomingSection({ app }) {
   </section>;
 }
 
-function TodayWithPlan({ app }) {
+function TodayWithPlan({ app, planSaved }) {
   const { state, today, todayKey, todaysSessions, upcoming, weekPlanned, weekDone, setSheet, go, openAdd, manageSession } = app;
   const first = todaysSessions.find(session => session.status === 'planned');
   const featured = first;
@@ -598,23 +626,6 @@ function TodayWithPlan({ app }) {
   const p = first && plans[first.key];
   const multiple = todaysSessions.length > 1;
   const oneOffOnly = !state.schedule && first?.oneOff && !multiple;
-  const firstPlan = first ?? upcoming;
-  if (state.fresh && state.schedule && (!state.scheduleStart || state.scheduleStart === todayKey) && !multiple) {
-    const fp = firstPlan && plans[firstPlan.key];
-    return <>
-      <PlanReadyCard days={state.schedule.days} perWeek={perWeek(state.schedule.days.length)} onEdit={() => setSheet('schedule')}
-        session={fp && { image: fp.thumb, overline: workoutLabel(firstPlan, today), title: fp.title, caption: fp.meta }}
-        onOpen={fp ? () => app.openComplex(fp.key, firstPlan.day, firstPlan.id) : undefined}
-        reminder={reminderMode(state).id === 'off' ? 'Напоминания выключены' : 'Напомним ' + reminderMode(state).label.toLowerCase()}
-        onStart={first ? () => startSession(app, first) : undefined} />
-      {addToday}
-      <Button block variant="tertiary" size="medium" onClick={() => app.setState(current => ({ ...current, fresh: false }))}>К тренировкам</Button>
-      {state.limits !== '' && <NoticeCard title={state.limits ? 'У вас указаны физические ограничения' : 'Уточните физические ограничения'}
-        action={state.limits ? 'Посмотреть ограничения' : 'Уточнить ограничения'} onAction={() => go('limits')}>
-        {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
-      </NoticeCard>}
-    </>;
-  }
   const summary = <WeekSummary done={weekDone} total={weekPlanned} kind={p?.focus}
     caption={multiple ? 'Сегодня ' + countLabel(todaysSessions.length) + ' · ' + todaysSessions.reduce((sum, session) => sum + plans[session.key].minutes, 0) + ' минут'
       : p ? (weekDone ? 'Следующее' : 'Первое') + ' — сегодня, ' + p.minutes + ' минут'
@@ -636,6 +647,10 @@ function TodayWithPlan({ app }) {
       {!todaysSessions.length && <p className="wk-secondary-sm">Сегодня без тренировки</p>}
       {addToday}
     </section>
+    {planSaved && state.limits !== '' && <NoticeCard title={state.limits ? 'У вас указаны физические ограничения' : 'Уточните физические ограничения'}
+      action={state.limits ? 'Посмотреть ограничения' : 'Уточнить ограничения'} onAction={() => go('limits')}>
+      {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
+    </NoticeCard>}
     <UpcomingSection app={app} />
     <HomeLinks app={app} profileFirst={oneOffOnly} />
   </>;
@@ -1057,10 +1072,15 @@ function ScheduleSheet({ app }) {
     setState(s => {
       const result = scheduleChange(s, schedule, today);
       if (result.conflicts.length) return s;
-      return { ...result.next, focus: plan.focus, minutes: plan.minutes, fresh: !s.schedule };
+      return { ...result.next, focus: plan.focus, minutes: plan.minutes };
     });
     close(); haptic.success();
-    notify('Расписание сохранено: ' + daysLabel(days));
+    if (state.schedule) notify('Расписание сохранено: ' + daysLabel(days));
+    else {
+      if (app.expanded) app.closeMonth();
+      if (app.screen !== 'home') app.home();
+      app.setPlanNotice('progress');
+    }
   };
   const selectMode = id => {
     setState(current => ({ ...current, reminderMode: id }));

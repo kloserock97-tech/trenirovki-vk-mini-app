@@ -1,6 +1,7 @@
 import exercises from './exercises.json';
 import bodyCover from './assets/body.jpg';
 import squatThumb from './assets/balance.jpg';
+import balanceThumb from './assets/balance-thumb.jpg';
 import altCover from './assets/alt.jpg';
 import stretchCover from './illustrations/cover.jpg';
 
@@ -13,7 +14,7 @@ const illustrations = import.meta.glob('./illustrations/[0-9]*.jpg', { eager: tr
 const programs = {
   body: { title: 'Занятие на всё тело', caption: 'Основные группы мышц', minutes: 20, cover: bodyCover, thumb: squatThumb,
     ids: ['1689', '3132', '0659', '1373', '1407'] },
-  balance: { title: 'Подвижность и баланс', caption: 'Суставы, равновесие, мягкая нагрузка', minutes: 15, cover: stretchCover, thumb: stretchCover,
+  balance: { title: 'Подвижность и баланс', caption: 'Суставы, равновесие, мягкая нагрузка', minutes: 15, cover: stretchCover, thumb: balanceThumb,
     ids: ['1368', '1689', '1373', '0669'] },
 };
 

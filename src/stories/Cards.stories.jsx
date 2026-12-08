@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { Button } from '../components/Button';
-import { ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanReadyCard, PlanStartCard, ScheduledCard, SessionRow, WeekSummary } from '../components/Cards';
+import { CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanReadyCard, PlanStartCard, ScheduledCard, SessionRow, WeekSummary } from '../components/Cards';
 import { covers, plans } from '../data';
 
 const body = plans['body-20'];
@@ -15,10 +15,7 @@ export const Cards = {
       <PlanStartCard image={covers.body} title="Начните с трёх тренировок в неделю" description="20 минут дома, без инвентаря" onSetup={() => {}} onOneOff={() => {}} />
     </Specimen>
     <Specimen label="Карточка / Запланированное занятие" note="свайп влево или долгое нажатие — перенос и отмена" surface="none" width={361}>
-      <ScheduledCard image={covers.body} title="Занятие на всё тело" caption="20 мин · 5 упражнений" onOpen={() => {}} onMore={() => {}} />
-    </Specimen>
-    <Specimen label="Карточка / Запланированное занятие" note="отменено" surface="none" width={361}>
-      <ScheduledCard image={covers.balance} badge="Отменено" title="Подвижность и баланс" caption="15 мин · 4 упражнения" state="cancelled" onOpen={() => {}} />
+      <ScheduledCard image={body.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onOpen={() => {}} onMore={() => {}} />
     </Specimen>
     <Specimen label="Карточка / План готов" note="1.8 · после сохранения расписания" surface="none" width={361}>
       <PlanReadyCard days={[3, 4]} perWeek="2 тренировки в неделю" onEdit={() => {}} onStart={() => {}} onOpen={() => {}}
@@ -32,8 +29,19 @@ export const Cards = {
         <Button variant="secondary" block>Добавить занятие</Button>
       </DayCard>
     </Specimen>
-    <Specimen label="Карточка / Строка занятия" surface="none" width={361}>
-      <div className="wk-card" style={{ width: '100%' }}><SessionRow image={covers.thumb} overline="Сегодня · чт, 3 декабря" accent title={body.title} caption={body.meta} onClick={() => {}} /></div>
+    <Specimen label="Карточка занятия · варианты строки" surface="none" width={361}>
+      <div style={{ display: 'grid', gap: 8, width: '100%' }}>
+        <SessionRow image={body.thumb} overline="Завтра · пт, 4 декабря" title={body.title} caption={body.meta} onClick={() => {}} />
+        <SessionRow image={body.thumb} status="done" overline="Выполнено · сегодня" title={body.title} caption="20 мин · 5 из 5 упражнений" onClick={() => {}} />
+        <SessionRow image={body.thumb} status="partial" overline="Выполнено 3 из 5 · сегодня" title={body.title} caption={body.meta} onClick={() => {}} />
+        <SessionRow image={body.thumb} status="missed" overline="Пропущено · чт, 10 декабря" title={body.title} caption={body.meta} onClick={() => {}} />
+      </div>
+    </Specimen>
+    <Specimen label="Карточки подборок" surface="none" width={361}>
+      <div style={{ display: 'grid', gap: 8, width: '100%' }}>
+        <CollectionCard image={body.thumb} title={body.title} caption={body.meta} onClick={() => {}} />
+        <CollectionCard image={plans['balance-15'].thumb} title="Подвижность и баланс" caption="15 мин · 4 упражнения" right onClick={() => {}} />
+      </div>
     </Specimen>
     <Specimen label="Сводка недели" note="0 из 2 / 1 из 2 / 2 из 2" surface="none" width={361}>
       <div style={{ display: 'grid', gap: 8, width: '100%' }}>

@@ -25,6 +25,10 @@ const images = {
 };
 
 const paths = {
+  grid: <path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z" />,
+  sort: <path d="M7 20V4m0 0L4 7m3-3 3 3m7-3v16m0 0-3-3m3 3 3-3" />,
+  chart: <path d="M5 18V8m5 10V4m5 14v-7m5 7V6" />,
+  medal: <><path d="M7 3h10l4 5-6 7H9L3 8zM7 3l5 10 5-10M5 7h14" /><circle cx="12" cy="17" r="4" /></>,
   calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="3.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   'chevron-right': <path d="m9.5 6 6 6-6 6" />,
   'chevron-left': <path d="m14.5 6-6 6 6 6" />,

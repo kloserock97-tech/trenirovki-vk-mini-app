@@ -1,8 +1,9 @@
+import { SessionRow } from '../components/Cards';
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { CalendarHandle, CalendarLegend, DateChip, DayDock, ModeBanner, MonthCalendar, WeekStrip } from '../components/Calendar';
 import { buildMonth, buildWeek, parse, periodTitle } from '../calendar';
-import { covers } from '../data';
+import { covers, plans } from '../data';
 
 const today = parse('2026-12-03');
 const planState = { schedule: { days: [3, 4], key: 'body-20' }, history: [
@@ -83,10 +84,16 @@ export const Month = {
 export const Dock = {
   name: 'Док дня · варианты',
   render: () => <Gallery title="Календарь / Док дня" columns={2}>
-    <Specimen label="Запланировано" surface="none" width={360}><DayDock variant="planned" dateLabel="Чт, 3 декабря · сегодня" title="Занятие на всё тело" caption="20 мин · 5 упражнений" image={covers.body} onOpen={() => {}} onStart={() => {}} /></Specimen>
+    <Specimen label="Запланировано" surface="none" width={360}><DayDock variant="planned" dateLabel="Чт, 3 декабря · сегодня" title="Занятие на всё тело" caption="20 мин · 5 упражнений" image={covers.thumb} onOpen={() => {}} onStart={() => {}} /></Specimen>
+    <Specimen label="Два занятия" surface="none" width={360}>
+      <DayDock variant="double" dateLabel="Чт, 3 декабря">
+        <SessionRow image={covers.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onClick={() => {}} />
+        <SessionRow image={plans['balance-15'].thumb} overline="Сегодня · вечером, в 19:00" title="Подвижность и баланс" caption="15 мин · 4 упражнения" onClick={() => {}} />
+      </DayDock>
+    </Specimen>
     <Specimen label="Свободный день" surface="none" width={360}><DayDock variant="free" dateLabel="Сб, 5 декабря" title="Нет занятия" caption="День отдыха" /></Specimen>
-    <Specimen label="Пропущено" surface="none" width={360}><DayDock variant="missed" dateLabel="Пт, 27 ноября" title="Занятие на всё тело" caption="Пропущено · 20 мин" image={covers.body} onOpen={() => {}} /></Specimen>
-    <Specimen label="Выполнено" surface="none" width={360}><DayDock variant="done" dateLabel="Чт, 26 ноября" title="Занятие на всё тело" caption="Выполнено · 20 мин" image={covers.body} onOpen={() => {}} /></Specimen>
+    <Specimen label="Пропущено" surface="none" width={360}><DayDock variant="missed" dateLabel="Пт, 27 ноября" title="Занятие на всё тело" caption="Пропущено · 20 мин" image={covers.thumb} onOpen={() => {}} /></Specimen>
+    <Specimen label="Выполнено" surface="none" width={360}><DayDock variant="done" dateLabel="Чт, 26 ноября" title="Занятие на всё тело" caption="Выполнено · 20 мин" image={covers.thumb} onOpen={() => {}} /></Specimen>
   </Gallery>,
 };
 

@@ -1,7 +1,9 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion, useMotionValue, useTransform } from 'motion/react';
 import { Icon } from './Icon';
-import { Button, IconButton, PillAction } from './Button';
+import { Button, IconButton } from './Button';
+import workoutGlyph from '../assets/calendar/workout.svg';
+import balanceGlyph from '../assets/calendar/balance.svg';
 import { weekdayTitle } from '../calendar';
 import { haptic, pop, spring } from '../motion';
 
@@ -30,12 +32,32 @@ export function PlanStartCard({ image, tag = 'Для новичков', title, d
 }
 
 /** Карточка / Строка занятия — compact session row (thumb, overline, title, meta). */
-export function SessionRow({ image, overline, title, caption, accent = false, onClick }) {
+function SessionContent({ image, overline, title, caption, accent, status }) {
+  return <>
+    <span className="wk-session-thumb">
+      <img src={image} alt="" draggable={false} />
+      {(status === 'done' || status === 'partial') && <span className="wk-session-thumb__status" data-status={status} aria-hidden="true">
+        <Icon name={status === 'done' ? 'check' : 'minus'} size={13} stroke={2.4} />
+      </span>}
+    </span>
+    <span className="wk-session-text">
+      {overline && <span className="wk-caption wk-session-overline" data-accent={accent || undefined} data-status={status}>{overline}</span>}
+      <strong>{title}</strong>
+      <span className="wk-caption">{caption}</span>
+    </span>
+  </>;
+}
+
+export function SessionRow({ onClick, action, tone, ...content }) {
   const Tag = onClick ? motion.button : 'div';
-  return <Tag type={onClick ? 'button' : undefined} className="wk-session-row" onClick={onClick} {...(onClick ? { whileTap: { scale: 0.98 }, transition: spring } : {})}>
-    <img src={image} alt="" />
-    <span><span className="wk-caption" data-accent={accent || undefined}>{overline}</span><strong>{title}</strong><span className="wk-caption">{caption}</span></span>
-  </Tag>;
+  return <div className="wk-session-row" data-tone={tone}>
+    <Tag type={onClick ? 'button' : undefined} className="wk-session-row__body" onClick={onClick}
+      whileTap={onClick ? { scale: 0.98 } : undefined} transition={spring}>
+      <SessionContent {...content} />
+      {onClick && !action && <Icon name="chevron-right" size={20} className="wk-muted" />}
+    </Tag>
+    {action}
+  </div>;
 }
 
 /** Карточка / План готов (1.8) — shown once after the schedule is saved. */
@@ -49,9 +71,13 @@ export function PlanReadyCard({ days = [], perWeek, session, reminder, onEdit, o
     </div>
     <ol className="wk-day-pills" aria-label="Дни занятий">
       {weekdayTitle.map((d, i) => <motion.li key={d} data-on={days.includes(i) || undefined}
-        initial={days.includes(i) ? { scale: 0.6, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={{ ...pop, delay: 0.25 + i * 0.04 }}>{d}</motion.li>)}
+        initial={days.includes(i) ? { scale: 0.6, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={{ ...pop, delay: 0.25 + i * 0.04 }}>
+        <span>{d}</span><span className="wk-day-pills__mark" aria-hidden="true">
+          {days.includes(i) && <span style={{ maskImage: 'url("' + workoutGlyph + '")' }} />}
+        </span>
+      </motion.li>)}
     </ol>
-    {session && <SessionRow {...session} accent onClick={onOpen} />}
+    {session && <SessionRow {...session} tone="muted" accent onClick={onOpen} />}
     {reminder && <p className="wk-plan-ready__reminder"><Icon name="bell" size={18} />{reminder}</p>}
     {onStart && <Button block onClick={onStart}>Начать тренировку</Button>}
   </motion.article>;
@@ -75,38 +101,40 @@ export function NoticeCard({ icon = 'info', title, children, action, onAction })
   </article>;
 }
 
-/**
- * Карточка / Запланированное занятие — full-bleed photo, CTA pill and «Ещё» for manage actions.
- * Gestures: swipe left or long-press opens the manage actions.
- */
-export function ScheduledCard({ image, badge, title, caption, action = 'Открыть комплекс', onOpen, onMore, state = 'default' }) {
+/** Первое запланированное занятие сегодня, с главным действием и управлением. */
+export function ScheduledCard({ image, overline, title, caption, action = 'Начать тренировку', onOpen, onMore }) {
   const x = useMotionValue(0);
   const hint = useTransform(x, [-90, -20, 0], [1, 0.2, 0]);
   const timer = useRef(null);
   const longPressed = useRef(false);
   const clear = () => { clearTimeout(timer.current); timer.current = null; };
+  useEffect(() => () => clearTimeout(timer.current), []);
   return <div className="wk-scheduled-wrap">
     {onMore && <motion.span className="wk-scheduled__hint" style={{ opacity: hint }} aria-hidden="true"><Icon name="more" size={22} />Действия</motion.span>}
-    <motion.article className="wk-scheduled" data-state={state} style={{ x }}
+    <motion.article className="wk-scheduled" style={{ x }}
       drag={onMore ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0.45, right: 0.05 }} dragDirectionLock
       onDragEnd={(_, info) => { if (info.offset.x < -80 || info.velocity.x < -600) { haptic.press(); onMore?.(); } }}
       onPointerDown={() => { longPressed.current = false; if (onMore) timer.current = setTimeout(() => { longPressed.current = true; haptic.press(); onMore(); }, 550); }}
       onPointerUp={clear} onPointerLeave={clear} onPointerCancel={clear} onDragStart={clear}
       onClickCapture={event => { if (longPressed.current) { event.stopPropagation(); longPressed.current = false; } }}
-      whileTap={{ scale: 0.985 }} transition={spring}>
-      <img className="wk-scheduled__photo" src={image} alt="" draggable={false} />
-      <div className="wk-scheduled__shade" aria-hidden="true" />
-      {badge && <span className="wk-tag wk-tag--glass">{badge}</span>}
-      <div className="wk-scheduled__content">
-        <h3>{title}</h3>
-        <p>{caption}</p>
-        <div className="wk-scheduled__actions">
-          <PillAction onClick={onOpen}>{action}</PillAction>
-          {onMore && <IconButton icon="more" label="Управлять занятием" variant="glass" size={52} onClick={onMore} />}
-        </div>
+      transition={spring}>
+      <div className="wk-scheduled__body"><SessionContent image={image} overline={overline} title={title} caption={caption} accent /></div>
+      <div className="wk-scheduled__actions">
+        <Button block onClick={onOpen}>{action}</Button>
+        {onMore && <IconButton icon="more" label="Управлять занятием" size={52} onClick={onMore} />}
       </div>
     </motion.article>
   </div>;
+}
+
+export function CollectionCard({ image, title, caption, right, onClick, action }) {
+  return <article className="wk-collection-card">
+    <motion.button type="button" className="wk-collection-card__main" data-right={right || undefined} onClick={onClick} whileTap={{ scale: 0.98 }}>
+      <img src={image} alt="" draggable={false} />
+      <span><strong>{title}</strong><span className="wk-caption">{caption}</span></span>
+    </motion.button>
+    {action}
+  </article>;
 }
 
 /** Карточка / День (3.13) — content of a day picked in the week strip. */
@@ -149,12 +177,12 @@ export function WeekSummary({ done, total, caption, kind = 'body' }) {
   return <motion.section className="wk-card wk-week-summary" aria-label="Эта неделя" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
     <span className="wk-week-summary__ring">
       <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-        <circle cx="28" cy="28" r={r} fill="none" stroke="var(--wk-calendar-planned)" strokeWidth="5" />
-        {part > 0 && <motion.circle cx="28" cy="28" r={r} fill="none" stroke="var(--wk-status-done)" strokeWidth="5" strokeLinecap="round"
+        <circle cx="28" cy="28" r={r} fill="none" stroke="var(--wk-border-divider)" strokeWidth="4" />
+        {part > 0 && <motion.circle cx="28" cy="28" r={r} fill="none" stroke="var(--wk-accent)" strokeWidth="4" strokeLinecap="round"
           strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - part) }} transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1], delay: 0.15 }}
           transform="rotate(-90 28 28)" />}
       </svg>
-      <Icon name={kind === 'balance' ? 'balance' : 'body'} size={20} />
+      <span aria-hidden="true" style={{ maskImage: 'url("' + (kind === 'balance' ? balanceGlyph : workoutGlyph) + '")' }} />
     </span>
     <div>
       <span className="wk-caption">Эта неделя</span>

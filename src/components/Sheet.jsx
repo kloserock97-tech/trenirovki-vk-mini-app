@@ -2,16 +2,16 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, useMotionValue, useTransform } from 'motion/react';
 import { Icon } from './Icon';
 import { ElasticScroll } from './ElasticScroll';
-import { Button } from './Button';
+import { Button, IconButton } from './Button';
 import { haptic, pop, sheetSpring, spring, tapSmall } from '../motion';
 
 /** Шторка v2 / Заголовок — grabber, centred title, close button. Dragging the header pulls the sheet. */
-export function SheetHeader({ title, onClose, divider = true, id, onDragStart }) {
+export function SheetHeader({ title, onClose, onBack, divider = true, id, onDragStart }) {
   return <header className="wk-sheet-header" data-divider={divider || undefined} onPointerDown={onDragStart}
     style={onDragStart ? { touchAction: 'none', cursor: 'grab' } : undefined}>
     <span className="wk-sheet-header__grabber" aria-hidden="true" />
     <div className="wk-sheet-header__bar">
-      <span />
+      {onBack ? <span onPointerDown={event => event.stopPropagation()}><IconButton icon="chevron-left" label="Назад" size={36} onClick={onBack} /></span> : <span />}
       <h2 id={id}>{title}</h2>
       {onClose ? <motion.button type="button" className="wk-icon-button wk-icon-button--secondary" style={{ '--size': '36px' }} aria-label="Закрыть"
         whileTap={tapSmall} transition={spring} onPointerDown={event => event.stopPropagation()} onClick={onClose}>
@@ -33,9 +33,11 @@ export function SheetFooter({ primary, secondary, onPrimary, onSecondary, disabl
  * and a downward swipe or flick on the header closes it. Escape closes it too.
  * Render it inside <AnimatePresence> so the exit animation plays.
  */
-export function Sheet({ open = true, title, onClose, footer, children, inline = false, label, header, divider = true, scrimClassName }) {
+export function Sheet({ open = true, title, onClose, onBack, footer, children, inline = false, label, header, divider = true, scrimClassName }) {
   const ref = useRef(null);
   const titleId = useId();
+  const closeAction = useRef(onClose);
+  useEffect(() => { closeAction.current = onClose; }, [onClose]);
   const controls = useDragControls();
   const y = useMotionValue(0);
   const scrim = useTransform(y, [0, 420], [1, 0]);
@@ -43,21 +45,23 @@ export function Sheet({ open = true, title, onClose, footer, children, inline = 
     if (!open || inline) return undefined;
     const previous = document.activeElement;
     ref.current?.focus({ preventScroll: true });
-    const onKey = event => { if (event.key === 'Escape') onClose?.(); };
+    const onKey = event => { if (event.key === 'Escape') closeAction.current?.(); };
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('keydown', onKey); previous?.focus?.({ preventScroll: true }); };
-  }, [open, inline, onClose]);
+  }, [open, inline]);
   if (!open) return null;
   const content = <>
     {header ? <div className="wk-sheet__drag" onPointerDown={inline ? undefined : event => controls.start(event)} style={inline ? undefined : { touchAction: 'none' }}>{header}</div>
-      : title && <SheetHeader id={titleId} title={title} onClose={onClose} divider={divider} onDragStart={inline ? undefined : event => controls.start(event)} />}
-    {children && <ElasticScroll className="wk-sheet__body" contentClassName="wk-sheet__body-content">{children}</ElasticScroll>}
+      : title && <SheetHeader id={titleId} title={title} onClose={onClose} onBack={onBack} divider={divider} onDragStart={inline ? undefined : event => controls.start(event)} />}
+    {children && <ElasticScroll key={title} className="wk-sheet__body" contentClassName="wk-sheet__body-content">{children}</ElasticScroll>}
     {footer}
   </>;
   if (inline) return <div className="wk-sheet" role="dialog" aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label}>{content}</div>;
   return <div className="wk-sheet-layer">
-    <motion.button type="button" className={scrimClassName ? 'wk-scrim ' + scrimClassName : 'wk-scrim'} aria-label="Закрыть" tabIndex={-1} onClick={onClose}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} style={{ opacity: scrim }} />
+    <motion.div className="wk-sheet-layer__shade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
+      <motion.button type="button" className={scrimClassName ? 'wk-scrim ' + scrimClassName : 'wk-scrim'} aria-label="Закрыть шторку"
+        tabIndex={-1} onClick={onClose} style={{ opacity: scrim }} />
+    </motion.div>
     <motion.div className="wk-sheet" role="dialog" aria-modal aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label}
       ref={ref} tabIndex={-1} style={{ y }}
       initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={sheetSpring}
@@ -68,13 +72,33 @@ export function Sheet({ open = true, title, onClose, footer, children, inline = 
   </div>;
 }
 
+export function ConfirmDialog({ title, children, onConfirm, onCancel, confirm = 'Отменить занятие', cancel = 'Оставить занятие' }) {
+  const titleId = useId();
+  const description = useId();
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  return <motion.div className="wk-confirm-layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <button type="button" className="wk-scrim" aria-label="Закрыть подтверждение" tabIndex={-1} onClick={onCancel} />
+    <motion.div className="wk-confirm" role="alertdialog" aria-modal aria-labelledby={titleId} aria-describedby={description} ref={ref} tabIndex={-1}
+      initial={{ scale: 0.96 }} animate={{ scale: 1 }} transition={spring}
+      onKeyDown={event => { if (event.key === 'Escape') onCancel(); }}>
+      <h2 id={titleId}>{title}</h2>
+      <p id={description} className="wk-secondary-sm">{children}</p>
+      <div className="wk-confirm__actions">
+        <Button block variant="destructive" onClick={onConfirm}>{confirm}</Button>
+        <Button block variant="secondary" onClick={onCancel}>{cancel}</Button>
+      </div>
+    </motion.div>
+  </motion.div>;
+}
+
 /** Шторка v2 / Опция — single choice row with a radio mark. */
-export function OptionRow({ title, caption, selected = false, onSelect, name, value, image }) {
+export function OptionRow({ title, caption, selected = false, onSelect, name, value, image, mark = true }) {
   return <label className="wk-option" data-selected={selected || undefined}>
     <input type="radio" className="wk-sr-only" name={name} value={value} checked={selected} onChange={onSelect} />
     {image && <img className="wk-option__image" src={image} alt="" />}
     <span className="wk-option__text"><strong>{title}</strong>{caption && <span>{caption}</span>}</span>
-    <span className="wk-radio" aria-hidden="true" />
+    {mark && <span className="wk-radio" aria-hidden="true" />}
   </label>;
 }
 
@@ -129,6 +153,7 @@ export function ScheduleTip({ active, column }) {
   const [visible, setVisible] = useState(active);
   useEffect(() => {
     if (!active) { setVisible(false); return; }
+    setVisible(true);
     const timeout = setTimeout(() => setVisible(false), 4000);
     return () => clearTimeout(timeout);
   }, [active]);
@@ -160,14 +185,14 @@ export function SessionSummary({ image, overline = 'Занятие дня', titl
 }
 
 /** Шторка v2 / Дата — day tile used when moving a session. state: free | busy | selected | other */
-export function DateOption({ weekday, date, state = 'free', onClick }) {
+export function DateOption({ weekday, date, state = 'free', note, onClick }) {
   const other = state === 'other';
   return <motion.button type="button" className="wk-date-option" data-state={state} disabled={state === 'busy'} aria-pressed={state === 'selected'}
     whileTap={state === 'busy' ? undefined : tapSmall} animate={{ scale: state === 'selected' ? [1, 1.05, 1] : 1 }} transition={spring}
     onClick={() => { haptic.select(); onClick?.(); }}>
     {other ? <><Icon name="calendar" size={22} /><span className="wk-date-option__note">Другой</span></>
       : <><span className="wk-date-option__weekday">{weekday}</span><strong>{date}</strong>
-        <span className="wk-date-option__note">{state === 'busy' ? 'Занято' : 'Свободно'}</span></>}
+        <span className="wk-date-option__note">{note ?? (state === 'busy' ? 'Занято' : 'Свободно')}</span></>}
   </motion.button>;
 }
 

@@ -1,4 +1,4 @@
-import { addDays, dayStatus, iso, plannedOn } from './calendar';
+import { addDays, buildWeek, iso, sessionsOn, startOfWeek } from './calendar';
 import { plans } from './data';
 
 export const reminderModes = [
@@ -13,26 +13,50 @@ export function reminderMode(state) {
     (state.reminders === false ? reminderModes.at(-1) : reminderModes[0]);
 }
 
-export function withScheduleUpdate(state, type, from, to, created) {
-  const id = [type, from, to, Date.now()].filter(Boolean).join(':');
-  return { ...state, reminderUpdates: [{ id, type, from, to, created }, ...state.reminderUpdates.slice(0, 19)] };
+export function withScheduleUpdate(state, type, from, to, created, session) {
+  const id = [type, session.id, from, to, Date.now()].filter(Boolean).join(':');
+  const { id: sessionId, key, oneOff, reminder, movedFrom } = session;
+  const update = { id, type, from, to, created, sessionId, key, oneOff, reminder, movedFrom };
+  return { ...state, reminderUpdates: [update, ...state.reminderUpdates.slice(0, 19)] };
+}
+
+function previousWeek(state, today, offset) {
+  const sessions = buildWeek(state, today, offset).flatMap(day => day.sessions);
+  const done = sessions.filter(session => session.status === 'done');
+  return { total: sessions.length, done: done.length, minutes: done.reduce((sum, session) => sum + plans[session.key].minutes, 0) };
 }
 
 export function reminderItems(state, today) {
   const mode = reminderMode(state).id;
-  if (mode === 'off') return [];
-
-  const minimumDay = iso(addDays(today, -7));
-  const updates = state.reminderUpdates.filter(item => item.created >= minimumDay);
-  const upcoming = [];
+  const todayKey = iso(today);
+  const minimumDay = iso(addDays(today, -14));
+  const items = state.reminderUpdates.filter(item => item.created >= minimumDay);
   for (const offset of [0, 1]) {
-    if ((offset === 0 && mode === 'before') || (offset === 1 && mode === 'day')) continue;
     const date = addDays(today, offset);
-    const plan = plans[plannedOn(state, date)];
-    if (plan && dayStatus(state, date, today) === 'planned') {
-      const day = iso(date);
-      upcoming.push({ id: ['workout', offset, day, plan.key].join(':'), type: 'workout', day, offset, plan });
+    const day = iso(date);
+    for (const session of sessionsOn(state, date, today)) {
+      if (session.status !== 'planned' || session.reminder === 'off') continue;
+      const usesSchedule = session.reminder == null;
+      const before = offset === 1;
+      if (usesSchedule && (mode === 'off' || (before ? mode === 'day' : mode === 'before'))) continue;
+      if (!usesSchedule && before) continue;
+      const plan = plans[session.key];
+      const id = ['workout', offset, session.id, day].join(':');
+      const legacyId = usesSchedule ? ['workout', offset, day, plan.key].join(':') : null;
+      items.push({ id, legacyId, type: 'workout', day, created: todayKey, offset, plan, sessionId: session.id,
+        nextMorning: before && mode === 'both', time: session.reminder ?? (before ? '18:00' : '09:00') });
     }
   }
-  return [...updates, ...upcoming].map(item => ({ ...item, unread: !state.readReminders.includes(item.id) }));
+  const week = iso(startOfWeek(today));
+  const last = previousWeek(state, today, -1);
+  if (last.done) {
+    items.push({ id: 'weekly:' + week, type: 'weekly', created: week, ...last });
+    const preceding = previousWeek(state, today, -2);
+    if (last.done === last.total && preceding.done > 0 && preceding.done === preceding.total) {
+      items.push({ id: 'streak:' + week, type: 'streak', created: week });
+    }
+  }
+  return items.sort((a, b) => b.created.localeCompare(a.created) || Number(Boolean(a.offset)) - Number(Boolean(b.offset)) || (b.time ?? '').localeCompare(a.time ?? '')).map(item => ({
+    ...item, unread: !state.readReminders.includes(item.id) && !state.readReminders.includes(item.legacyId),
+  }));
 }

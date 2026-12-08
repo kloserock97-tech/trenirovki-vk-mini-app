@@ -2,10 +2,11 @@ import { useId, useState } from 'react';
 import { Button, IconButton } from './Button';
 import { ListRow } from './Cards';
 import { Icon } from './Icon';
-import { OptionRow, Sheet, SheetFooter, ChoiceChip } from './Sheet';
+import { OptionRow, ChoiceChip } from './Sheet';
 import { Screen, ScreenHeader } from './Screen';
 import { ElasticScroll } from './ElasticScroll';
-import { monthGenitive, parse } from '../calendar';
+import { formatWeekdayDay, monthGenitive, parse, sessionsOn, weekdayTitle } from '../calendar';
+import { plans } from '../data';
 import { reminderMode, reminderModes } from '../reminders';
 
 function AccountPage({ app, title, action, footer, children }) {
@@ -21,14 +22,19 @@ export function ProfileRow({ icon, title, caption, onClick }) {
 }
 
 export function ProfileScreen({ app }) {
-  const { go, state } = app;
+  const { go, state, setSheet } = app;
+  const schedule = state.schedule;
+  const plan = plans[schedule?.key];
   const mode = reminderMode(state);
   const hasMeasurements = Object.values(state.measurements ?? {}).some(Boolean);
   return <AccountPage app={app} title="Профиль">
     <section className="wk-profile__section">
       <h2>Тренировки</h2>
       <div className="wk-card wk-profile__rows">
-        <ProfileRow icon="profile-bell" title="Напоминания" caption={mode.label} onClick={() => go('reminders')} />
+        <ProfileRow icon="reminder-calendar" title="Расписание"
+          caption={plan ? schedule.days.map(day => weekdayTitle[day]).join(' и ') + ' · ' + (plan.focus === 'body' ? 'всё тело' : 'баланс') + ', ' + plan.minutes + ' мин' : 'Не настроено'}
+          onClick={() => setSheet('schedule')} />
+        <ProfileRow icon="profile-bell" title="Напоминания" caption={mode.label} onClick={() => go('reminder-settings')} />
       </div>
     </section>
     <section className="wk-profile__section">
@@ -165,30 +171,50 @@ export function MeasurementsEditor({ app }) {
 }
 
 const dateLabel = (day, short = false) => {
+  if (!day) return '';
   const date = parse(day);
   const month = monthGenitive[date.getMonth()];
   return date.getDate() + ' ' + (short ? month.slice(0, 3) : month);
 };
 
-export function ReminderRow({ item, onClick }) {
-  if (item.type !== 'workout') {
-    return <button type="button" className="wk-reminder-update" onClick={onClick}>
-      <strong>{item.type === 'moved' ? 'Занятие перенесено' : 'Занятие отменено'}</strong>
-      <span className="wk-caption">{item.to ? 'С ' + dateLabel(item.from) + ' на ' + dateLabel(item.to) : dateLabel(item.from)}</span>
-      <span className="wk-reminder-update__action">Показать в календаре</span>
-      {item.unread && <span className="wk-reminder-dot" aria-label="Не прочитано" />}
-    </button>;
+function reminderContents(item) {
+  if (item.type === 'workout') {
+    const title = item.offset ? 'Завтра — ' + item.plan.title : 'Тренировка сегодня';
+    const caption = item.offset ? formatWeekdayDay(parse(item.day)) + ' · ' + item.plan.minutes + ' минут.' + (item.nextMorning ? ' Напомним утром' : '')
+      : item.plan.title + ' · ' + item.plan.minutes + ' мин.' + (item.time === '09:00' ? ' Лучше начать до 20:00' : '');
+    return { icon: item.offset ? 'reminder-calendar' : 'profile-bell', tone: 'blue', title, caption };
   }
-  return <button type="button" className="wk-reminder-row" onClick={onClick}>
-    <Icon name={item.offset ? 'reminder-calendar' : 'profile-bell'} />
-    <span className="wk-reminder-row__text">
-      <span>Тренировка {item.offset ? 'завтра' : 'сегодня'}</span>
-      <span>{item.plan.title} · {item.plan.minutes} мин</span>
-      <span className="wk-secondary-sm">{item.offset ? 'Открыть занятие' : 'Открыть тренировку'}</span>
-    </span>
-    <span className="wk-caption wk-reminder-row__date">{dateLabel(item.day, true)}</span>
-    {item.unread && <span className="wk-reminder-dot" aria-label="Не прочитано" />}
-  </button>;
+  if (item.type === 'streak') {
+    return { icon: 'medal', tone: 'green', title: '2 недели без пропусков', caption: 'Все занятия плана выполнены. Так держать!' };
+  }
+  if (item.type === 'weekly') {
+    return { icon: 'chart', title: 'Итоги недели', caption: item.done + ' из ' + item.total + ' занятий · ' + item.minutes + ' минут движения' };
+  }
+  if (item.type === 'collection') {
+    return { icon: 'sparkles', title: 'Новое в подборках', caption: item.caption };
+  }
+  return { icon: 'reminder-calendar', tone: 'yellow', title: item.type === 'moved' ? 'Занятие перенесено' : 'Занятие отменено',
+    caption: item.to ? 'С ' + dateLabel(item.from) + ' на ' + dateLabel(item.to) + ' — недельный план не изменился' : dateLabel(item.from) };
+}
+
+export function ReminderRow({ item, onClick, onStart, onMove }) {
+  const { icon, tone, title, caption } = reminderContents(item);
+  const Content = onClick ? 'button' : 'div';
+  return <article className="wk-notification" data-unread={item.unread || undefined}>
+    <Content className="wk-notification__body" type={onClick ? 'button' : undefined} onClick={onClick}>
+      <span className="wk-notification__icon" data-tone={tone}><Icon name={icon} size={24} /></span>
+      <span className="wk-notification__text"><strong>{title}</strong><span className="wk-caption">{caption}</span>
+        {onClick && (item.type === 'moved' || item.type === 'cancelled') && <span className="wk-sr-only">Показать в календаре</span>}
+      </span>
+      <span className="wk-notification__meta"><span>{item.time ? item.time.replace(/^0/, '') : dateLabel(item.created ?? item.day, true)}</span>
+        {item.unread && <span className="wk-notification__dot" aria-label="Не прочитано" />}
+      </span>
+    </Content>
+    {item.unread && onStart && <div className="wk-notification__actions">
+      <Button size="medium" onClick={onStart}>Начать</Button>
+      {onMove && <Button size="medium" variant="secondary" onClick={onMove}>Перенести</Button>}
+    </div>}
+  </article>;
 }
 
 function ReminderEmpty({ off, onClick }) {
@@ -203,29 +229,44 @@ function ReminderEmpty({ off, onClick }) {
 }
 
 export function RemindersScreen({ app }) {
-  const { state, go, readReminder, openComplex, showCalendarDay, todayKey, reminders } = app;
+  const { state, go, readReminder, readAllReminders, openComplex, showCalendarDay, today, todayKey, reminders, startRun, manageSession } = app;
   const settings = () => go('reminder-settings');
   const open = item => {
     readReminder(item.id);
-    if (item.type === 'workout') openComplex(item.plan.key, item.day);
-    else {
-      const updates = state.reminderUpdates;
-      const later = updates.slice(0, updates.findIndex(update => update.id === item.id)).reverse();
-      const destination = later.reduce((day, update) => update.type === 'moved' && update.from === day ? update.to : day, item.to);
-      showCalendarDay(destination ?? item.from, item.type === 'moved' ? item : null);
-    }
+    if (item.type === 'workout') { openComplex(item.plan.key, item.day, item.sessionId); return; }
+    if (item.type === 'collection') { go('explore'); return; }
+    if (item.type === 'weekly' || item.type === 'streak') { showCalendarDay(item.created); return; }
+    const position = state.reminderUpdates.findIndex(update => update.id === item.id);
+    const later = state.reminderUpdates.slice(0, position).reverse();
+    const destination = later.reduce((day, update) =>
+      update.type === 'moved' && update.from === day && (!item.sessionId || update.sessionId === item.sessionId) ? update.to : day, item.to);
+    showCalendarDay(destination ?? item.from, item.type === 'moved' ? item : null);
   };
   const off = reminderMode(state).id === 'off';
-  const updates = reminders.filter(item => item.type !== 'workout');
-  const workouts = reminders.filter(item => item.type === 'workout');
-  return <AccountPage app={app} title="Напоминания"
-    action={!off ? <IconButton icon="reminder-settings" label="Настройки напоминаний" size={40} onClick={settings} /> : undefined}>
+  const todayItems = reminders.filter(item => item.created === todayKey);
+  const earlier = reminders.filter(item => item.created !== todayKey);
+  const unread = reminders.some(item => item.unread);
+  const row = item => {
+    const canStart = item.type === 'workout' && item.day === todayKey;
+    const onStart = canStart ? () => { readReminder(item.id); startRun(item.plan.key, item.day, null, item.sessionId); } : undefined;
+    const onMove = canStart ? () => {
+      readReminder(item.id);
+      const session = sessionsOn(state, today, today).find(session => item.sessionId === session.id);
+      if (session) manageSession(session, 'move');
+    } : undefined;
+    return <ReminderRow key={item.id} item={item} onClick={() => open(item)} onStart={onStart} onMove={onMove} />;
+  };
+  const readAll = unread && <button type="button" className="wk-link" onClick={readAllReminders}>Прочитать все</button>;
+  return <AccountPage app={app} title="Уведомления"
+    action={<IconButton icon="reminder-settings" label="Настройки напоминаний" size={40} onClick={settings} />}>
     {!reminders.length ? <ReminderEmpty off={off} onClick={off ? settings : () => showCalendarDay(todayKey)} /> : <>
-      {updates.length > 0 && <div className="wk-reminders__updates">{updates.map(item =>
-        <ReminderRow key={item.id} item={item} onClick={() => open(item)} />)}</div>}
-      {workouts.length > 0 && <section className="wk-reminders__list">
-        {updates.length > 0 && <h2>Ближайшее занятие</h2>}
-        {workouts.map(item => <ReminderRow key={item.id} item={item} onClick={() => open(item)} />)}
+      {todayItems.length > 0 && <section className="wk-notifications">
+        <div className="wk-section__head"><h2>Сегодня</h2>{readAll}</div>
+        {todayItems.map(row)}
+      </section>}
+      {earlier.length > 0 && <section className="wk-notifications">
+        <div className="wk-section__head"><h2>Ранее</h2>{!todayItems.length && readAll}</div>
+        {earlier.map(row)}
       </section>}
     </>}
   </AccountPage>;
@@ -233,9 +274,9 @@ export function RemindersScreen({ app }) {
 
 export function ReminderModeOptions({ selected, onSelect, detailed }) {
   const id = useId();
-  return <div className="wk-reminder-options" data-detailed={detailed || undefined} role="group" aria-label="Когда напоминать">
+  return <div className={detailed ? "wk-reminder-options wk-sheet-choices" : "wk-reminder-options"} data-detailed={detailed || undefined} role="group" aria-label="Когда напоминать">
     {reminderModes.map(mode => <OptionRow key={mode.id} name={id} value={mode.id} title={mode.label}
-      caption={detailed ? mode.caption : undefined}
+      caption={detailed ? mode.caption : undefined} mark={!detailed}
       selected={selected === mode.id} onSelect={() => onSelect(mode.id)} />)}
   </div>;
 }
@@ -248,21 +289,4 @@ export function ReminderSettings({ app }) {
         onSelect={id => app.setState(current => ({ ...current, reminderMode: id }))} />
     </section>
   </AccountPage>;
-}
-
-export function ReminderModeSheet({ app }) {
-  const [selected, setSelected] = useState(reminderMode(app.state).id);
-  const close = () => app.setSheet('schedule');
-  const save = () => {
-    app.setState(current => ({ ...current, reminderMode: selected }));
-    close();
-  };
-  return <Sheet title="Напоминания" divider={false} onClose={close}
-    footer={<SheetFooter primary="Готово" onPrimary={save} />}>
-    <div className="wk-sheet-section">
-      <h3>Когда напомнить?</h3>
-      <p className="wk-secondary-sm">Подсказки появятся в разделе «Напоминания».</p>
-    </div>
-    <ReminderModeOptions detailed selected={selected} onSelect={setSelected} />
-  </Sheet>;
 }

@@ -23,50 +23,99 @@ export const formatWeekdayDay = date => weekdayTitle[weekday(date)] + ', ' + dat
 
 export function periodTitle(days) {
   const first = days[0], last = days[days.length - 1];
-  if (first.getMonth() === last.getMonth()) return monthNominative[first.getMonth()] + ' ' + first.getFullYear();
+  if (first.getMonth() === last.getMonth()) return monthNominative[first.getMonth()];
   return monthNominative[first.getMonth()] + ' — ' + monthNominative[last.getMonth()].toLowerCase();
 }
 
-/** Planned plan key for a day, or null. Honours one-off sessions, moves and cancellations. */
-export function plannedOn(state, date) {
-  const key = iso(date);
-  if (state.cancelled?.includes(key)) return null;
-  if (state.oneOff?.[key]) return state.oneOff[key];
-  if (Object.values(state.moved ?? {}).includes(key)) return state.schedule?.key ?? null;
-  if (state.moved?.[key]) return null;
-  if (state.schedule?.days?.includes(weekday(date))) return state.schedule.key;
-  return null;
+export const DAY_LIMIT = 3;
+
+function weeklyPlan(state, day) {
+  if (state.scheduleStart && day < state.scheduleStart) return null;
+  const previous = state.scheduleVersions?.find(version => day <= version.until);
+  return previous ? previous.schedule : state.schedule;
 }
 
-/** done | partial | missed | planned | rest */
-export function dayStatus(state, date, today) {
-  const key = iso(date);
-  const entry = state.history?.find(item => item.day === key);
-  if (entry) return entry.completed >= entry.total ? 'done' : entry.completed > 0 || entry.checkpoint ? 'partial' : 'missed';
-  const planned = plannedOn(state, date);
-  if (!planned) return 'rest';
-  return iso(date) < iso(today) ? 'missed' : 'planned';
+export function plannedSessions(state, date) {
+  const day = iso(date);
+  const schedule = weeklyPlan(state, day);
+  let base;
+  // Keep schedules, moves and one-off workouts saved by earlier versions usable.
+  if (!state.cancelled?.includes(day)) {
+    const movedFrom = Object.entries(state.moved ?? {}).find(([, to]) => to === day)?.[0];
+    if (state.oneOff?.[day]) {
+      base = { id: 'one-off:' + day, key: state.oneOff[day], oneOff: true };
+    } else if (movedFrom) {
+      const originPlan = weeklyPlan(state, movedFrom);
+      if (originPlan) base = { id: 'schedule:' + movedFrom, key: originPlan.key, movedFrom };
+    } else if (!state.moved?.[day] && schedule?.days.includes(weekday(date))) {
+      base = { id: 'schedule:' + day, key: schedule.key };
+    }
+  }
+  const sessions = state.addedSessions?.[day] ?? [];
+  return base && sessions.length < DAY_LIMIT && !state.hiddenSessions?.includes(base.id) ? [base, ...sessions] : sessions;
+}
+
+export function sessionsOn(state, date, today) {
+  const day = iso(date);
+  const entries = state.history?.filter(entry => entry.day === day) ?? [];
+  const matched = new Set();
+  const sessions = plannedSessions(state, date).map(session => {
+    const entry = entries.find(item => item.sessionId === session.id) ??
+      entries.find(item => !item.sessionId && !matched.has(item) && item.key === session.key);
+    if (entry) matched.add(entry);
+    return { ...session, day, entry, status: entry ? historyStatus(entry) : day < iso(today) ? 'missed' : 'planned' };
+  });
+  for (const entry of entries) {
+    if (matched.has(entry)) continue;
+    const id = entry.sessionId ?? 'history:' + day + ':' + entry.key;
+    sessions.push({ id, key: entry.key, day, entry, status: historyStatus(entry) });
+  }
+  return sessions;
+}
+
+function historyStatus(entry) {
+  if (entry.completed >= entry.total) return 'done';
+  return entry.completed > 0 || entry.checkpoint ? 'partial' : 'missed';
+}
+
+export const plannedOn = (state, date) => plannedSessions(state, date)[0]?.key ?? null;
+
+function calendarDay(state, date, today) {
+  const sessions = sessionsOn(state, date, today);
+  const status = sessions.length > 1 ? 'double' : sessions[0]?.status ?? 'rest';
+  const overall = status === 'double' && sessions.every(session => session.status === sessions[0].status) ? sessions[0].status : undefined;
+  return { date, key: iso(date), status, overall, plan: sessions[0]?.key, count: sessions.length, today: sameDay(date, today), sessions };
+}
+
+export const dayStatus = (state, date, today) => calendarDay(state, date, today).status;
+
+export function addSession(state, day, session) {
+  const current = state.addedSessions?.[day] ?? [];
+  return { ...state, addedSessions: { ...state.addedSessions, [day]: [...current, session] } };
+}
+
+export function removeSession(state, session) {
+  const { day, id, entry } = session;
+  const added = state.addedSessions?.[day] ?? [];
+  const result = added.some(item => item.id === id)
+    ? { ...state, addedSessions: { ...state.addedSessions, [day]: added.filter(item => item.id !== id) } }
+    : { ...state, hiddenSessions: [...(state.hiddenSessions ?? []), id] };
+  return entry ? { ...result, history: result.history.filter(item => item !== entry) } : result;
 }
 
 export function buildWeek(state, today, offset = 0) {
   const start = addDays(startOfWeek(today), offset * 7);
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(start, i);
-    return { date, key: iso(date), status: dayStatus(state, date, today), plan: plannedOn(state, date), today: sameDay(date, today) };
-  });
+  return Array.from({ length: 7 }, (_, i) => calendarDay(state, addDays(start, i), today));
 }
 
 export function buildMonth(state, today, year, month) {
-  const first = new Date(year, month, 1);
-  const start = startOfWeek(first);
+  const start = startOfWeek(new Date(year, month, 1));
   const weeks = [];
   for (let w = 0; w < 6; w++) {
-    const week = [];
-    for (let d = 0; d < 7; d++) {
+    const week = Array.from({ length: 7 }, (_, d) => {
       const date = addDays(start, w * 7 + d);
-      const inMonth = date.getMonth() === month;
-      week.push(inMonth ? { date, key: iso(date), status: dayStatus(state, date, today), plan: plannedOn(state, date), today: sameDay(date, today) } : null);
-    }
+      return date.getMonth() === month ? calendarDay(state, date, today) : null;
+    });
     if (week.some(Boolean)) weeks.push(week);
   }
   return weeks;

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { ActionRow, ChoiceChip, DateOption, OptionRow, ScheduleTip, SelectionTip, SessionSummary, SettingRow, Sheet, SheetFooter, SheetHeader, Toggle, WeekdayToggle } from '../components/Sheet';
+import { ReminderModeOptions } from '../components/Account';
 import { covers } from '../data';
+import { reminderModes } from '../reminders';
 import { weekdayFull, weekdayTitle } from '../calendar';
 
 export default { title: 'Компоненты/Шторки' };
@@ -10,9 +12,12 @@ export const Anatomy = {
   name: 'Шторка · сборка',
   render: () => {
     const [days, setDays] = useState([3]);
-    const [rem, setRem] = useState(true);
+    const [rem, setRem] = useState('both');
+    const [nested, setNested] = useState(false);
     return <div className="wk-root" style={{ width: 393, background: '#3a3a3a', paddingTop: 80, borderRadius: 32, overflow: 'hidden' }}>
-      <Sheet inline title="Расписание" footer={<SheetFooter primary="Сохранить расписание" disabled={!days.length} />}>
+      <Sheet inline title={nested ? 'Напоминания' : 'Расписание'} onBack={nested ? () => setNested(false) : undefined}
+        onClose={nested ? () => setNested(false) : undefined} footer={!nested && <SheetFooter primary="Сохранить расписание" disabled={!days.length} />}>
+        {nested ? <ReminderModeOptions detailed selected={rem} onSelect={id => { setRem(id); setNested(false); }} /> : <>
         <div className="wk-sheet-section"><h3>В какие дни занимаемся?</h3><p className="wk-secondary-sm">Повторяется каждую неделю. Лучше 2–3 дня с перерывом между ними.</p></div>
         <div className="wk-weekday-block">
           <div className="wk-weekdays">{weekdayTitle.map((d, i) => <WeekdayToggle key={d} label={d} fullLabel={weekdayFull[i]} selected={days.includes(i)}
@@ -21,8 +26,9 @@ export const Anatomy = {
         </div>
         <div>
           <SettingRow label="Комплекс" value="Занятие на всё тело · 20 мин" image={covers.body} />
-          <SettingRow label="Напоминания" value={rem ? 'Утром в день занятия' : 'Выключены'} icon="bell" trailing="toggle" checked={rem} onToggle={setRem} divider={false} />
+          <SettingRow label="Напоминания" value={reminderModes.find(mode => mode.id === rem).label} icon="profile-bell" onClick={() => setNested(true)} divider={false} />
         </div>
+        </>}
       </Sheet>
     </div>;
   },
@@ -34,6 +40,7 @@ export const Parts = {
     <Gallery title="Заголовок и футер" columns={2}>
       <Specimen label="Шторка v2 / Заголовок" note="с разделителем" surface="white" width={393}><div style={{ width: '100%' }}><SheetHeader title="Техника упражнения" onClose={() => {}} /></div></Specimen>
       <Specimen label="Шторка v2 / Заголовок" note="без разделителя" surface="white" width={393}><div style={{ width: '100%' }}><SheetHeader title="Подобрать комплекс" onClose={() => {}} divider={false} /></div></Specimen>
+      <Specimen label="Шторка v2 / Вложенный заголовок" surface="white" width={393}><div style={{ width: '100%' }}><SheetHeader title="Напоминания" onBack={() => {}} onClose={() => {}} /></div></Specimen>
       <Specimen label="Шторка v2 / Футер" note="одна кнопка" surface="white" width={393}><div style={{ width: '100%' }}><SheetFooter primary="Понятно" /></div></Specimen>
       <Specimen label="Шторка v2 / Футер" note="две кнопки" surface="white" width={393}><div style={{ width: '100%' }}><SheetFooter primary="Перенести" secondary="В календаре" /></div></Specimen>
     </Gallery>

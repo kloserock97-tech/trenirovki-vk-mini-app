@@ -11,7 +11,7 @@
 .wk-screen--home { overflow: hidden; overflow: clip; display: flex; flex-direction: column; padding-bottom: 0; }
 .wk-home__head { position: relative; flex: none; z-index: 5; background: var(--wk-bg-surface); border-radius: 0 0 var(--wk-radius-sheet) var(--wk-radius-sheet);
   box-shadow: 0 1px 0 var(--wk-border-divider), 0 8px 24px rgba(0, 0, 0, .05); }
-.wk-home__head .wk-week { padding-top: 0; background: transparent; box-shadow: none; }
+.wk-home__head .wk-week { padding-top: 8px; padding-bottom: 16px; background: transparent; box-shadow: none; }
 .wk-home__day { display: grid; gap: var(--wk-space-section); }
 .wk-home__scroll { flex: 1; min-height: 0; }
 .wk-home__scroll .wk-ptr-content { padding-bottom: calc(var(--wk-safe-bottom, 0px) + 24px); }
@@ -37,12 +37,15 @@
 
 .wk-section { display: grid; gap: 10px; }
 .wk-section__head { display: flex; align-items: baseline; justify-content: space-between; }
+.wk-section__head > .wk-link { padding: 0; }
 .wk-section__head h2 { font: var(--wk-type-section); font-size: 22px; letter-spacing: var(--wk-tracking-title); }
 .wk-group { padding-top: 2px; padding-bottom: 2px; }
 
-.wk-done-today { display: flex; align-items: center; gap: 14px; }
-.wk-done-today > div { flex: 1; display: grid; gap: 2px; }
-.wk-done-today strong { font: var(--wk-type-row-title); }
+.wk-section--sessions { gap: 8px; }
+.wk-section--sessions .wk-day-card__tag { justify-self: start; }
+.wk-result-next { display: grid; gap: 8px; padding: 20px; box-shadow: none; }
+.wk-result-next h2 { font: var(--wk-type-section); letter-spacing: var(--wk-tracking-title); }
+.wk-move-confirm { display: grid; gap: 8px; }
 
 /* Month opens over Home. */
 .wk-month-layer { position: absolute; inset: 0; z-index: 15; padding: calc(var(--wk-safe-top, 0px) + 12px) 12px calc(var(--wk-safe-bottom, 0px) + 12px);
@@ -141,23 +144,33 @@
 
 .wk-reminders__empty { display: grid; gap: 16px; justify-items: center; text-align: center; padding: 32px 24px; }
 .wk-reminders__empty h2 { font: inherit; }
-.wk-reminders__list, .wk-reminders__updates { display: grid; gap: 20px; }
-.wk-reminder-row, .wk-reminder-update { text-align: left; color: inherit; position: relative; width: 100%; cursor: pointer; }
-.wk-reminder-row { border: 0; background: none; padding: 20px 18px 20px 0; min-height: 108px; display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
-.wk-reminder-row__text { display: grid; gap: 4px; }
-.wk-reminder-row__date { align-self: start; padding-top: 2px; white-space: nowrap; }
-.wk-reminder-dot { position: absolute; right: 0; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.wk-reminder-update { display: grid; gap: 4px; border: 1px solid var(--wk-border-divider); border-radius: 12px; padding: 16px 28px 16px 16px; background: var(--wk-bg-surface); }
-.wk-reminder-update .wk-reminder-dot { top: 24px; right: 16px; }
-.wk-reminder-update__action { color: var(--wk-text-accent); font: var(--wk-type-hint); }
+.wk-notifications { display: grid; gap: 8px; }
+.wk-notifications .wk-section__head { margin-bottom: 4px; }
+.wk-notifications .wk-section__head h2 { font: var(--wk-type-section); letter-spacing: var(--wk-tracking-title); }
+.wk-notification { border-radius: 20px; color: var(--wk-text-secondary); }
+.wk-notification[data-unread] { background: var(--wk-bg-surface); color: var(--wk-text-primary); box-shadow: var(--wk-shadow-card); }
+.wk-notification__body { width: 100%; display: grid; align-items: start; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px;
+  padding: 14px; border: 0; border-radius: inherit; background: transparent; color: inherit; text-align: left; }
+button.wk-notification__body { cursor: pointer; }
+.wk-notification__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px;
+  background: var(--wk-bg-secondary); color: var(--wk-text-primary); }
+.wk-notification__icon[data-tone='blue'] { background: var(--wk-accent-soft); }
+.wk-notification__icon[data-tone='green'] { background: var(--wk-status-done-soft); }
+.wk-notification__icon[data-tone='yellow'] { background: var(--wk-status-partial-soft); }
+.wk-notification__text { display: grid; gap: 3px; }
+.wk-notification__text strong { font: var(--wk-type-action); }
+.wk-notification__meta { display: flex; gap: 7px; align-items: center; font: var(--wk-type-counter); font-weight: 400;
+  font-size: 12px; color: var(--wk-text-tertiary); white-space: nowrap; }
+.wk-notification__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wk-accent); }
+.wk-notification__actions { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 14px 0 70px; padding-bottom: 14px; }
+.wk-toast[data-tone='success'] { color: var(--wk-text-primary); background: var(--wk-bg-surface); border-radius: 24px; box-shadow: var(--wk-shadow-card); }
+.wk-toast__check { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; color: #fff; background: var(--wk-status-done); }
+.wk-toast .wk-toast__check { flex: none; }
 .wk-reminder-settings h2 { font: var(--wk-type-section); }
 .wk-reminder-settings .wk-reminder-options { padding-top: 12px; }
 .wk-reminder-settings .wk-option { min-height: 78px; border: 0; }
 .wk-reminder-settings .wk-option strong { font-weight: 400; }
 .wk-reminder-options .wk-option__text { flex: 1; }
-.wk-reminder-options[data-detailed] .wk-option { min-height: 78px; }
-.wk-reminder-options[data-detailed] .wk-option:not([data-selected]) strong { font-weight: 400; }
-.wk-reminder-options[data-detailed] .wk-option:last-child { border-bottom: 0; }
 
 .wk-screen--welcome { display: flex; flex-direction: column; overflow: hidden; padding: var(--wk-safe-top, 0px) 0 0; }
 .wk-welcome__content { display: grid; align-content: start; gap: 24px; padding: 24px var(--wk-space-screen) 16px; }
@@ -169,3 +182,29 @@
 .wk-schedule-picker { padding: 8px var(--wk-space-screen) 16px; display: grid; align-content: start; gap: 16px; }
 .wk-schedule-picker__intro h1 { font: var(--wk-type-card-title); letter-spacing: var(--wk-tracking-title); }
 .wk-schedule-picker__list { display: grid; gap: 16px; }
+
+.wk-explore-filters { flex: none; display: flex; gap: 8px; align-items: center; padding: 6px 16px 8px;
+  border-bottom: 1px solid var(--wk-border-divider); overflow-x: auto; scrollbar-width: none; }
+.wk-explore-filters::-webkit-scrollbar { display: none; }
+.wk-explore-filter { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px;
+  border: 1px solid var(--wk-border-divider); border-radius: 20px; background: transparent; color: var(--wk-text-primary); font: var(--wk-type-caption); cursor: pointer; }
+.wk-explore-filter--sort { padding-inline: 12px; }
+.wk-explore-filter[aria-pressed='true'] { border-color: var(--wk-accent); box-shadow: inset 0 0 0 .5px var(--wk-accent); background: var(--wk-accent-soft); }
+.wk-explore-filters__divider { flex: none; width: 1px; height: 28px; background: var(--wk-border-divider); }
+.wk-account__header .wk-icon-button[aria-pressed='true'] svg { color: var(--wk-accent); fill: var(--wk-accent); }
+.wk-explore__content { display: grid; gap: 24px; padding: 16px var(--wk-space-screen) calc(var(--wk-safe-bottom, 0px) + 18px); }
+.wk-collection-card { display: flex; align-items: center; border-radius: 24px; padding-right: 0;
+  background: var(--wk-bg-surface); box-shadow: var(--wk-shadow-card); }
+.wk-collection-card__main { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(78px, 34%) 1fr; min-height: 132px;
+  gap: 14px; padding: 6px; border: 0; border-radius: inherit; background: transparent; color: var(--wk-text-primary); text-align: left; cursor: pointer; }
+.wk-collection-card__main[data-right] { grid-template-columns: 1fr minmax(78px, 39%); }
+.wk-collection-card__main img { width: 100%; height: 136px; border-radius: 18px; object-fit: cover; }
+.wk-collection-card__main[data-right] img { grid-area: 1 / 2; }
+.wk-collection-card__main > span { display: flex; flex-direction: column; justify-content: space-between; padding: 12px 8px 10px 0; }
+.wk-collection-card__main[data-right] > span { grid-area: 1 / 1; padding: 12px 0 10px 14px; }
+.wk-collection-card__main strong { font: var(--wk-type-section); letter-spacing: var(--wk-tracking-title); }
+.wk-collection-card__favorite { margin-right: 8px; }
+.wk-collection-card__favorite svg { fill: var(--wk-accent); color: var(--wk-accent); }
+.wk-saved-empty { display: grid; gap: 12px; justify-items: center; padding: 36px 20px 24px; text-align: center; }
+.wk-saved-empty h2 { font: var(--wk-type-row-title); }
+.wk-saved-empty p { max-width: 300px; }

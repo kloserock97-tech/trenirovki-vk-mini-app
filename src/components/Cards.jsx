@@ -60,24 +60,30 @@ export function SessionRow({ onClick, action, tone, ...content }) {
   </div>;
 }
 
-export const PLAN_SAVE_PROGRESS_MS = 660;
-
 /** The same surface moves from the floating confirmation into the Home feed. */
-export function PlanSavedNotice({ phase = 'docked', caption, layoutId }) {
+export function PlanSavedNotice({ phase = 'docked', caption, layoutId, onPhaseComplete }) {
   const loading = phase === 'progress';
   const docked = phase === 'docked';
   return <motion.article className="wk-plan-saved" data-phase={phase} aria-hidden={layoutId && !docked || undefined}
     layoutId={layoutId} style={{ borderRadius: 'var(--wk-radius-card)' }}
     initial={docked ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
     transition={{ layout: spring, opacity: { duration: 0.15 }, y: spring }}>
-    <motion.span className="wk-plan-saved__badge" aria-hidden="true" data-complete={!loading || undefined}
-      layoutId={layoutId && layoutId + '-badge'}>
-      {loading ? <svg viewBox="0 0 48 48" className="wk-plan-saved__ring" style={{ '--wk-plan-progress-ms': PLAN_SAVE_PROGRESS_MS + 'ms' }}>
-        <circle cx="24" cy="24" r="20" />
-        <circle cx="24" cy="24" r="20" pathLength="1" />
-      </svg> : <motion.span className="wk-plan-saved__check" initial={docked ? false : { opacity: 0, scale: 0.65 }}
-        animate={{ opacity: 1, scale: 1 }} transition={pop}><Icon name="check" size={docked ? 20 : 24} stroke={2.6} /></motion.span>}
-    </motion.span>
+    <span className="wk-plan-saved__badge-slot" aria-hidden="true">
+      <motion.span className="wk-plan-saved__badge" layoutId={layoutId && layoutId + '-badge'}
+        transition={{ layout: spring }}
+        onAnimationEnd={event => {
+          if (phase === 'success' && event.target === event.currentTarget) onPhaseComplete?.();
+        }}>
+        {!docked && <svg viewBox="0 0 48 48" className="wk-plan-saved__ring">
+          <circle cx="24" cy="24" r="20" />
+          <circle cx="24" cy="24" r="20" pathLength="1" onAnimationEnd={loading ? onPhaseComplete : undefined} />
+        </svg>}
+        {!loading && <>
+          <span className="wk-plan-saved__fill" />
+          <span className="wk-plan-saved__check"><Icon name="check" size={docked ? 20 : 24} stroke={2.6} /></span>
+        </>}
+      </motion.span>
+    </span>
     <motion.div className="wk-plan-saved__text" layoutId={layoutId && layoutId + '-text'}>
       <strong>{loading ? 'Сохраняем план…' : 'План составлен'}</strong>
       {docked && caption && <p className="wk-caption">{caption}</p>}

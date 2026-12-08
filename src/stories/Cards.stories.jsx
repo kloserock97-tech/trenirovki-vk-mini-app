@@ -56,7 +56,7 @@ export const PlanSaved = {
   name: 'Сохранение плана',
   render: () => <Gallery title="Сохранение плана" columns={3}>
     <Specimen label="Кольцо прогресса" surface="none" width={220}><PlanSavedNotice phase="progress" /></Specimen>
-    <Specimen label="Подтверждение" surface="none" width={220}><PlanSavedNotice phase="success" /></Specimen>
+    <Specimen label="Подтверждение с отскоком" surface="none" width={220}><PlanSavedNotice phase="success" /></Specimen>
     <Specimen label="Виджет на главной" surface="none" width={361}><div style={{ width: '100%' }}><PlanSavedNotice caption="2 тренировки в неделю" /></div></Specimen>
   </Gallery>,
 };

@@ -6,7 +6,7 @@ import './app.css';
 import { Button, IconButton } from './components/Button';
 import { Icon } from './components/Icon';
 import { CalendarHandle, CalendarToday, DayDock, ModeBanner, MonthCalendar, WeekStrip } from './components/Calendar';
-import { CollectionCard, ComplexCover, ComplexPickCard, DayCard, ExerciseRow, ListRow, NoticeCard, PLAN_SAVE_PROGRESS_MS, PlanSavedNotice, PlanStartCard, ResumePanel, ScheduledCard, SessionRow, WeekSummary } from './components/Cards';
+import { CollectionCard, ComplexCover, ComplexPickCard, DayCard, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ResumePanel, ScheduledCard, SessionRow, WeekSummary } from './components/Cards';
 import { FeedbackCard, ResultCard } from './components/Feedback';
 import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, PlayerSkeleton, RepsCounter, TimerRing, TipRow, clock2 } from './components/Player';
 import { Screen, ScreenHeader } from './components/Screen';
@@ -460,13 +460,7 @@ function Home({ app }) {
   const reduceMotion = useReducedMotion();
   const noticeId = useId();
   const planPhase = app.expanded || !state.schedule || !planNotice ? null : reduceMotion ? 'docked' : planNotice;
-  useEffect(() => {
-    if (!planPhase || planPhase === 'docked') return undefined;
-    const receiving = planPhase === 'progress';
-    const timer = setTimeout(() => setPlanNotice(current => current === planPhase ? (receiving ? 'success' : 'docked') : current),
-      receiving ? PLAN_SAVE_PROGRESS_MS : 440);
-    return () => clearTimeout(timer);
-  }, [planPhase, setPlanNotice]);
+  const advancePlanNotice = () => setPlanNotice(current => current === planPhase ? (current === 'progress' ? 'success' : 'docked') : current);
   const hasPlan = Boolean(state.schedule?.days?.length);
   const hadCancellationToday = Boolean(cancelledOn(state, todayKey));
   const sel = week.some(day => day.key === selected) ? selected : week.find(day => day.today)?.key ?? week[weekday(today)].key;
@@ -505,7 +499,7 @@ function Home({ app }) {
           </div>
         </PullToRefresh>
         {planPhase && planPhase !== 'docked' && <div className="wk-home__notice-float">
-          <PlanSavedNotice phase={planPhase} layoutId="plan-saved" />
+          <PlanSavedNotice phase={planPhase} layoutId="plan-saved" onPhaseComplete={advancePlanNotice} />
         </div>}
       </div>
     </LayoutGroup>

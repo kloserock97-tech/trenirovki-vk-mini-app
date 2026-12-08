@@ -408,18 +408,42 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-plan-saved[data-phase='progress'], .wk-plan-saved[data-phase='success'] {
   flex-direction: column; gap: 8px; min-width: 168px; padding: 14px 20px; text-align: center;
 }
-.wk-plan-saved__badge { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
-  color: var(--wk-text-on-accent); background: transparent; transition: background-color 0.2s; }
-.wk-plan-saved:not([data-phase='docked']) .wk-plan-saved__badge { width: 48px; height: 48px; }
-.wk-plan-saved__badge[data-complete] { background: var(--wk-status-done); }
-.wk-plan-saved__check { display: grid; place-items: center; }
-.wk-plan-saved__ring { display: block; width: 100%; height: 100%; }
+.wk-plan-saved__badge-slot { display: flex; justify-content: center; flex: none; width: 36px; height: 36px; }
+.wk-plan-saved__badge { position: relative; top: 0; display: grid; place-items: center; flex: none; width: 36px; height: 36px;
+  color: var(--wk-text-on-accent); }
+.wk-plan-saved:not([data-phase='docked']) :is(.wk-plan-saved__badge-slot, .wk-plan-saved__badge) { width: 48px; height: 48px; }
+.wk-plan-saved__fill { position: absolute; inset: 0; border-radius: 50%; background: var(--wk-status-done); }
+.wk-plan-saved__check { position: relative; display: grid; place-items: center; }
+.wk-plan-saved__ring { position: absolute; inset: 0; display: block; width: 100%; height: 100%; transition: opacity 0.12s ease-out; }
 .wk-plan-saved__ring circle { fill: none; stroke: var(--wk-accent-soft); stroke-width: 4; }
 .wk-plan-saved__ring circle + circle { stroke: var(--wk-accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center;
-  stroke-dasharray: 1; animation: wk-plan-save-progress var(--wk-plan-progress-ms) cubic-bezier(.22, .61, .36, 1) both; }
-@keyframes wk-plan-save-progress { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  stroke-dasharray: 1; stroke-dashoffset: 0; }
+.wk-plan-saved[data-phase='progress'] .wk-plan-saved__ring circle + circle {
+  animation: wk-plan-save-progress 720ms cubic-bezier(.32, .05, .35, .98) both;
+}
+.wk-plan-saved[data-phase='success'] .wk-plan-saved__badge { animation: wk-plan-save-lift 360ms cubic-bezier(.2, .65, .3, 1) both; }
+.wk-plan-saved[data-phase='success'] .wk-plan-saved__ring { opacity: 0; }
+.wk-plan-saved[data-phase='success'] .wk-plan-saved__fill { animation: wk-plan-save-fill 170ms ease-out both; }
+.wk-plan-saved[data-phase='success'] .wk-plan-saved__check { animation: wk-plan-save-check 170ms 70ms ease-out both; }
+@keyframes wk-plan-save-progress {
+  from { stroke-dashoffset: 1; }
+  90%, to { stroke-dashoffset: 0; }
+}
+/* Animate the badge's bounds so the shared layout starts docking at the top of the hop. */
+@keyframes wk-plan-save-lift {
+  from { top: 0; width: 48px; height: 48px; }
+  72%, to { top: -15px; width: 60px; height: 60px; }
+}
+@keyframes wk-plan-save-fill {
+  from { opacity: 0; transform: scale(.35); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes wk-plan-save-check {
+  from { opacity: 0; transform: scale(.65); }
+  to { opacity: 1; transform: scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .wk-plan-saved__ring circle + circle { animation: none; }
+  .wk-plan-saved[data-phase] :is(.wk-plan-saved__badge, .wk-plan-saved__fill, .wk-plan-saved__check, .wk-plan-saved__ring circle + circle) { animation: none; }
 }
 .wk-plan-saved__text { display: grid; gap: 2px; min-width: 0; }
 .wk-plan-saved__text strong { font: var(--wk-type-row-title); }

@@ -46,7 +46,11 @@ export const FirstVisit = { name: '1.2 · Главная до настройки
 export const Schedule = { name: '1.3 · Расписание · выбран сегодняшний день', args: { initialState: {}, initialSheet: 'schedule' } };
 export const Today = { name: '1.4 · Сегодня и завтра', args: { initialState: withPlan }, parameters: layout('229-362') };
 export const PlanReady = { name: '1.8 · Виджет «План составлен»', args: { initialState: newPlan, initialPlanNotice: 'docked' }, parameters: layout('230-5867') };
-export const PlanSaveFlow = { name: '1.8 · Анимация сохранения плана', args: { initialState: {}, initialSheet: 'schedule' }, parameters: layout('1079-20486') };
+export const PlanSaveFlow = {
+  name: '1.8 · Сохранение плана · отскок',
+  args: { initialState: {}, initialSheet: 'schedule' },
+  parameters: { docs: { description: { story: 'Нажмите «Сохранить расписание», чтобы увидеть, как кольцо замыкается, а зелёная галочка подпрыгивает и опускается на место виджета.' } } },
+};
 export const Month = { name: '1.9 · Месяц', args: { initialState: withPlan, initialScreen: 'month' } };
 export const Pick = { name: '1.13 · Подбор комплекса', args: { initialState: {}, initialSheet: 'pick' } };
 export const SchedulePicker = { name: '1.17 · Комплексы для расписания', args: { initialScreen: 'schedule-picker', initialState: withPlan }, parameters: layout('230-7038') };

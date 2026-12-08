@@ -45,7 +45,7 @@ export const Welcome = { name: '1.1 · Первый вход', args: { initialSc
 export const FirstVisit = { name: '1.2 · Главная до настройки', args: { initialState: {} } };
 export const Schedule = { name: '1.3 · Расписание · выбран сегодняшний день', args: { initialState: {}, initialSheet: 'schedule' } };
 export const Today = { name: '1.4 · Сегодня и завтра', args: { initialState: withPlan }, parameters: layout('229-362') };
-export const PlanReady = { name: '1.8 · План готов', args: { initialState: fresh } };
+export const PlanReady = { name: '1.8 · План готов', args: { initialState: fresh }, parameters: layout('230-5867') };
 export const Month = { name: '1.9 · Месяц', args: { initialState: withPlan, initialScreen: 'month' } };
 export const Pick = { name: '1.13 · Подбор комплекса', args: { initialState: {}, initialSheet: 'pick' } };
 export const SchedulePicker = { name: '1.17 · Комплексы для расписания', args: { initialScreen: 'schedule-picker', initialState: withPlan }, parameters: layout('230-7038') };
@@ -97,8 +97,8 @@ export const MeasurementsEmpty = { name: '9.7 · Измерений пока н�
 export const MeasurementsEdit = { name: '9.8 · Изменение измерений', args: { initialScreen: 'edit-measurements' } };
 export const MeasurementsSaved = { name: '9.9 · Измерения сохранены', args: { initialScreen: 'measurements', initialState: health } };
 export const Reminders = { name: '8.1 · Уведомления · есть непрочитанные', args: { initialScreen: 'reminders', initialState: notificationExamples }, parameters: layout('230-5320') };
-export const ReminderSettings = { name: '8.2 · Настройки напоминаний', args: { initialScreen: 'reminder-settings', initialState: withPlan } };
-export const RemindersOff = { name: '8.3 · Напоминания выключены', args: { initialScreen: 'reminders', initialState: { reminderMode: 'off' } } };
+export const ReminderSettings = { name: '8.2 · Настройки напоминаний', args: { initialScreen: 'reminder-settings', initialState: withPlan }, parameters: layout('230-5373') };
+export const RemindersOff = { name: '8.3 · Напоминания о плане и разовых выключены', args: { initialScreen: 'reminders', initialState: { ...doubleToday, reminderMode: 'off' } } };
 export const RemindersEmpty = { name: '8.4 · Нет ближайших напоминаний', args: { initialScreen: 'reminders' } };
 export const ReminderMode = { name: '1.12 · Шторка выбора напоминаний', args: { initialSheet: 'reminder-mode', initialState: withPlan } };
 export const ReminderMoved = { name: '4.7 · Напоминание о переносе', args: { initialScreen: 'reminders', initialState: {
@@ -219,5 +219,74 @@ export const AddAfterSchedule = {
     await canvas.findByRole('heading', { name: 'План готов' });
     await userEvent.click(await canvas.findByRole('button', { name: 'Добавить ещё занятие' }));
     await canvas.findByRole('dialog', { name: 'Ещё одно занятие' });
+  },
+};
+
+const mixedReview = {
+  ...triple,
+  history: [{ day: today, key: 'body-10', sessionId: 'extra-short', completed: 2, total: 3 }],
+};
+
+export const WorkoutActionPriority = {
+  name: '1.19.1 · Главное действие и вторичное продолжение',
+  args: { initialState: mixedReview },
+  parameters: layout('1040-78'),
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByRole('button', { name: 'Начать тренировку', exact: true });
+    await canvas.findByRole('button', { name: 'Продолжить тренировку', exact: true });
+    if (canvasElement.querySelectorAll('.wk-section--sessions .wk-button--primary').length !== 1) {
+      throw new Error('На главной должно быть одно главное действие');
+    }
+    if (!canvasElement.querySelector('.wk-resume-panel .wk-button--secondary')) throw new Error('Продолжение должно быть вторичным');
+  },
+};
+
+export const MonthWorkoutIcons = {
+  ...compactPhone,
+  name: '1.20 · Несколько занятий · действия иконками',
+  args: { initialScreen: 'month', initialState: mixedReview, insets: { top: 42, bottom: 34 } },
+  parameters: { ...compactPhone.parameters, ...layout('1053-19243') },
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByRole('button', { name: 'Начать тренировку: Подвижность и баланс', exact: true });
+    await canvas.findByRole('button', { name: 'Продолжить тренировку: Занятие на всё тело', exact: true });
+    if (canvasElement.querySelector('.wk-day-dock .wk-button--primary')) throw new Error('В доке с несколькими занятиями используются иконки');
+  },
+};
+
+export const LimitsBeforeStart = {
+  name: '6.8 · Предупреждение перед стартом с главной',
+  args: { initialState: { ...withPlan, limits: 'Без прыжков' } },
+  parameters: layout('1057-20355'),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Начать тренировку', exact: true }));
+    await canvas.findByRole('dialog', { name: 'Учтите ограничения' });
+  },
+};
+
+export const ScheduleCapacityConflict = {
+  name: '1.3 · Недельный план · дата уже заполнена',
+  args: {
+    initialSheet: 'schedule',
+    initialState: {
+      ...withPlan, addedSessions: { '2026-12-05': [
+        extra, { id: 'extra-body', key: 'body-20' }, { id: 'extra-short', key: 'body-10' },
+      ] },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'суббота', exact: true }));
+    await canvas.findByText(/Уже есть 3 занятия 5 декабря/);
+  },
+};
+
+export const RestoreInBusyDay = {
+  name: '4.9 · Отменённое занятие в занятом дне',
+  args: {
+    initialScreen: 'month',
+    initialState: { ...doubleToday, cancelledSessions: { [today]: [{ sessionId: 'extra-short', key: 'body-10', oneOff: true }] } },
+  },
+  parameters: layout('1057-19767'),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'Вернуть занятие: Занятие на всё тело' });
   },
 };

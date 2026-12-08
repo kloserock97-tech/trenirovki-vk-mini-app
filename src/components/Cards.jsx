@@ -83,10 +83,10 @@ export function PlanReadyCard({ days = [], perWeek, session, reminder, onEdit, o
   </motion.article>;
 }
 
-export function ResumePanel({ onResume }) {
+export function ResumePanel({ onResume, variant = 'primary' }) {
   return <motion.div className="wk-resume-reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} transition={spring}>
     <motion.div className="wk-resume-panel" initial={{ y: -18 }} animate={{ y: 0 }} transition={spring}>
-      <Button block size="medium" onClick={onResume}>Продолжить тренировку</Button>
+      <Button block size="medium" variant={variant} onClick={onResume}>Продолжить тренировку</Button>
     </motion.div>
   </motion.div>;
 }

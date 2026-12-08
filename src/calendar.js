@@ -52,12 +52,12 @@ export function plannedSessions(state, date) {
     }
   }
   const sessions = state.addedSessions?.[day] ?? [];
-  return base && sessions.length < DAY_LIMIT && !state.hiddenSessions?.includes(base.id) ? [base, ...sessions] : sessions;
+  return base && !state.hiddenSessions?.includes(base.id) ? [base, ...sessions] : sessions;
 }
 
 export function sessionsOn(state, date, today) {
   const day = iso(date);
-  const entries = state.history?.filter(entry => entry.day === day) ?? [];
+  const entries = state.history?.filter(entry => entry.day === day && (entry.completed > 0 || entry.checkpoint)) ?? [];
   const matched = new Set();
   const sessions = plannedSessions(state, date).map(session => {
     const entry = entries.find(item => item.sessionId === session.id) ??
@@ -75,7 +75,7 @@ export function sessionsOn(state, date, today) {
 
 function historyStatus(entry) {
   if (entry.completed >= entry.total) return 'done';
-  return entry.completed > 0 || entry.checkpoint ? 'partial' : 'missed';
+  return 'partial';
 }
 
 export const plannedOn = (state, date) => plannedSessions(state, date)[0]?.key ?? null;
@@ -101,6 +101,74 @@ export function removeSession(state, session) {
     ? { ...state, addedSessions: { ...state.addedSessions, [day]: added.filter(item => item.id !== id) } }
     : { ...state, hiddenSessions: [...(state.hiddenSessions ?? []), id] };
   return entry ? { ...result, history: result.history.filter(item => item !== entry) } : result;
+}
+
+export function normalizeScheduleCapacity(state) {
+  if (state.scheduleCapacityVersion) return state;
+  // Earlier builds implicitly suppressed a weekly slot on dates with three extras.
+  const hidden = new Set(state.hiddenSessions);
+  for (const [day, extras] of Object.entries(state.addedSessions)) {
+    if (extras.length < DAY_LIMIT) continue;
+    const extraIds = new Set(extras.map(session => session.id));
+    for (const session of plannedSessions(state, parse(day))) {
+      if (!extraIds.has(session.id)) hidden.add(session.id);
+    }
+  }
+  return { ...state, hiddenSessions: [...hidden], scheduleCapacityVersion: 1 };
+}
+
+export function scheduleChange(state, schedule, today) {
+  const day = iso(today);
+  const firstDay = state.schedule ? iso(addDays(today, 1)) : day;
+  const scheduleVersions = state.schedule && !state.scheduleVersions.some(version => version.until === day)
+    ? [...state.scheduleVersions, { until: day, schedule: state.schedule }] : state.scheduleVersions;
+  const next = { ...state, schedule, scheduleVersions, scheduleStart: state.schedule ? state.scheduleStart : day };
+  const dates = new Set([day, ...Object.keys(state.addedSessions), ...state.history.map(entry => entry.day)]);
+  const conflicts = [...dates].filter(key => key >= firstDay)
+    .filter(key => {
+      const date = parse(key);
+      const before = sessionsOn(state, date, today).length;
+      const after = sessionsOn(next, date, today).length;
+      return after > DAY_LIMIT && after > before;
+    }).sort();
+  return { next, conflicts };
+}
+
+export function cancelledSessionsOn(state, day) {
+  const records = state.cancelledSessions?.[day] ?? [];
+  const older = state.reminderUpdates.filter(update => update.type === 'cancelled' && update.from === day && update.key);
+  const legacy = state.cancelled.includes(day) && state.schedule
+    ? [{ sessionId: 'schedule:' + day, key: weeklyPlan(state, day)?.key ?? state.schedule.key }] : [];
+  return [...new Map([...legacy, ...older, ...records].map(record => [record.sessionId, record])).values()];
+}
+
+export function recordCancellation(state, session) {
+  const { id: sessionId, day, key, oneOff, reminder, movedFrom } = session;
+  const record = { sessionId, key, oneOff, reminder, movedFrom };
+  return { ...state, cancelledSessions: {
+    ...state.cancelledSessions, [day]: [...(state.cancelledSessions[day] ?? []), record],
+  } };
+}
+
+export function restoreCancellation(state, day, id, today) {
+  const date = parse(day);
+  if (day < iso(today) || sessionsOn(state, date, today).length >= DAY_LIMIT) return null;
+  const cancelled = cancelledSessionsOn(state, day).find(record => record.sessionId === id);
+  if (!cancelled) return null;
+  const original = id === 'schedule:' + day || id === 'one-off:' + day;
+  const legacyMove = id.startsWith('schedule:') && state.moved[id.slice('schedule:'.length)] === day;
+  const next = {
+    ...state, cancelled: original ? state.cancelled.filter(key => key !== day) : state.cancelled,
+    cancelledSessions: { ...state.cancelledSessions, [day]: (state.cancelledSessions[day] ?? []).filter(record => record.sessionId !== id) },
+    reminderUpdates: state.reminderUpdates.filter(item => item.type !== 'cancelled' || item.from !== day || item.sessionId !== id),
+  };
+  if (original || legacyMove) {
+    const restored = { ...next, hiddenSessions: next.hiddenSessions.filter(key => key !== id) };
+    const session = plannedSessions(restored, date).find(item => item.id === id);
+    if (session?.key === cancelled.key) return restored;
+  }
+  const { key, oneOff, reminder, movedFrom } = cancelled;
+  return addSession(next, day, { id, key, oneOff, reminder, movedFrom });
 }
 
 export function buildWeek(state, today, offset = 0) {

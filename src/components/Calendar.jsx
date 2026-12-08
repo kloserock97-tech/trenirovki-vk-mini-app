@@ -1,9 +1,9 @@
 import { useId, useRef } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { Icon } from './Icon';
 import workoutGlyph from '../assets/calendar/workout.svg';
 import balanceGlyph from '../assets/calendar/balance.svg';
-import { Button } from './Button';
+import { Button, IconButton } from './Button';
 import { SessionRow } from './Cards';
 import { weekdayShort, weekdayTitle } from '../calendar';
 import { haptic, slideVariants, spring, swiped, tapSmall } from '../motion';
@@ -70,12 +70,17 @@ function PullToExpand({ onExpand, children }) {
   </motion.div>;
 }
 
+function CalendarPage({ ref, ...props }) {
+  const present = useIsPresent();
+  return <motion.div ref={ref} inert={!present} aria-hidden={!present || undefined} {...props} />;
+}
+
 /** Horizontal pager: swipe left/right (or flick) to move by one page. */
 function Pager({ pageKey, direction, onPage, children, className }) {
   const dragging = useRef(false);
   return <div className={'wk-pager ' + (className ?? '')}>
     <AnimatePresence initial={false} custom={direction} mode="popLayout">
-      <motion.div key={pageKey} custom={direction} variants={slideVariants} initial="enter" animate="center" exit="exit" transition={spring}
+      <CalendarPage key={pageKey} custom={direction} variants={slideVariants} initial="enter" animate="center" exit="exit" transition={spring}
         drag={onPage ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.35} dragDirectionLock
         onDragStart={() => { dragging.current = true; }}
         onDragEnd={(_, info) => {
@@ -84,7 +89,7 @@ function Pager({ pageKey, direction, onPage, children, className }) {
         }}
         onClickCapture={event => { if (dragging.current) { event.stopPropagation(); event.preventDefault(); } }}>
         {children}
-      </motion.div>
+      </CalendarPage>
     </AnimatePresence>
   </div>;
 }
@@ -174,7 +179,7 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
 }
 
 /** Календарь / Док дня — selected-day card under the month. Content cross-fades when the day changes. */
-export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onAdd, onResume, children }) {
+export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onAdd, onResume, iconActions = false, children }) {
   const primary = onResume ?? onStart;
   const primaryLabel = onResume ? 'Продолжить тренировку' : variant === 'missed' ? 'Сделать сейчас' : 'Начать тренировку';
   const shortLabel = onResume ? 'Продолжить' : variant === 'missed' ? 'Сделать' : 'Начать';
@@ -182,19 +187,22 @@ export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption
   return <motion.article className="wk-day-dock" data-variant={variant}
     initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={spring}>
     <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={dayKey ?? dateLabel} className="wk-day-dock__inner" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.16 }}>
+      <CalendarPage key={dayKey ?? dateLabel} className="wk-day-dock__inner" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.16 }}>
         {children ?? (image ? <SessionRow image={image} overline={dateLabel} title={title} caption={caption} status={variant} onClick={onOpen} />
           : <div className="wk-day-dock__row">
             <span className="wk-day-dock__thumb wk-day-dock__thumb--empty"><Icon name="calendar" size={22} /></span>
             <div className="wk-day-dock__text"><span className="wk-caption">{dateLabel}</span><strong>{title}</strong>
               {caption && <span className="wk-caption">{caption}</span>}</div>
           </div>)}
-        {(primary || onAdd) && <div className="wk-day-dock__actions" data-pair={Boolean(primary && onAdd) || undefined}>
+        {iconActions && onAdd && <div className="wk-day-dock__icon-footer">
+          <IconButton icon="plus" label={addLabel} onClick={onAdd} />
+        </div>}
+        {!iconActions && (primary || onAdd) && <div className="wk-day-dock__actions" data-pair={Boolean(primary && onAdd) || undefined}>
           {primary && <Button size="medium" aria-label={primaryLabel} onClick={primary}>{onAdd ? shortLabel : primaryLabel}</Button>}
           {onAdd && <Button size="medium" variant={variant === 'free' ? 'primary' : 'secondary'}
             aria-label={addLabel} onClick={onAdd}>{primary ? 'Добавить' : addLabel}</Button>}
         </div>}
-      </motion.div>
+      </CalendarPage>
     </AnimatePresence>
   </motion.article>;
 }

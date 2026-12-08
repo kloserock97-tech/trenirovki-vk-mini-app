@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { AnimatePresence, motion, useDragControls, useMotionValue, useTransform } from 'motion/react';
+import { AnimatePresence, motion, useDragControls, useIsPresent, useMotionValue, useTransform } from 'motion/react';
 import { Icon } from './Icon';
 import { ElasticScroll } from './ElasticScroll';
 import { Button, IconButton } from './Button';
 import { haptic, pop, sheetSpring, spring, tapSmall } from '../motion';
+import { useModalFocus } from '../navigation';
 
 /** Шторка v2 / Заголовок — grabber, centred title, close button. Dragging the header pulls the sheet. */
 export function SheetHeader({ title, onClose, onBack, divider = true, id, onDragStart }) {
@@ -36,19 +37,11 @@ export function SheetFooter({ primary, secondary, onPrimary, onSecondary, disabl
 export function Sheet({ open = true, title, onClose, onBack, footer, children, inline = false, label, header, divider = true, scrimClassName }) {
   const ref = useRef(null);
   const titleId = useId();
-  const closeAction = useRef(onClose);
-  useEffect(() => { closeAction.current = onClose; }, [onClose]);
+  const present = useIsPresent();
+  useModalFocus(ref, present && open && !inline, onClose);
   const controls = useDragControls();
   const y = useMotionValue(0);
   const scrim = useTransform(y, [0, 420], [1, 0]);
-  useEffect(() => {
-    if (!open || inline) return undefined;
-    const previous = document.activeElement;
-    ref.current?.focus({ preventScroll: true });
-    const onKey = event => { if (event.key === 'Escape') closeAction.current?.(); };
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); previous?.focus?.({ preventScroll: true }); };
-  }, [open, inline]);
   if (!open) return null;
   const content = <>
     {header ? <div className="wk-sheet__drag" onPointerDown={inline ? undefined : event => controls.start(event)} style={inline ? undefined : { touchAction: 'none' }}>{header}</div>
@@ -57,7 +50,7 @@ export function Sheet({ open = true, title, onClose, onBack, footer, children, i
     {footer}
   </>;
   if (inline) return <div className="wk-sheet" role="dialog" aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label}>{content}</div>;
-  return <div className="wk-sheet-layer">
+  return <div className="wk-sheet-layer" inert={!present} aria-hidden={!present || undefined}>
     <motion.div className="wk-sheet-layer__shade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
       <motion.button type="button" className={scrimClassName ? 'wk-scrim ' + scrimClassName : 'wk-scrim'} aria-label="Закрыть шторку"
         tabIndex={-1} onClick={onClose} style={{ opacity: scrim }} />
@@ -76,12 +69,12 @@ export function ConfirmDialog({ title, children, onConfirm, onCancel, confirm = 
   const titleId = useId();
   const description = useId();
   const ref = useRef(null);
-  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
-  return <motion.div className="wk-confirm-layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+  const present = useIsPresent();
+  useModalFocus(ref, present, onCancel);
+  return <motion.div className="wk-confirm-layer" inert={!present} aria-hidden={!present || undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
     <button type="button" className="wk-scrim" aria-label="Закрыть подтверждение" tabIndex={-1} onClick={onCancel} />
     <motion.div className="wk-confirm" role="alertdialog" aria-modal aria-labelledby={titleId} aria-describedby={description} ref={ref} tabIndex={-1}
-      initial={{ scale: 0.96 }} animate={{ scale: 1 }} transition={spring}
-      onKeyDown={event => { if (event.key === 'Escape') onCancel(); }}>
+      initial={{ scale: 0.96 }} animate={{ scale: 1 }} transition={spring}>
       <h2 id={titleId}>{title}</h2>
       <p id={description} className="wk-secondary-sm">{children}</p>
       <div className="wk-confirm__actions">
@@ -128,6 +121,7 @@ export function SettingRow({ label, value, icon = 'calendar', image, leading = i
       : <span className="wk-setting__lead"><Icon name={icon} size={22} /></span>}
     <span className="wk-setting__text"><span className="wk-caption">{label}</span><strong>{value}</strong></span>
   </>;
+  if (trailing === 'none') return <div className="wk-setting" data-divider={divider || undefined}>{content}</div>;
   if (trailing === 'chevron') {
     return <button type="button" className="wk-setting" data-divider={divider || undefined} onClick={onClick}>
       {content}<Icon name="chevron-right" size={20} className="wk-muted" />

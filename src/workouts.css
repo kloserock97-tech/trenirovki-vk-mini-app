@@ -79,7 +79,7 @@
   transition: background-color .2s, box-shadow .2s, transform .12s var(--wk-ease);
 }
 button.wk-date-chip { cursor: pointer; }
-.wk-date-chip[data-compact] { width: 40px; min-height: 52px; padding: 6px 0 4px; }
+.wk-date-chip[data-compact] { width: 40px; min-height: 52px; padding: 6px 0 4px; gap: 3px; }
 .wk-date-chip__weekday { font: var(--wk-type-weekday); letter-spacing: var(--wk-tracking-caps); text-transform: uppercase; color: var(--chip-sub); }
 .wk-date-chip__date { font: var(--wk-type-date); font-variant-numeric: tabular-nums; }
 .wk-date-chip[data-compact] .wk-date-chip__date { font-size: 17px; }
@@ -599,3 +599,6 @@ button.wk-session-row__body { cursor: pointer; }
   border-radius: 0 0 var(--wk-radius-card) var(--wk-radius-card); }
 .wk-session-progress:has(.wk-resume-reveal) > :is(.wk-card, .wk-session-row) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .wk-day-dock .wk-resume-panel { padding: 2px 4px 6px; }
+
+.wk-session-actions { display: flex; flex: none; align-items: center; gap: 4px; margin-inline-end: 4px; }
+.wk-day-dock__icon-footer { display: flex; justify-content: flex-end; }

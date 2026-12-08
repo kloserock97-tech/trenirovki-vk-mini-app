@@ -31,14 +31,14 @@ export function reminderItems(state, today) {
   const todayKey = iso(today);
   const minimumDay = iso(addDays(today, -14));
   const items = state.reminderUpdates.filter(item => item.created >= minimumDay);
-  for (const offset of [0, 1]) {
+  for (const offset of mode === 'off' ? [] : [0, 1]) {
     const date = addDays(today, offset);
     const day = iso(date);
     for (const session of sessionsOn(state, date, today)) {
       if (session.status !== 'planned' || session.reminder === 'off') continue;
       const usesSchedule = session.reminder == null;
       const before = offset === 1;
-      if (usesSchedule && (mode === 'off' || (before ? mode === 'day' : mode === 'before'))) continue;
+      if (usesSchedule && (before ? mode === 'day' : mode === 'before')) continue;
       if (!usesSchedule && before) continue;
       const plan = plans[session.key];
       const id = ['workout', offset, session.id, day].join(':');

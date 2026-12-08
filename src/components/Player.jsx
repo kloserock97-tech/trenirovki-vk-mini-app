@@ -15,15 +15,15 @@ export function ProgressSegment({ state = 'upcoming', value = 0 }) {
 }
 
 /** Плеер / Прогресс упражнений */
-export function ExerciseProgress({ total, current, value = 0 }) {
+export function ExerciseProgress({ total, current, value = 0, completed }) {
   return <div className="wk-progress" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={current + 1}
     aria-label={`Упражнение ${current + 1} из ${total}`}>
-    {Array.from({ length: total }, (_, i) => <ProgressSegment key={i} state={i < current ? 'done' : i === current ? 'current' : 'upcoming'} value={value} />)}
+    {Array.from({ length: total }, (_, i) => <ProgressSegment key={i} state={(completed ? completed.includes(i) : i < current) ? 'done' : i === current ? 'current' : 'upcoming'} value={value} />)}
   </div>;
 }
 
 /** Плеер / Шапка — close, title with elapsed and remaining time, more, progress. */
-export function PlayerHeader({ title, subtitle, total, current, value, onClose, onMore, closeLabel = 'Пауза и выход' }) {
+export function PlayerHeader({ title, subtitle, total, current, value, completed, onClose, onMore, closeLabel = 'Пауза и выход' }) {
   return <header className="wk-player-header">
     <div className="wk-player-header__bar">
       <IconButton icon="close" label={closeLabel} variant="frost" onClick={onClose} />
@@ -35,7 +35,7 @@ export function PlayerHeader({ title, subtitle, total, current, value, onClose, 
       </div>
       {onMore ? <IconButton icon="more" label="Пауза" variant="frost" onClick={onMore} /> : <span />}
     </div>
-    <ExerciseProgress total={total} current={current} value={value} />
+    <ExerciseProgress total={total} current={current} value={value} completed={completed} />
   </header>;
 }
 
@@ -101,10 +101,10 @@ export function PlayerNav({ action, onAction, variant = 'primary', onPrev, onNex
 }
 
 /** Плеер / Медиа · состояние — state: ready | loading | error. The figure «breathes» while the exercise runs. */
-export function PlayerMedia({ state = 'ready', image, playing = true, alt = '', onRetry, onError }) {
+export function PlayerMedia({ state = 'ready', image, playing = true, alt = '', onRetry, onLoad, onError }) {
   return <div className="wk-media" data-state={state}>
     <AnimatePresence initial={false} mode="popLayout">
-      {state === 'ready' && <motion.img key={image} src={image} alt={alt} draggable={false} onError={onError}
+      {state === 'ready' && <motion.img key={image} src={image} alt={alt} draggable={false} onLoad={onLoad} onError={onError}
         initial={{ opacity: 0, scale: 1.06 }} animate={playing ? { opacity: 1, scale: [1, 1.025, 1] } : { opacity: 1, scale: 1 }}
         exit={{ opacity: 0 }} transition={playing ? { opacity: { duration: 0.3 }, scale: { duration: 4, repeat: Infinity, ease: 'easeInOut' } } : spring} />}
     </AnimatePresence>

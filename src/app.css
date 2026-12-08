@@ -50,7 +50,7 @@
 /* Month opens over Home. */
 .wk-month-layer {
   --wk-month-reserved: 360px;
-  --wk-month-cell-height: clamp(34px, calc((100dvh - var(--wk-safe-top, 0px) - var(--wk-safe-bottom, 0px) - var(--wk-month-reserved)) / var(--wk-month-rows)), 48px);
+  --wk-month-cell-height: clamp(38px, calc((100dvh - var(--wk-safe-top, 0px) - var(--wk-safe-bottom, 0px) - var(--wk-month-reserved)) / var(--wk-month-rows)), 48px);
   position: absolute; inset: 0; z-index: 15; display: flex; flex-direction: column; gap: 8px;
   padding-top: calc(var(--wk-safe-top, 0px) + 6px); overflow: hidden;
 }
@@ -67,10 +67,11 @@
 .wk-month-layer .wk-month__nav .wk-icon-button { height: 38px; }
 .wk-month-layer .wk-month__grid { gap: 3px; }
 .wk-month-layer .wk-date-chip[data-compact], .wk-month-layer .wk-month__empty { height: var(--wk-month-cell-height); min-height: 0; }
-.wk-month-layer .wk-date-chip[data-compact] { padding-block: 2px; gap: 0; }
-.wk-month-layer .wk-date-chip[data-compact] .wk-date-chip__date { line-height: 18px; }
-.wk-month-layer .wk-date-chip[data-compact] .wk-date-chip__mark { height: 13px; }
+.wk-month-layer .wk-date-chip[data-compact] { padding-block: 2px; }
+.wk-month-layer .wk-date-chip[data-compact] .wk-date-chip__date { line-height: 17px; }
+.wk-month-layer .wk-date-chip[data-compact] .wk-date-chip__mark { height: 14px; }
 .wk-month-layer .wk-date-chip[data-compact] .wk-date-chip__glyph { width: 14px; height: 14px; }
+.wk-month-layer:focus-visible { outline: none; }
 .wk-month-layer__day { flex: 1; min-height: 0; overflow: auto; overflow-x: hidden; overscroll-behavior: none; }
 .wk-month-layer__dock { min-height: 100%; display: flex; flex-direction: column; padding: 0 8px calc(var(--wk-safe-bottom, 0px) + 8px); }
 .wk-month-layer__dock > .wk-day-dock { margin-top: auto; flex: none; }

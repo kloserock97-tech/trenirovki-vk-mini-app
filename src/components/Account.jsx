@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 import { OptionRow, ChoiceChip } from './Sheet';
 import { Screen, ScreenHeader } from './Screen';
 import { ElasticScroll } from './ElasticScroll';
-import { formatWeekdayDay, monthGenitive, parse, sessionsOn, weekdayTitle } from '../calendar';
+import { cancelledSessionsOn, DAY_LIMIT, formatWeekdayDay, monthGenitive, parse, sessionsOn, weekdayTitle } from '../calendar';
 import { plans } from '../data';
 import { reminderMode, reminderModes } from '../reminders';
 
@@ -197,7 +197,7 @@ function reminderContents(item) {
     caption: item.to ? 'С ' + dateLabel(item.from) + ' на ' + dateLabel(item.to) + ' — недельный план не изменился' : dateLabel(item.from) };
 }
 
-export function ReminderRow({ item, onClick, onStart, onMove }) {
+export function ReminderRow({ item, onClick, onStart, onMove, onRestore }) {
   const { icon, tone, title, caption } = reminderContents(item);
   const Content = onClick ? 'button' : 'div';
   return <article className="wk-notification" data-unread={item.unread || undefined}>
@@ -214,6 +214,7 @@ export function ReminderRow({ item, onClick, onStart, onMove }) {
       <Button size="medium" onClick={onStart}>Начать</Button>
       {onMove && <Button size="medium" variant="secondary" onClick={onMove}>Перенести</Button>}
     </div>}
+    {onRestore && <div className="wk-notification__actions"><Button size="medium" variant="secondary" onClick={onRestore}>Вернуть занятие</Button></div>}
   </article>;
 }
 
@@ -229,7 +230,7 @@ function ReminderEmpty({ off, onClick }) {
 }
 
 export function RemindersScreen({ app }) {
-  const { state, go, readReminder, readAllReminders, openComplex, showCalendarDay, today, todayKey, reminders, startRun, manageSession } = app;
+  const { state, go, readReminder, readAllReminders, openComplex, showCalendarDay, today, todayKey, reminders, startRun, manageSession, restoreCancelled } = app;
   const settings = () => go('reminder-settings');
   const open = item => {
     readReminder(item.id);
@@ -254,7 +255,11 @@ export function RemindersScreen({ app }) {
       const session = sessionsOn(state, today, today).find(session => item.sessionId === session.id);
       if (session) manageSession(session, 'move');
     } : undefined;
-    return <ReminderRow key={item.id} item={item} onClick={() => open(item)} onStart={onStart} onMove={onMove} />;
+    const cancelled = item.type === 'cancelled' && item.from >= todayKey
+      && sessionsOn(state, parse(item.from), today).length < DAY_LIMIT
+      && cancelledSessionsOn(state, item.from).find(record => record.sessionId === item.sessionId || !item.sessionId);
+    return <ReminderRow key={item.id} item={item} onClick={() => open(item)} onStart={onStart} onMove={onMove}
+      onRestore={cancelled ? () => restoreCancelled(item.from, cancelled.sessionId) : undefined} />;
   };
   const readAll = unread && <button type="button" className="wk-link" onClick={readAllReminders}>Прочитать все</button>;
   return <AccountPage app={app} title="Уведомления"
@@ -285,6 +290,7 @@ export function ReminderSettings({ app }) {
   return <AccountPage app={app} title="Настройки напоминаний">
     <section className="wk-reminder-settings">
       <h2>Когда напоминать</h2>
+      <p className="wk-secondary-sm">«Не напоминать» отключает напоминания и о плане, и о разовых занятиях.</p>
       <ReminderModeOptions selected={reminderMode(app.state).id}
         onSelect={id => app.setState(current => ({ ...current, reminderMode: id }))} />
     </section>

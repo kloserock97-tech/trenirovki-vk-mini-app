@@ -18,8 +18,8 @@ export function Gallery({ title, description, children, columns }) {
 }
 
 /** iPhone-sized frame for screen-level stories. */
-export function Phone({ children, insets, hideStatus }) {
-  return <div className="wk-phone">
+export function Phone({ children, insets, hideStatus, fitViewport }) {
+  return <div className="wk-phone" data-fit-viewport={fitViewport || undefined}>
     <div className="wk-phone__screen">
       {children}
       {!!insets?.top && !hideStatus && <div className="wk-phone__status" style={{ height: insets.top }} aria-hidden="true"><span>09:41</span><img src={statusLevels} alt="" /></div>}
@@ -27,5 +27,6 @@ export function Phone({ children, insets, hideStatus }) {
     </div>
   </div>;
 }
-export const phoneDecorator = (Story, context) => context.parameters.phone === false ? <Story /> : <Phone insets={context.args.insets} hideStatus={context.parameters.hideStatus}><Story /></Phone>;
+export const phoneDecorator = (Story, context) => context.parameters.phone === false ? <Story />
+  : <Phone insets={context.args.insets} hideStatus={context.parameters.hideStatus} fitViewport={context.parameters.fitPhone}><Story /></Phone>;
 export const surfaceDecorator = Story => <div className="wk-root wk-story-surface"><Story /></div>;

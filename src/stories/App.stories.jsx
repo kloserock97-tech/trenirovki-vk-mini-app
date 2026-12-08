@@ -49,7 +49,10 @@ export const PlanReady = { name: '1.8 · Виджет «План составл�
 export const PlanSaveFlow = {
   name: '1.8 · Сохранение плана · отскок',
   args: { initialState: {}, initialSheet: 'schedule' },
-  parameters: { docs: { description: { story: 'Нажмите «Сохранить расписание», чтобы увидеть, как кольцо замыкается, а зелёная галочка подпрыгивает и опускается на место виджета.' } } },
+  parameters: {
+    fitPhone: true,
+    docs: { description: { story: 'Нажмите «Сохранить расписание», чтобы увидеть, как кольцо замыкается, а зелёная галочка подпрыгивает и опускается на место виджета.' } },
+  },
 };
 export const Month = { name: '1.9 · Месяц', args: { initialState: withPlan, initialScreen: 'month' } };
 export const Pick = { name: '1.13 · Подбор комплекса', args: { initialState: {}, initialSheet: 'pick' } };

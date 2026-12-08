@@ -42,7 +42,7 @@ export function plannedOn(state, date) {
 export function dayStatus(state, date, today) {
   const key = iso(date);
   const entry = state.history?.find(item => item.day === key);
-  if (entry) return entry.completed >= entry.total ? 'done' : entry.completed > 0 ? 'partial' : 'missed';
+  if (entry) return entry.completed >= entry.total ? 'done' : entry.completed > 0 || entry.checkpoint ? 'partial' : 'missed';
   const planned = plannedOn(state, date);
   if (!planned) return 'rest';
   return iso(date) < iso(today) ? 'missed' : 'planned';

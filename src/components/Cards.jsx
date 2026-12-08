@@ -57,6 +57,15 @@ export function PlanReadyCard({ days = [], perWeek, session, reminder, onEdit, o
   </motion.article>;
 }
 
+export function ResumePanel({ onResume }) {
+  return <motion.div className="wk-resume-reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} transition={spring}>
+    <motion.div className="wk-resume-panel" initial={{ y: -18 }} animate={{ y: 0 }} transition={spring}>
+      <p className="wk-secondary-sm">Можно продолжить с места остановки.</p>
+      <Button block onClick={onResume}>Продолжить тренировку</Button>
+    </motion.div>
+  </motion.div>;
+}
+
 /** Карточка / Уведомление — grey info card with a link (physical limitations). */
 export function NoticeCard({ icon = 'info', title, children, action, onAction }) {
   return <article className="wk-notice">

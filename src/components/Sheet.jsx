@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef } from 'react';
-import { motion, useDragControls, useMotionValue, useTransform } from 'motion/react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { AnimatePresence, motion, useDragControls, useMotionValue, useTransform } from 'motion/react';
 import { Icon } from './Icon';
+import { ElasticScroll } from './ElasticScroll';
 import { Button } from './Button';
 import { haptic, pop, sheetSpring, spring, tapSmall } from '../motion';
 
@@ -50,7 +51,7 @@ export function Sheet({ open = true, title, onClose, footer, children, inline = 
   const content = <>
     {header ? <div className="wk-sheet__drag" onPointerDown={inline ? undefined : event => controls.start(event)} style={inline ? undefined : { touchAction: 'none' }}>{header}</div>
       : title && <SheetHeader id={titleId} title={title} onClose={onClose} divider={divider} onDragStart={inline ? undefined : event => controls.start(event)} />}
-    <div className="wk-sheet__body">{children}</div>
+    {children && <ElasticScroll className="wk-sheet__body" contentClassName="wk-sheet__body-content">{children}</ElasticScroll>}
     {footer}
   </>;
   if (inline) return <div className="wk-sheet" role="dialog" aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label}>{content}</div>;
@@ -122,6 +123,21 @@ export function SelectionTip({ children, arrow = true, align = 'center' }) {
     {arrow && <span className="wk-tip__arrow" aria-hidden="true" />}
     <span className="wk-tip__bubble">{children}</span>
   </motion.div>;
+}
+
+export function ScheduleTip({ active, column }) {
+  const [visible, setVisible] = useState(active);
+  useEffect(() => {
+    if (!active) { setVisible(false); return; }
+    const timeout = setTimeout(() => setVisible(false), 4000);
+    return () => clearTimeout(timeout);
+  }, [active]);
+  return <AnimatePresence>
+    {active && visible && <motion.div initial={false} animate={{ height: 'auto', opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }} transition={spring}>
+      <div className="wk-tip-anchor" style={{ '--col': column }}><SelectionTip>Начнём с сегодня — добавьте ещё день</SelectionTip></div>
+    </motion.div>}
+  </AnimatePresence>;
 }
 
 /** Шторка v2 / Действие — action row in an action sheet. destructive = red label. */

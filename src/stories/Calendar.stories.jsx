@@ -109,3 +109,15 @@ export const GestureHint = {
     </Gallery>;
   },
 };
+
+export const MovedDay = {
+  name: 'Месяц · дата переноса',
+  render: () => {
+    const [selected, setSelected] = useState('2026-12-06');
+    const weeks = buildMonth({ ...planState, moved: { '2026-12-03': '2026-12-06' } }, today, 2026, 11);
+    return <div className="wk-root" style={{ maxWidth: 393, padding: 12 }}>
+      <MonthCalendar title="Декабрь 2026" weeks={weeks} selected={selected} onSelect={day => setSelected(day.key)}
+        attention={selected === '2026-12-06' ? { day: selected, text: 'Перенесли с 3 декабря на 6 декабря' } : null} />
+    </div>;
+  },
+};

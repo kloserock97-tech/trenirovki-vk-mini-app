@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { haptic, spring } from '../motion';
+import { useElasticBottom } from './ElasticScroll';
 
 const THRESHOLD = 84;   // pull distance that arms the refresh
 const HOLD = 76;        // where the content rests while refreshing
@@ -166,6 +167,8 @@ export function PullToRefresh({ onRefresh, className = '', children }) {
       el.removeEventListener('click', onClick, true);
     };
   }, [y]);
+
+  useElasticBottom(scroller, content);
 
   return <div ref={scroller} className={'wk-ptr-scroll ' + className} data-phase={phase}>
     <RefreshIndicator progress={progress} phase={phase} />

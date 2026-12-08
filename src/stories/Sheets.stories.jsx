@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
-import { ActionRow, ChoiceChip, DateOption, OptionRow, SelectionTip, SessionSummary, SettingRow, Sheet, SheetFooter, SheetHeader, Toggle, WeekdayToggle } from '../components/Sheet';
+import { ActionRow, ChoiceChip, DateOption, OptionRow, ScheduleTip, SelectionTip, SessionSummary, SettingRow, Sheet, SheetFooter, SheetHeader, Toggle, WeekdayToggle } from '../components/Sheet';
 import { covers } from '../data';
 import { weekdayFull, weekdayTitle } from '../calendar';
 
@@ -17,7 +17,7 @@ export const Anatomy = {
         <div className="wk-weekday-block">
           <div className="wk-weekdays">{weekdayTitle.map((d, i) => <WeekdayToggle key={d} label={d} fullLabel={weekdayFull[i]} selected={days.includes(i)}
             onToggle={() => setDays(ds => ds.includes(i) ? ds.filter(x => x !== i) : [...ds, i])} />)}</div>
-          {days.length === 1 && days[0] === 3 && <div className="wk-tip-anchor" style={{ '--col': 3 }}><SelectionTip>Начнём с сегодня — добавьте ещё день</SelectionTip></div>}
+          <ScheduleTip active={days.length === 1 && days[0] === 3} column={3} />
         </div>
         <div>
           <SettingRow label="Комплекс" value="Занятие на всё тело · 20 мин" image={covers.body} />

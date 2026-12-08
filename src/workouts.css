@@ -100,11 +100,11 @@ button.wk-date-chip { cursor: pointer; }
 
 .wk-calendar-handle[data-expanded] { height: 34px; width: 76px; }
 .wk-calendar-handle__hint { color: var(--wk-text-secondary); opacity: .37; display: grid; place-items: center; pointer-events: none;
-  animation: wk-swipe-up 2s 480ms ease-in-out 2; }
+  animation: wk-swipe-up 1.7s 240ms ease-in-out infinite; }
 .wk-calendar-handle__hint svg { rotate: 180deg; }
 @keyframes wk-swipe-up {
-  0%, 100% { transform: translateY(0); opacity: .37; }
-  45% { transform: translateY(-5px); opacity: .57; }
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-5px); }
 }
 
 .wk-week { background: var(--wk-bg-surface); border-radius: 0 0 var(--wk-radius-sheet) var(--wk-radius-sheet); padding: 4px 16px 4px; }
@@ -158,10 +158,10 @@ button.wk-date-chip { cursor: pointer; }
 }
 .wk-sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 200px; background: var(--wk-bg-surface); }
 .wk-sheet:focus, .wk-sheet:focus-visible { outline: none; }
-.wk-sheet__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; display: grid; gap: 16px; overscroll-behavior: contain; }
+.wk-sheet__body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: none; }
+.wk-sheet__body-content { padding: 16px 24px 24px; display: grid; gap: 16px; }
 @keyframes wk-rise { from { transform: translateY(40px); opacity: 0; } }
 @keyframes wk-fade { from { opacity: 0; } }
-.wk-sheet__body:empty { display: none; }
 .wk-sheet-header, .wk-sheet__drag { flex: none; }
 .wk-sheet-header[data-divider] { border-bottom: 1px solid var(--wk-border-divider); }
 .wk-sheet-header__grabber { display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--wk-border-outline); margin: 6px auto 0; }
@@ -420,9 +420,12 @@ button.wk-session-row { cursor: pointer; }
   mask-image: radial-gradient(ellipse 76% 68% at 50% 50%, #000 59%, transparent 96%); }
 .wk-player__artwork .wk-media img { position: absolute; inset: 0; object-fit: contain; object-position: center top; transform-origin: center top; }
 .wk-player__scroll { position: relative; }
+.wk-screen--player:not(.wk-screen--player-unavailable) .wk-player__scroll {
+  background: linear-gradient(to top, var(--wk-bg-surface) 46px, transparent 46px);
+}
 .wk-player__scroll-content { position: relative; min-height: calc(100% + 40px); display: flex; flex-direction: column; }
-.wk-player__scroll-content:not([data-loading])::after { content: ""; flex: 0 0 40px; background: var(--wk-bg-surface); }
-.wk-player__scroll-content[data-loading], .wk-screen--player-unavailable .wk-player__scroll-content { min-height: 100%; }
+.wk-player__scroll:not([data-loading]) .wk-player__scroll-content::after { content: ""; flex: 0 0 40px; background: var(--wk-bg-surface); }
+.wk-player__scroll[data-loading] .wk-player__scroll-content, .wk-screen--player-unavailable .wk-player__scroll-content { min-height: 100%; }
 .wk-screen--player-unavailable .wk-player__scroll-content::after { display: none; }
 .wk-screen--player-unavailable .wk-player__stage { min-height: 150px; }
 .wk-player__stage { position: relative; flex: 1 0 0; min-height: min(46dvh, 270px); touch-action: pan-y; cursor: grab; user-select: none; }
@@ -471,7 +474,8 @@ button.wk-session-row { cursor: pointer; }
 @keyframes wk-shimmer { to { background-position: -200% 0; } }
 .wk-pause-header { padding: 6px 24px 4px; display: grid; gap: 6px; }
 .wk-pause-header h2 { font: var(--wk-type-day-title); font-size: 24px; line-height: 30px; letter-spacing: var(--wk-tracking-title); margin-top: 10px; }
-.wk-pause-actions { display: grid; gap: 10px; padding: 0 16px 12px; min-height: 0; overflow: auto; overscroll-behavior: none; }
+.wk-pause-actions { min-height: 0; overflow: auto; overscroll-behavior: none; }
+.wk-pause-actions__content { display: grid; gap: 10px; padding: 0 16px 12px; }
 
 /* ── Feedback & result (2.8) ─────────────────────────── */
 .wk-feedback { display: grid; gap: 16px; padding: 20px; }
@@ -507,3 +511,36 @@ button.wk-session-row { cursor: pointer; }
 .wk-screen--player-unavailable .wk-media__status { font: var(--wk-type-hint); }
 .wk-screen--player-unavailable .wk-media__status strong { font: var(--wk-type-section); }
 .wk-screen--player-unavailable .wk-media__status .wk-spinner { width: 32px; height: 32px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-calendar-handle__hint { animation: none; }
+}
+.wk-month[data-attention] .wk-pager { clip-path: none; z-index: 2; }
+.wk-month__row { position: relative; }
+.wk-date-chip[data-attention] { --chip-bg: var(--wk-accent-soft); }
+.wk-date-chip[data-attention] .wk-date-chip__highlight[data-kind='selected'] {
+  box-shadow: inset 0 0 0 2px var(--wk-accent), 0 0 0 3px var(--wk-accent-soft);
+}
+.wk-month__move-tip {
+  --wk-tip-half: min(108px, 47%);
+  position: absolute; left: 0; right: 0; bottom: 100%; z-index: 4; pointer-events: none; height: 0;
+}
+.wk-month__move-tip[data-below] { bottom: auto; top: 100%; }
+.wk-month__move-tip span {
+  display: block; position: absolute; bottom: 9px; width: min(216px, 94%);
+  left: clamp(var(--wk-tip-half), var(--wk-moved-date-x), calc(100% - var(--wk-tip-half)));
+  transform: translateX(-50%); padding: 9px 12px; text-align: center;
+  border-radius: 12px; background: var(--wk-bg-inverse); color: var(--wk-text-on-accent); font: var(--wk-type-hint);
+}
+.wk-month__move-tip::after {
+  content: ""; position: absolute; left: var(--wk-moved-date-x); bottom: 5px; width: 8px; height: 8px;
+  transform: translateX(-50%) rotate(45deg); background: var(--wk-bg-inverse);
+}
+.wk-month__move-tip[data-below] span { top: 9px; bottom: auto; }
+.wk-month__move-tip[data-below]::after { top: 5px; bottom: auto; }
+
+.wk-resume-reveal { overflow: hidden; }
+.wk-resume-panel { display: grid; gap: 12px; background: var(--wk-bg-surface); padding: 12px 16px 16px;
+  border-radius: 0 0 var(--wk-radius-card) var(--wk-radius-card); }
+.wk-session-progress:has(.wk-resume-reveal) > .wk-card { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.wk-day-dock .wk-resume-panel { padding: 10px 0 0; }

@@ -6,7 +6,7 @@ import './app.css';
 import { Button, IconButton } from './components/Button';
 import { Icon } from './components/Icon';
 import { CalendarHandle, DayDock, ModeBanner, MonthCalendar, WeekStrip } from './components/Calendar';
-import { ComplexCover, ComplexPickCard, DayCard, ExerciseRow, ListRow, NoticeCard, PlanReadyCard, PlanStartCard, ScheduledCard, SessionRow, WeekSummary } from './components/Cards';
+import { ComplexCover, ComplexPickCard, DayCard, ExerciseRow, ListRow, NoticeCard, PlanReadyCard, PlanStartCard, ResumePanel, ScheduledCard, SessionRow, WeekSummary } from './components/Cards';
 import { FeedbackCard, ResultCard } from './components/Feedback';
 import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, PlayerSkeleton, RepsCounter, TimerRing, TipRow, clock2 } from './components/Player';
 import { Screen, ScreenHeader } from './components/Screen';
@@ -17,7 +17,9 @@ import pickerShortArt from './assets/schedule-short.png';
 import { ProfileScreen, LimitsScreen, LimitEditor, MeasurementsScreen, MeasurementsEditor, RemindersScreen, ReminderSettings, ReminderModeSheet } from './components/Account';
 import { reminderMode, reminderItems, withScheduleUpdate } from './reminders';
 import { PullToRefresh } from './components/PullToRefresh';
-import { ActionRow, ChoiceChip, DateOption, OptionRow, SelectionTip, SessionSummary, SettingRow, Sheet, SheetFooter, WeekdayToggle } from './components/Sheet';
+import { ElasticScroll } from './components/ElasticScroll';
+import { nextWorkIndex, resumeWorkout, workoutCheckpoint } from './resume';
+import { ActionRow, ChoiceChip, DateOption, OptionRow, ScheduleTip, SessionSummary, SettingRow, Sheet, SheetFooter, WeekdayToggle } from './components/Sheet';
 import { addDays, buildMonth, buildWeek, dayStatus, iso, monthGenitive, monthNominative, parse,
   periodTitle, plannedOn, startOfWeek, weekday, weekdayFull, weekdayShort, weekdayTitle } from './calendar';
 import { covers, focuses, plans, pluralize, stepsFor } from './data';
@@ -112,6 +114,12 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   const [monthOffset, setMonthOffset] = useState(0);
   const [monthDir, setMonthDir] = useState(0);
   const [moving, setMoving] = useState(null);
+  const [movedHint, setMovedHint] = useState(null);
+  useEffect(() => {
+    if (!movedHint) return;
+    const timeout = setTimeout(() => setMovedHint(null), 5000);
+    return () => clearTimeout(timeout);
+  }, [movedHint]);
   const [target, setTarget] = useState(null);
   const [view, setView] = useState(initialView);
   const [run, setRun] = useState(() => initialRun ? { step: 0, phase: 'work', elapsed: 0, completed: [], paused: false, loading: false, ...initialRun } : null);
@@ -138,12 +146,16 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   for (const edge of ['top', 'bottom']) if (Number.isFinite(insets?.[edge])) style['--wk-safe-' + edge] = insets[edge] + 'px';
 
   function openComplex(key, day) { setView({ key, day }); setSheet(null); setExpanded(false); go('complex'); }
-  function startRun(key = plan.key, day = todayKey) {
+  function startRun(key = plan.key, day = todayKey, checkpoint = null) {
     const runDay = day && day <= todayKey ? day : todayKey;
-    setRun({ key, step: 0, phase: 'work', left: null, reps: null, elapsed: 0, completed: [], day: runDay, paused: false, loading: true });
+    setRun({ key, step: 0, phase: 'work', left: null, reps: null, elapsed: 0, completed: [], day: runDay, paused: false, loading: true, ...checkpoint });
     setState(s => ({ ...s, fresh: false }));
     setSheet(null); setExpanded(false);
     go('player');
+  }
+  function resumeRun(entry) {
+    const checkpoint = resumeWorkout(entry);
+    if (checkpoint) startRun(entry.key, entry.day, checkpoint);
   }
   function returnToComplex(key, day) {
     setView({ key, day });
@@ -152,24 +164,26 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   }
   function finishRun(r) {
     const p = plans[r.key];
-    setState(s => ({ ...s, fresh: false, history: [{ day: r.day, key: r.key, completed: r.completed.length, total: p.moves.length },
+    setState(s => ({ ...s, fresh: false, history: [{ day: r.day, key: r.key, completed: r.completed.length, total: p.moves.length, checkpoint: workoutCheckpoint(r) },
       ...s.history.filter(h => h.day !== r.day)] }));
     setRun({ ...r, finished: true, paused: true });
     setSheet(null);
     setDir(1); setStack(['home', 'result']);
   }
-  function openMonth() { if (!selected) setSelectedRaw(todayKey); setMonthDir(0); setMonthOffset(selected ? (parse(selected).getFullYear() - today.getFullYear()) * 12 + parse(selected).getMonth() - today.getMonth() : 0); setExpanded(true); }
+  function openMonth() { setMovedHint(null); if (!selected) setSelectedRaw(todayKey); setMonthDir(0); setMonthOffset(selected ? (parse(selected).getFullYear() - today.getFullYear()) * 12 + parse(selected).getMonth() - today.getMonth() : 0); setExpanded(true); }
   function closeMonth() {
-    setExpanded(false); setMoving(null);
+    setExpanded(false); setMoving(null); setMovedHint(null);
     const key = selected === todayKey ? null : selected;
     setSelectedRaw(key);
     const offset = key ? weeksBetween(parse(key), today) : 0;
     setWeekDir(Math.sign(offset - weekOffset)); setWeekOffset(offset);
   }
-  function showCalendarDay(key) {
+  function showCalendarDay(key, move = null) {
     const date = parse(key);
-    home();
+    setDir(0);
+    setStack(['home']);
     setSelectedRaw(key);
+    setMovedHint(move ? { day: key, from: move.from } : null);
     setMonthDir(0);
     setMonthOffset((date.getFullYear() - today.getFullYear()) * 12 + date.getMonth() - today.getMonth());
     setExpanded(true);
@@ -215,8 +229,8 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
 
   const app = { state, setState, today, todayKey, plan, week, thisWeek, todayPlan, todayStatus, upcoming, weekPlanned, weekDone, go, back, home, sheet, setSheet, notify,
     selected, setSelected, weekOffset, setWeekOffset, weekDir, setWeekDir, monthOffset, setMonthOffset, monthDir, setMonthDir, moving, setMoving,
-    target, setTarget, view, setView, run, setRun, startRun, finishRun, openComplex, returnToComplex, openMonth, closeMonth, cancelSession, moveSession, addOneOff, toggleSaved,
-    mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, showCalendarDay };
+    target, setTarget, view, setView, run, setRun, startRun, resumeRun, finishRun, openComplex, returnToComplex, openMonth, closeMonth, cancelSession, moveSession, addOneOff, toggleSaved,
+    mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, showCalendarDay, movedHint, setMovedHint };
 
   return <MotionConfig reducedMotion="user">
     <div className="wk-root wk-app" data-wide={wide || undefined} style={style}>
@@ -253,14 +267,14 @@ function Welcome({ app }) {
     app.go('home');
   };
   return <Screen app={app} className="wk-screen--welcome">
-    <div className="wk-screen__scroll wk-welcome__content">
+    <ElasticScroll className="wk-screen__scroll" contentClassName="wk-welcome__content">
       <div className="wk-welcome__intro">
         <h1>Тренировки дома</h1>
         <p className="wk-secondary">Выберите удобные дни недели или начните с разовой тренировки.</p>
         <ul className="wk-welcome__benefits"><li>10–20 минут</li><li>Без инвентаря</li><li>Дома</li></ul>
       </div>
       <img className="wk-welcome__image" src={welcomeArt} alt="" />
-    </div>
+    </ElasticScroll>
     <div className="wk-sticky-cta wk-sticky-cta--plain"><Button block onClick={start}>К тренировкам</Button></div>
   </Screen>;
 }
@@ -315,8 +329,16 @@ function Home({ app }) {
 }
 
 function TodayWithoutPlan({ app }) {
-  const { go, setSheet, setView, plan, state } = app;
+  const { go, setSheet, setView, plan, state, todayKey, resumeRun } = app;
+  const entry = state.history.find(item => item.day === todayKey);
   return <>
+    {resumeWorkout(entry) && <div className="wk-session-progress">
+      <div className="wk-card wk-done-today">
+        <span className="wk-status-icon" data-status="partial">–</span>
+        <div><strong>Выполнено частично</strong><span className="wk-caption">{plans[entry.key].title}</span></div>
+      </div>
+      <ResumePanel onResume={() => resumeRun(entry)} />
+    </div>}
     <PlanStartCard image={covers.body} title="Начните с трёх тренировок в неделю" description="20 минут дома, без инвентаря"
       onSetup={() => setSheet('schedule')} onOneOff={() => { setView({ key: plan.key, day: null }); go('complex'); }} />
     <div className="wk-card wk-group">
@@ -340,17 +362,21 @@ function UpcomingSection({ app }) {
 }
 
 function TodayWithPlan({ app }) {
-  const { state, today, todayKey, todayPlan, todayStatus, upcoming, weekPlanned, weekDone, setSheet, setTarget, startRun, openComplex, go, setView } = app;
+  const { state, today, todayKey, todayPlan, todayStatus, upcoming, weekPlanned, weekDone, setSheet, setTarget, startRun, openComplex, go, resumeRun } = app;
   const p = todayPlan && plans[todayPlan];
+  const entry = state.history.find(item => item.day === todayKey);
   if (state.fresh) {
     const first = todayPlan ? today : upcoming[0];
     const fp = first && plans[plannedOn(state, first)];
     return <>
-      <PlanReadyCard days={state.schedule.days} perWeek={perWeek(state.schedule.days.length)} onEdit={() => setSheet('schedule')}
-        session={fp && { image: fp.thumb, overline: relDate(first, today), title: fp.title, caption: fp.meta }}
-        onOpen={fp ? () => openComplex(fp.key, iso(first)) : undefined}
-        reminder={reminderMode(state).id === 'off' ? 'Напоминания выключены' : reminderMode(state).label}
-        onStart={todayPlan && todayStatus === 'planned' ? () => startRun(todayPlan) : undefined} />
+      <div className="wk-session-progress">
+        <PlanReadyCard days={state.schedule.days} perWeek={perWeek(state.schedule.days.length)} onEdit={() => setSheet('schedule')}
+          session={fp && { image: fp.thumb, overline: relDate(first, today), title: fp.title, caption: fp.meta }}
+          onOpen={fp ? () => openComplex(fp.key, iso(first)) : undefined}
+          reminder={reminderMode(state).id === 'off' ? 'Напоминания выключены' : reminderMode(state).label}
+          onStart={todayPlan && todayStatus === 'planned' ? () => startRun(todayPlan) : undefined} />
+        {resumeWorkout(entry) && <ResumePanel onResume={() => resumeRun(entry)} />}
+      </div>
       {state.limits !== '' && <NoticeCard title={state.limits ? 'У вас указаны физические ограничения' : 'Уточните физические ограничения'}
         action={state.limits ? 'Посмотреть ограничения' : 'Уточнить ограничения'} onAction={() => go('limits')}>
         {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
@@ -364,9 +390,13 @@ function TodayWithPlan({ app }) {
       <div className="wk-section__head"><h2>Сегодня</h2><button type="button" className="wk-link" onClick={() => setSheet('schedule')}>Изменить план</button></div>
       {p && todayStatus === 'planned' && <ScheduledCard image={p.cover} title={p.title} caption={p.meta}
         onOpen={() => openComplex(p.key, todayKey)} onMore={() => { setTarget(todayKey); setSheet('manage'); }} />}
-      {(todayStatus === 'done' || todayStatus === 'partial') && <div className="wk-card wk-done-today">
-        <span className="wk-status-icon" data-status={todayStatus}><span>{todayStatus === 'done' ? '✓' : '–'}</span></span>
-        <div><strong>{todayStatus === 'done' ? 'Тренировка выполнена' : 'Выполнено частично'}</strong><span className="wk-caption">Отдыхайте. Следующее — {upcoming[0] ? shortDate(upcoming[0]).toLowerCase() : 'по плану'}</span></div>
+      {(todayStatus === 'done' || todayStatus === 'partial') && <div className="wk-session-progress">
+        <div className="wk-card wk-done-today">
+          <span className="wk-status-icon" data-status={todayStatus}><span>{todayStatus === 'done' ? '✓' : '–'}</span></span>
+          <div><strong>{todayStatus === 'done' ? 'Тренировка выполнена' : 'Выполнено частично'}</strong>
+            <span className="wk-caption">{todayStatus === 'partial' ? entry.completed + ' из ' + entry.total + ' упражнений' : 'Следующее — ' + (upcoming[0] ? shortDate(upcoming[0]).toLowerCase() : 'по плану')}</span></div>
+        </div>
+        {resumeWorkout(entry) && <ResumePanel onResume={() => resumeRun(entry)} />}
       </div>}
       {todayStatus === 'rest' && <DayCard title="Сегодня без тренировки" tag={dayMonth(today) + ' · день отдыха'} caption={'Обычные дни занятий · ' + daysWords(state.schedule.days)}>
         <Button variant="secondary" block onClick={() => app.addOneOff(todayKey)}>Добавить занятие</Button>
@@ -382,11 +412,11 @@ function TodayWithPlan({ app }) {
 
 /** Content for a day picked in the week strip (3.13 free day, planned, done, missed). */
 function SelectedDay({ app, date, hasPlan }) {
-  const { state, today, todayKey, todayPlan, todayStatus, setSheet, setTarget, setSelected, startRun, openComplex, addOneOff } = app;
+  const { state, today, todayKey, todayPlan, todayStatus, setSheet, setTarget, setSelected, startRun, resumeRun, openComplex, addOneOff } = app;
   const key = iso(date);
   const status = dayStatus(state, date, today);
-  const p = plannedOn(state, date) ? plans[plannedOn(state, date)] : null;
   const entry = state.history.find(h => h.day === key);
+  const p = plans[entry?.key ?? plannedOn(state, date)];
   const past = key < todayKey;
   const backToToday = todayPlan && todayStatus === 'planned' && <>
     <hr className="wk-divider" />
@@ -416,22 +446,26 @@ function SelectedDay({ app, date, hasPlan }) {
       {backToToday}
     </DayCard>;
   }
-  return <>{card}{hasPlan && <UpcomingSection app={app} />}</>;
+  return <><div className="wk-session-progress">{card}
+    {resumeWorkout(entry) && <ResumePanel onResume={() => resumeRun(entry)} />}
+  </div>{hasPlan && <UpcomingSection app={app} />}</>;
 }
 
 /** Month opens over Home (1.9): the card drops from the week panel, the day dock rises from the bottom. Pull the bottom handle up to close. */
 function MonthLayer({ app }) {
   const { state, setState, today, todayKey, plan, setSheet, notify, selected, setSelected, monthOffset, setMonthOffset, monthDir, setMonthDir,
-    moving, setMoving, startRun, openComplex, closeMonth, setTarget, moveSession, addOneOff } = app;
+    moving, setMoving, startRun, resumeRun, openComplex, closeMonth, setTarget, moveSession, addOneOff, movedHint, setMovedHint } = app;
   const sel = selected ?? todayKey;
   const base = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
   const weeks = buildMonth(state, today, base.getFullYear(), base.getMonth());
   const selDate = parse(sel);
   const status = dayStatus(state, selDate, today);
-  const p = plannedOn(state, selDate) ? plans[plannedOn(state, selDate)] : null;
-  const variant = status === 'missed' ? 'missed' : status === 'planned' ? 'planned' : status === 'rest' ? 'free' : 'done';
-  const page = d => { setMonthDir(d); setMonthOffset(o => o + d); };
+  const entry = state.history.find(item => item.day === sel);
+  const p = plans[entry?.key ?? plannedOn(state, selDate)];
+  const variant = status === 'rest' ? 'free' : status;
+  const page = d => { setMovedHint(null); setMonthDir(d); setMonthOffset(o => o + d); };
   function pick(day) {
+    setMovedHint(null);
     if (moving) {
       if (plannedOn(state, day.date) || day.key < todayKey) { haptic.warning(); notify('На этот день перенести нельзя'); return; }
       moveSession(moving, day.key); setMoving(null); setSelected(day.key); return;
@@ -442,26 +476,28 @@ function MonthLayer({ app }) {
     <div className="wk-month-layer__backdrop" onClick={closeMonth} aria-hidden="true" />
     <motion.div className="wk-month-bar" initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={spring}>
       <IconButton icon="close" label="Свернуть календарь" variant="surface" onClick={closeMonth} />
-      <Button size="medium" variant="secondary" className="wk-on-surface" onClick={() => { setMonthDir(-Math.sign(monthOffset)); setMonthOffset(0); setSelected(todayKey); }}>Сегодня</Button>
+      <Button size="medium" variant="secondary" className="wk-on-surface" onClick={() => { setMovedHint(null); setMonthDir(-Math.sign(monthOffset)); setMonthOffset(0); setSelected(todayKey); }}>Сегодня</Button>
     </motion.div>
     <AnimatePresence>{moving && <ModeBanner key="banner" onCancel={() => setMoving(null)}>Выберите новый день для занятия {dayMonth(parse(moving))}</ModeBanner>}</AnimatePresence>
     <motion.div className="wk-month-card" style={{ originY: 0 }} initial={{ opacity: 0, y: -40, scaleY: 0.6 }} animate={{ opacity: 1, y: 0, scaleY: 1 }}
       exit={{ opacity: 0, y: -40, scaleY: 0.6 }} transition={spring}>
       <MonthCalendar title={monthNominative[base.getMonth()] + ' ' + base.getFullYear()} weeks={weeks} selected={sel} onSelect={pick} direction={monthDir}
+        attention={movedHint && { day: movedHint.day, text: 'Перенесли с ' + dayMonth(parse(movedHint.from)) + ' на ' + dayMonth(parse(movedHint.day)) }}
         onPrev={monthOffset > -6 ? () => page(-1) : undefined} onNext={monthOffset < 12 ? () => page(1) : undefined} />
       <motion.div className="wk-month-card__handle" style={{ touchAction: 'none' }}
         onPanEnd={(_, info) => { if (info.offset.y < -50 || info.velocity.y < -400) { haptic.tap(); closeMonth(); } }}>
         <CalendarHandle expanded onClick={closeMonth} />
       </motion.div>
     </motion.div>
-    <div className="wk-month-layer__day"><AnimatePresence mode="wait">{!moving && <DayDock key="dock" dayKey={sel} variant={variant}
+    <ElasticScroll className="wk-month-layer__day" contentClassName="wk-month-layer__dock"><AnimatePresence mode="wait">{!moving && <DayDock key="dock" dayKey={sel} variant={variant}
       dateLabel={shortDate(selDate) + (sel === todayKey ? ' · сегодня' : '')}
       title={p ? p.title : 'Свободный день'}
       caption={p ? (status === 'missed' ? 'Пропущено · ' : status === 'done' ? 'Выполнено · ' : status === 'partial' ? 'Частично · ' : '') + p.meta : 'Можно добавить разовое занятие'}
       image={p?.cover} onOpen={p ? () => openComplex(p.key, sel) : undefined}
       onStart={sel === todayKey || status === 'missed' ? () => startRun(p?.key ?? plan.key, sel) : undefined}
+      onResume={resumeWorkout(entry) ? () => resumeRun(entry) : undefined}
       onMove={() => { setTarget(sel); setSheet('move'); }} onCancel={() => app.cancelSession(sel)}
-      onAdd={sel >= todayKey ? () => addOneOff(sel) : undefined} />}</AnimatePresence></div>
+      onAdd={sel >= todayKey ? () => addOneOff(sel) : undefined} />}</AnimatePresence></ElasticScroll>
   </motion.div>;
 }
 
@@ -482,7 +518,7 @@ function Complex({ app }) {
     notify('Поделиться можно из приложения ВКонтакте');
   };
   return <Screen app={app} className="wk-screen--complex" onBack={back}>
-    <div className="wk-complex__scroll wk-screen__scroll" ref={ref}>
+    <ElasticScroll className="wk-complex__scroll wk-screen__scroll" scrollRef={ref}>
       <ComplexCover image={p.cover} title={p.title} onBack={back} onShare={share} liked={state.saved.includes(p.key)} onLike={() => toggleSaved(p.key)}
         overline={day ? relDate(day, today) : 'Разовое занятие'} imageStyle={{ y: imageY, scale: imageScale }}
         tags={[{ icon: 'clock', label: p.minutes + ' мин' }, { label: p.moves.length + ' ' + pluralize(p.moves.length, 'упражнение', 'упражнения', 'упражнений') }, { label: 'Без инвентаря' }]} />
@@ -494,7 +530,7 @@ function Complex({ app }) {
         {p.moves.map((m, i) => <ExerciseRow key={m.id} index={i} image={m.poster} title={m.name} dose={m.dose + ' · ~' + m.estimate + ' мин'}
           onClick={() => setSheet('technique:' + m.id)} />)}
       </section>
-    </div>
+    </ElasticScroll>
     <div className="wk-sticky-cta"><Button block onClick={() => startRun(p.key, view?.day ?? undefined)}>Начать тренировку</Button></div>
   </Screen>;
 }
@@ -507,7 +543,8 @@ function Player({ app }) {
   const p = plans[run.key] ?? fallback;
   const steps = useMemo(() => stepsFor(p), [p]);
   const step = steps[Math.min(run.step, steps.length - 1)];
-  const nextStep = steps[run.step + 1];
+  const nextIndex = nextWorkIndex(steps, run.completed, run.step);
+  const nextStep = steps[nextIndex];
   const { move } = step;
   const resting = run.phase === 'rest';
   const shown = resting ? nextStep ?? step : step;
@@ -535,17 +572,17 @@ function Player({ app }) {
   const go = to => { haptic.select(); setRun(r => jump(r, steps, to)); };
   const complete = () => { haptic.success(); setRun(r => advance(r, steps, true)); };
   const skip = () => setRun(r => advance(r, steps, false));
-  const startNow = () => { haptic.tap(); setRun(r => ({ ...r, phase: 'work', step: r.step + 1, left: null, reps: null })); };
+  const startNow = () => { haptic.tap(); setRun(r => ({ ...r, phase: 'work', step: nextIndex, left: null, reps: null })); };
 
   const estimate = list => list.reduce((sum, m) => sum + m.estimate, 0);
   const share = estimate(p.moves.slice(step.index + (resting ? 1 : 0))) / estimate(p.moves);
   const remaining = Math.max(1, Math.round(Math.min(p.minutes - run.elapsed / 60, p.minutes * share)));
-  const lastMove = step.index === p.moves.length - 1;
+  const lastMove = !nextStep || nextStep.move.id === move.id && step.index === p.moves.length - 1;
   const planSubtitle = p.moves.length + ' ' + pluralize(p.moves.length, 'упражнение', 'упражнения', 'упражнений') + ' · ' + p.minutes + ' мин';
   const subtitle = clock2(run.elapsed) + ' · ' + (lastMove && !resting ? 'почти готово' : 'осталось ~' + remaining + ' мин');
   const segment = resting ? (nextStep?.index ?? step.index) : step.index;
   const value = resting ? 0 : timed ? (step.sideIndex + 1 - left / move.seconds) / step.sides : run.completed.includes(move.id) ? 1 : 0.35;
-  const upcoming = resting ? steps[run.step + 2] : nextStep;
+  const upcoming = nextStep;
   const nextLabel = upcoming && upcoming.move.id === shown.move.id ? 'Затем' : 'Далее';
 
   return <Screen app={app} className={'wk-screen--player' + (media === 'ready' ? '' : ' wk-screen--player-unavailable')}>
@@ -556,14 +593,13 @@ function Player({ app }) {
       subtitle={media !== 'ready' ? planSubtitle : subtitle}
       total={p.moves.length} current={segment} value={value} onClose={media === 'ready' ? () => setSheet('pause') : closeUnavailable}
       onMore={media === 'ready' ? () => setSheet('pause') : undefined} closeLabel={media !== 'ready' ? 'Закрыть' : undefined} />
-    <div className="wk-player__scroll wk-screen__scroll">
-      <div className="wk-player__scroll-content" data-loading={media === 'loading' || undefined}>
+    <ElasticScroll className="wk-player__scroll wk-screen__scroll" contentClassName="wk-player__scroll-content" data-loading={media === 'loading' || undefined}>
         <motion.div className="wk-player__stage" drag={media === 'ready' ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.5} dragDirectionLock
           onDragStart={() => { dragged.current = true; }}
           onDragEnd={(_, info) => {
             setTimeout(() => { dragged.current = false; }, 80);
             if (!swiped(info.offset.x, info.velocity.x, 70, 500)) return;
-            if (info.offset.x < 0) { if (resting) startNow(); else if (nextStep) go(run.step + 1); else skip(); }
+            if (info.offset.x < 0) { if (resting) startNow(); else if (nextStep) go(nextIndex); else skip(); }
             else if (run.step > 0 || resting) go(resting ? run.step : run.step - 1);
           }}
           onTap={() => { if (dragged.current || media !== 'ready') return; haptic.tap(); setSheet('pause'); }}>
@@ -601,8 +637,7 @@ function Player({ app }) {
             </motion.div>
           </AnimatePresence>
         </section>}
-      </div>
-    </div>
+    </ElasticScroll>
     {media === 'error' && <div className="wk-player__footer wk-player__error-actions">
       <Button block onClick={retry}>Повторить</Button>
       <Button block variant="secondary" onClick={closeUnavailable}>Вернуться к комплексу</Button>
@@ -612,7 +647,7 @@ function Player({ app }) {
         variant={!resting && timed && !run.paused ? 'dark' : 'primary'}
         onAction={resting ? startNow : timed ? () => setRun(r => ({ ...r, paused: !r.paused })) : complete}
         onPrev={run.step > 0 || resting ? () => go(resting ? run.step : run.step - 1) : undefined}
-        onNext={resting ? startNow : nextStep ? () => go(run.step + 1) : skip} />
+        onNext={resting ? startNow : nextStep ? () => go(nextIndex) : skip} />
     </div>}
   </Screen>;
 }
@@ -624,7 +659,7 @@ function tick(r, steps) {
   if (r.phase === 'rest') {
     const left = (r.left ?? REST) - 1;
     if (left === 3) haptic.tap();
-    return left <= 0 ? { ...next, phase: 'work', step: r.step + 1, left: null, reps: null, restTotal: null } : { ...next, left };
+    return left <= 0 ? { ...next, phase: 'work', step: nextWorkIndex(steps, r.completed, r.step), left: null, reps: null, restTotal: null } : { ...next, left };
   }
   if (step.move.seconds) {
     const left = (r.left ?? step.move.seconds) - 1;
@@ -637,9 +672,10 @@ function advance(r, steps, done) {
   const step = steps[r.step];
   const lastSide = step.sideIndex === step.sides - 1;
   const completed = done && lastSide ? [...new Set([...r.completed, step.move.id])] : r.completed;
-  const next = steps[r.step + 1];
+  const nextIndex = nextWorkIndex(steps, completed, r.step);
+  const next = steps[nextIndex];
   if (!next) return { ...r, completed, done: true };
-  if (next.move.id === step.move.id) return { ...r, completed, step: r.step + 1, phase: 'work', left: null, reps: null };
+  if (next.move.id === step.move.id) return { ...r, completed, step: nextIndex, phase: 'work', left: null, reps: null };
   return { ...r, completed, phase: 'rest', left: REST, restTotal: REST, reps: null };
 }
 function jump(r, steps, to) {
@@ -649,13 +685,15 @@ function jump(r, steps, to) {
 
 /** Result (2.8 / 2.8.1 / 2.15 / 2.14). Choosing «Тяжело» focuses on the details; other answers are saved at once. */
 function Result({ app }) {
-  const { state, setState, today, home, run, toggleSaved, thisWeek, weekPlanned } = app;
+  const { state, setState, home, run, resumeRun, toggleSaved, thisWeek, weekPlanned } = app;
   const p = plans[run.key];
   const [load, setLoad] = useState(null);
   const [reasons, setReasons] = useState([]);
   const [sent, setSent] = useState(false);
   const total = p.moves.length, done = run.completed.length;
-  const status = done === total ? 'done' : done > 0 ? 'partial' : 'none';
+  const checkpoint = workoutCheckpoint(run);
+  const entry = { day: run.day, key: run.key, completed: done, total, checkpoint };
+  const status = done === total ? 'done' : checkpoint ? 'partial' : 'none';
   const date = parse(run.day);
   const fullWeek = thisWeek.filter(d => d.status === 'done').length;
   const metrics = status === 'done'
@@ -667,24 +705,30 @@ function Result({ app }) {
     setState(s => ({ ...s, history: s.history.map(h => h.day === run.day ? { ...h, load: value, reasons: list } : h) }));
   };
   const choose = value => { setLoad(value); if (value !== 'hard') setTimeout(() => submit(value, []), 450); };
+  const saveButton = <Button block variant="tertiary" onClick={() => toggleSaved(p.key)}>
+    {state.saved.includes(p.key) ? 'Сохранено для следующего раза' : 'Сохранить для следующего раза'}
+  </Button>;
   return <Screen app={app} className="wk-screen--result" onBack={home}>
     <header className="wk-navbar">
       <IconButton icon="arrow-left" label="К тренировкам" variant="plain" onClick={home} />
       <h1>Результат</h1><span />
     </header>
-    <div className="wk-screen__content">
-      <AnimatePresence initial={false}>{!focus && <motion.div key="card" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={spring}>
-        <ResultCard status={status} date={shortDate(date)} plan={p.title} metrics={metrics} completed={done} total={total}
-          note={status === 'done' ? 'Тренировка отмечена в календаре.' : status === 'partial' ? 'В календаре отмечено частичное выполнение.' : 'Можно вернуться к плану и попробовать позже.'} />
-      </motion.div>}</AnimatePresence>
-      {status !== 'none' && <FeedbackCard state={sent ? 'thanks' : load === 'hard' ? 'details' : 'question'} load={load} onLoad={choose}
-        reasons={reasons} onReason={r => setReasons(rs => rs.includes(r) ? rs.filter(x => x !== r) : [...rs, r])} />}
-    </div>
-    <div className={status === 'done' || focus ? 'wk-sticky-cta wk-sticky-cta--plain' : 'wk-result__incomplete-actions'}>
-      {!focus && <Button block variant="tertiary" onClick={() => toggleSaved(p.key)}>{state.saved.includes(p.key) ? 'Сохранено для следующего раза' : 'Сохранить для следующего раза'}</Button>}
-      {focus && <Button block onClick={() => submit()}>Готово</Button>}
-      {!focus && status === 'done' && <Button block onClick={home}>К тренировкам</Button>}
-    </div>
+    <ElasticScroll className="wk-screen__scroll" contentClassName="wk-result__body">
+      <div className="wk-screen__content">
+        <AnimatePresence initial={false}>{!focus && <motion.div key="card" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={spring}>
+          <ResultCard status={status} date={shortDate(date)} plan={p.title} metrics={metrics} completed={done} total={total}
+            note={status === 'done' ? 'Тренировка отмечена в календаре.' : status === 'partial' ? 'В календаре отмечено частичное выполнение.' : 'Можно вернуться к плану и попробовать позже.'} />
+          {checkpoint && <ResumePanel onResume={() => resumeRun(entry)} />}
+        </motion.div>}</AnimatePresence>
+        {status !== 'none' && <FeedbackCard state={sent ? 'thanks' : load === 'hard' ? 'details' : 'question'} load={load} onLoad={choose}
+          reasons={reasons} onReason={r => setReasons(rs => rs.includes(r) ? rs.filter(x => x !== r) : [...rs, r])} />}
+      </div>
+      {!focus && status !== 'done' && <div className="wk-result__incomplete-actions">{saveButton}</div>}
+    </ElasticScroll>
+    {(status === 'done' || focus) && <div className="wk-sticky-cta wk-sticky-cta--plain">
+      {!focus && saveButton}
+      {focus ? <Button block onClick={() => submit()}>Готово</Button> : <Button block onClick={home}>К тренировкам</Button>}
+    </div>}
   </Screen>;
 }
 
@@ -710,9 +754,7 @@ function ScheduleSheet({ app }) {
       <div className="wk-weekdays" role="group" aria-label="Дни недели">
         {weekdayTitle.map((d, i) => <WeekdayToggle key={d} label={d} fullLabel={weekdayFull[i]} selected={days.includes(i)} onToggle={() => toggle(i)} />)}
       </div>
-      <AnimatePresence>{!touched && days.length === 1 && <motion.div key="tip" className="wk-tip-anchor" style={{ '--col': weekday(today) }} exit={{ opacity: 0, y: -4 }}>
-        <SelectionTip>Начнём с сегодня — добавьте ещё день</SelectionTip>
-      </motion.div>}</AnimatePresence>
+      <ScheduleTip active={!touched && days.length === 1} column={weekday(today)} />
       {touched && <p className="wk-caption wk-weekday-note" aria-live="polite">{days.length ? days.length + ' ' + pluralize(days.length, 'день', 'дня', 'дней') + ' в неделю' : 'Выберите хотя бы один день'}</p>}
     </div>
     <div>
@@ -775,7 +817,7 @@ function SchedulePicker({ app }) {
 
   return <Screen app={app} className="wk-screen--account" onBack={close}>
     <ScreenHeader onBack={close} />
-    <div className="wk-screen__scroll wk-schedule-picker">
+    <ElasticScroll className="wk-screen__scroll" contentClassName="wk-schedule-picker">
       <div className="wk-schedule-picker__intro">
         <h1>Выберите комплекс</h1>
         <p className="wk-secondary-sm">Он будет в каждом занятии плана. Сменить можно в любой момент.</p>
@@ -790,7 +832,7 @@ function SchedulePicker({ app }) {
             minutes={item.minutes} meta={item.meta.split(' · ')[1] + ' · ' + (item.focus === 'body' ? 'всё тело' : 'баланс') + ' · без инвентаря'}
             selected={item.key === key} onSelect={() => select(item.key)} onPreview={() => openComplex(item.key, null)} />)}
       </div>
-    </div>
+    </ElasticScroll>
     <div className="wk-sticky-cta"><Button block disabled={!canConfirm} onClick={confirm}>{canConfirm ? `Выбрать · ${selected.minutes} мин` : 'Выберите комплекс'}</Button></div>
   </Screen>;
 }
@@ -845,12 +887,12 @@ function PauseSheet({ app }) {
     header={<header className="wk-pause-header"><span className="wk-sheet-header__grabber" aria-hidden="true" />
       <h2>Тренировка на паузе</h2>
       <p className="wk-secondary-sm">Упражнение {step.index + 1} из {p.moves.length} · прошло {clock2(run.elapsed)}{step.move.seconds && run.phase === 'work' ? ' · таймер остановлен на ' + clock2(left).replace(/^0/, '') : ''}</p>
-    </header>} footer={<div className="wk-pause-actions">
+    </header>} footer={<ElasticScroll className="wk-pause-actions" contentClassName="wk-pause-actions__content">
       <Button block onClick={resume}>Продолжить</Button>
       <Button block variant="secondary" onClick={() => { setSheet(null); setRun(r => ({ ...r, phase: 'work', left: null, reps: null, paused: false })); }}>Начать упражнение заново</Button>
       <Button block variant="secondary" onClick={() => { setSheet(null); setRun(r => ({ ...advance(r, steps, false), paused: false })); }}>Пропустить упражнение</Button>
       <Button block variant="tertiary" className="wk-button--danger-text" onClick={() => finishRun(run)}>Завершить тренировку</Button>
-    </div>} />;
+    </ElasticScroll>} />;
 }
 
 function TechniqueSheet({ app, id }) {

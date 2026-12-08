@@ -92,3 +92,13 @@ export const ReminderMoved = { name: '4.7 · Напоминание о пере�
 export const ReminderCancelled = { name: '4.11 · Напоминание об отмене', args: { initialScreen: 'reminders', initialState: {
   ...withPlan, cancelled: [today], reminderUpdates: [{ id: 'cancel-demo', type: 'cancelled', from: today, to: null, created: today }],
 } } };
+
+export const TodayPartial = { name: 'Продолжение частично выполненной тренировки', args: { initialState: {
+  ...withPlan,
+  history: [{ day: today, key: 'body-20', completed: 2, total: 5,
+    checkpoint: { step: 2, phase: 'work', left: null, reps: 6, elapsed: 232, completed: ['1689', '3132'] } }],
+} } };
+export const ExerciseElastic = { name: 'Плеер на компактном экране · нижняя граница прокрутки',
+  parameters: { phone: false }, decorators: [Story => <div style={{ height: 560, maxWidth: 360 }}><Story /></div>],
+  args: { ...Player.args, insets: { top: 0, bottom: 16 } },
+};

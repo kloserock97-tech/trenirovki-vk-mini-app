@@ -4,13 +4,14 @@ import { ListRow } from './Cards';
 import { Icon } from './Icon';
 import { OptionRow, Sheet, SheetFooter, ChoiceChip } from './Sheet';
 import { Screen, ScreenHeader } from './Screen';
+import { ElasticScroll } from './ElasticScroll';
 import { monthGenitive, parse } from '../calendar';
 import { reminderMode, reminderModes } from '../reminders';
 
 function AccountPage({ app, title, action, footer, children }) {
   return <Screen app={app} className="wk-screen--account" onBack={app.back}>
     <ScreenHeader title={title} onBack={app.back} action={action} />
-    <div className="wk-account__content wk-screen__scroll">{children}</div>
+    <ElasticScroll className="wk-screen__scroll" contentClassName="wk-account__content">{children}</ElasticScroll>
     {footer}
   </Screen>;
 }
@@ -207,7 +208,12 @@ export function RemindersScreen({ app }) {
   const open = item => {
     readReminder(item.id);
     if (item.type === 'workout') openComplex(item.plan.key, item.day);
-    else showCalendarDay(item.to ?? item.from);
+    else {
+      const updates = state.reminderUpdates;
+      const later = updates.slice(0, updates.findIndex(update => update.id === item.id)).reverse();
+      const destination = later.reduce((day, update) => update.type === 'moved' && update.from === day ? update.to : day, item.to);
+      showCalendarDay(destination ?? item.from, item.type === 'moved' ? item : null);
+    }
   };
   const off = reminderMode(state).id === 'off';
   const updates = reminders.filter(item => item.type !== 'workout');

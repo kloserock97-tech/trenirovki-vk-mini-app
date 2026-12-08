@@ -4,6 +4,7 @@ import { Icon } from './Icon';
 import workoutGlyph from '../assets/calendar/workout.svg';
 import balanceGlyph from '../assets/calendar/balance.svg';
 import { Button } from './Button';
+import { ResumePanel } from './Cards';
 import { weekdayShort, weekdayTitle } from '../calendar';
 import { haptic, slideVariants, spring, swiped, tapSmall } from '../motion';
 
@@ -21,12 +22,12 @@ function KindGlyph({ kind }) {
  * accent: none | selected | today | today-selected
  * group: chips that share a group pass the selection highlight between each other with a shared-layout animation.
  */
-export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind = 'body', count, compact = false, onClick, label, group }) {
+export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind = 'body', count, compact = false, onClick, label, group, attention }) {
   const Tag = onClick ? motion.button : motion.div;
   const name = label ?? `${date}, ${weekday ?? ''} — ${statusLabel[status]}${accent.startsWith('today') ? ', сегодня' : ''}`;
   const highlighted = accent === 'today-selected' || accent === 'selected';
   return <Tag type={onClick ? 'button' : undefined} className="wk-date-chip" data-status={status} data-accent={accent}
-    data-compact={compact || undefined} aria-label={name} aria-pressed={onClick ? accent.includes('selected') : undefined}
+    data-compact={compact || undefined} data-attention={attention ? true : undefined} aria-describedby={attention} aria-label={name} aria-pressed={onClick ? accent.includes('selected') : undefined}
     whileTap={onClick ? tapSmall : undefined} transition={spring}
     onClick={onClick ? () => { haptic.select(); onClick(); } : undefined}>
     {highlighted && <motion.span className="wk-date-chip__highlight" data-kind={accent} layoutId={group ? group + '-highlight' : undefined}
@@ -132,9 +133,9 @@ export function CalendarLegend() {
 }
 
 /** Календарь / Месяц — swipe sideways to change the month. */
-export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext, legend = true, direction = 0 }) {
+export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext, legend = true, direction = 0, attention }) {
   const group = useId();
-  return <section className="wk-month" aria-label={title}>
+  return <section className="wk-month" data-attention={attention ? true : undefined} aria-label={title}>
     <header className="wk-month__header">
       <AnimatePresence initial={false} mode="wait">
         <motion.h2 key={title} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>{title}</motion.h2>
@@ -147,12 +148,22 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
     <div className="wk-month__weekdays" aria-hidden="true">{weekdayTitle.map(d => <span key={d}>{d}</span>)}</div>
     <Pager pageKey={title} direction={direction} onPage={(onPrev || onNext) ? dir => (dir > 0 ? onNext : onPrev)?.() : undefined}>
       <div className="wk-month__grid">
-        {weeks.map((week, w) => <div className="wk-month__row" key={w}>
-          {week.map((day, d) => day ? <DateChip key={day.key} group={group} compact date={day.date.getDate()} status={day.status}
-            kind={day.plan?.startsWith('balance') ? 'balance' : 'body'}
-            accent={day.today ? (selected === day.key ? 'today-selected' : 'today') : selected === day.key ? 'selected' : 'none'}
-            onClick={onSelect ? () => onSelect(day) : undefined} /> : <span key={'e' + d} className="wk-month__empty" />)}
-        </div>)}
+        {weeks.map((week, row) => {
+          const column = attention ? week.findIndex(day => day?.key === attention.day) : -1;
+          const tipId = column >= 0 ? group + '-move' : undefined;
+          return <div className="wk-month__row" key={row}>
+            {week.map((day, col) => day ? <DateChip key={day.key} group={group} compact date={day.date.getDate()} status={day.status}
+              kind={day.plan?.startsWith('balance') ? 'balance' : 'body'}
+              accent={day.today ? (selected === day.key ? 'today-selected' : 'today') : selected === day.key ? 'selected' : 'none'}
+              attention={col === column ? tipId : undefined} onClick={onSelect ? () => onSelect(day) : undefined} />
+              : <span key={'e' + col} className="wk-month__empty" />)}
+            {tipId && <motion.div className="wk-month__move-tip" data-below={row === 0 || undefined}
+              style={{ '--wk-moved-date-x': ((column + 0.5) / 7 * 100) + '%' }}
+              initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
+              <span id={tipId} role="status">{attention.text}</span>
+            </motion.div>}
+          </div>;
+        })}
       </div>
     </Pager>
     {legend && <CalendarLegend />}
@@ -160,7 +171,7 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
 }
 
 /** Календарь / Док дня — selected-day card under the month. Content cross-fades when the day changes. */
-export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onMove, onCancel, onAdd }) {
+export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onMove, onCancel, onAdd, onResume }) {
   return <motion.article className="wk-day-dock" data-variant={variant} layout transition={spring}
     initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }}>
     <AnimatePresence mode="wait" initial={false}>
@@ -186,6 +197,7 @@ export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption
           <Button variant="secondary" onClick={onMove}>Перенести</Button>
           <Button onClick={onStart}>Сделать сейчас</Button>
         </div>}
+        {onResume && <ResumePanel onResume={onResume} />}
       </motion.div>
     </AnimatePresence>
   </motion.article>;

@@ -511,9 +511,13 @@ function TodayWithPlan({ app }) {
   const { state, today, todayKey, todaysSessions, upcoming, weekPlanned, weekDone, setSheet, go, openAdd, manageSession } = app;
   const first = todaysSessions.find(session => session.status === 'planned');
   const featured = todaysSessions[0]?.status === 'partial' ? null : first;
+  const addToday = todaysSessions.length < DAY_LIMIT && <Button variant="secondary" size="medium" block icon="plus" onClick={() => openAdd(todayKey)}>
+    {todaysSessions.length ? 'Добавить ещё занятие' : 'Добавить занятие'}
+  </Button>;
   const cancelled = !todaysSessions.length && cancelledOn(state, todayKey);
   if (cancelled) return <>
     <CancelledDay app={app} day={todayKey} item={cancelled} />
+    {addToday}
     <UpcomingSection app={app} />
     <HomeLinks app={app} profileFirst />
   </>;
@@ -529,6 +533,7 @@ function TodayWithPlan({ app }) {
         onOpen={fp ? () => app.openComplex(fp.key, firstPlan.day, firstPlan.id) : undefined}
         reminder={reminderMode(state).id === 'off' ? 'Напоминания выключены' : 'Напомним ' + reminderMode(state).label.toLowerCase()}
         onStart={first ? () => startSession(app, first) : undefined} />
+      {addToday}
       {state.limits !== '' && <NoticeCard title={state.limits ? 'У вас указаны физические ограничения' : 'Уточните физические ограничения'}
         action={state.limits ? 'Посмотреть ограничения' : 'Уточнить ограничения'} onAction={() => go('limits')}>
         {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
@@ -552,9 +557,7 @@ function TodayWithPlan({ app }) {
           action={session.status === 'planned' ? <SessionMenu session={session} onClick={() => manageSession(session)} /> : undefined} />)}
       </div>
       {!todaysSessions.length && <p className="wk-secondary-sm">Сегодня без тренировки</p>}
-      {!oneOffOnly && todaysSessions.length < DAY_LIMIT && <Button variant="secondary" size="medium" block icon="plus" onClick={() => openAdd(todayKey)}>
-        {todaysSessions.length ? 'Добавить ещё занятие' : 'Добавить занятие'}
-      </Button>}
+      {addToday}
     </section>
     <UpcomingSection app={app} />
     <HomeLinks app={app} profileFirst={oneOffOnly} />

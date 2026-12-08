@@ -208,3 +208,16 @@ export const TripleMonthCompact = {
   name: '1.20 · Три занятия · прокрутка под календарём',
   args: { initialScreen: 'month', initialState: triple, insets: { top: 42, bottom: 34 } },
 };
+
+
+export const AddAfterSchedule = {
+  name: '1.8 → 1.18 · Добавить занятие сразу после сохранения плана',
+  args: { initialState: {} },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Составить расписание' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Сохранить расписание' }));
+    await canvas.findByRole('heading', { name: 'План готов' });
+    await userEvent.click(await canvas.findByRole('button', { name: 'Добавить ещё занятие' }));
+    await canvas.findByRole('dialog', { name: 'Ещё одно занятие' });
+  },
+};

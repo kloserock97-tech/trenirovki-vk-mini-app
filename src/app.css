@@ -79,6 +79,7 @@
 .wk-month-layer__day { flex: 1; min-height: 0; overflow: auto; overflow-x: hidden; overscroll-behavior: none; }
 .wk-month-layer__dock { min-height: 100%; display: flex; flex-direction: column; padding: 0 8px calc(var(--wk-safe-bottom, 0px) + 8px); }
 .wk-month-layer__dock > .wk-day-dock { margin-top: auto; flex: none; }
+.wk-month-layer__sessions { margin-top: auto; flex: none; display: grid; gap: 8px; }
 .wk-month-bar, .wk-month-card, .wk-month-layer > .wk-mode-banner { flex: none; }
 
 /* Complex (2.1) */

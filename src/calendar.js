@@ -52,7 +52,8 @@ export function plannedSessions(state, date) {
     }
   }
   const sessions = state.addedSessions?.[day] ?? [];
-  return base && !state.hiddenSessions?.includes(base.id) ? [base, ...sessions] : sessions;
+  const visible = base && !state.hiddenSessions?.includes(base.id) ? [base, ...sessions] : sessions;
+  return visible.map(session => state.swapped?.[session.id] ? { ...session, key: state.swapped[session.id] } : session);
 }
 
 export function sessionsOn(state, date, today) {
@@ -139,7 +140,28 @@ export function cancelledSessionsOn(state, day) {
   const older = state.reminderUpdates.filter(update => update.type === 'cancelled' && update.from === day && update.key);
   const legacy = state.cancelled.includes(day) && state.schedule
     ? [{ sessionId: 'schedule:' + day, key: weeklyPlan(state, day)?.key ?? state.schedule.key }] : [];
-  return [...new Map([...legacy, ...older, ...records].map(record => [record.sessionId, record])).values()];
+  return [...new Map([...legacy, ...older, ...records].map(record => [record.sessionId, record])).values()]
+    .filter(record => !record.dismissed);
+}
+
+const sameCancellation = (item, day, id) => item.type === 'cancelled' && item.from === day && item.sessionId === id;
+
+export function dismissCancellation(state, day, id) {
+  if (!cancelledSessionsOn(state, day).some(record => record.sessionId === id)) return null;
+  const records = (state.cancelledSessions[day] ?? []).filter(record => record.sessionId !== id);
+  // Older builds suppressed the whole original slot via `cancelled`. Preserve that suppression.
+  if (state.cancelled.includes(day) && id === 'schedule:' + day) records.push({ sessionId: id, dismissed: true });
+  return { ...state, cancelledSessions: { ...state.cancelledSessions, [day]: records },
+    reminderUpdates: state.reminderUpdates.filter(item => !sameCancellation(item, day, id)) };
+}
+
+export function undoDismissedCancellation(state, before, day, id) {
+  const record = (before.cancelledSessions[day] ?? []).findLast(item => item.sessionId === id);
+  const records = (state.cancelledSessions[day] ?? []).filter(item => item.sessionId !== id);
+  if (record) records.push(record);
+  return { ...state, cancelledSessions: { ...state.cancelledSessions, [day]: records },
+    reminderUpdates: [...before.reminderUpdates.filter(item => sameCancellation(item, day, id)),
+      ...state.reminderUpdates.filter(item => !sameCancellation(item, day, id))] };
 }
 
 export function recordCancellation(state, session) {
@@ -160,7 +182,7 @@ export function restoreCancellation(state, day, id, today) {
   const next = {
     ...state, cancelled: original ? state.cancelled.filter(key => key !== day) : state.cancelled,
     cancelledSessions: { ...state.cancelledSessions, [day]: (state.cancelledSessions[day] ?? []).filter(record => record.sessionId !== id) },
-    reminderUpdates: state.reminderUpdates.filter(item => item.type !== 'cancelled' || item.from !== day || item.sessionId !== id),
+    reminderUpdates: state.reminderUpdates.filter(item => !sameCancellation(item, day, id)),
   };
   if (original || legacyMove) {
     const restored = { ...next, hiddenSessions: next.hiddenSessions.filter(key => key !== id) };

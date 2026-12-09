@@ -166,7 +166,7 @@ export const FirstOneOff = { name: '1.6 · Первое разовое заня�
 export const FirstOneOffAdded = { name: '1.7 · Разовое занятие сегодня добавлено', args: {
   initialState: { addedSessions: { [today]: [{ ...extra, key: 'body-20', reminder: '09:00' }] } },
 }, parameters: layout('230-8361') };
-export const CancelledDay = { name: '4.9 · Занятие отменено', args: {
+export const CancelledDay = { name: '4.9 · Занятие отменено · отдельный блок', args: {
   initialState: { ...withPlan, cancelled: [today] },
 }, parameters: layout('230-45') };
 export const ExploreHelp = { name: '6.17 · Как выбрать комплекс', args: { ...Explore.args, initialSheet: 'collection-help' }, parameters: layout('230-9707') };
@@ -224,7 +224,7 @@ export const AddAfterSchedule = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Составить расписание' }));
     await userEvent.click(await canvas.findByRole('button', { name: 'Сохранить расписание' }));
-    await canvas.findByRole('heading', { name: 'План готов' });
+    await canvas.findByText('План составлен', { selector: '.wk-plan-saved strong' });
     await userEvent.click(await canvas.findByRole('button', { name: 'Добавить ещё занятие' }));
     await canvas.findByRole('dialog', { name: 'Ещё одно занятие' });
   },
@@ -251,13 +251,13 @@ export const WorkoutActionPriority = {
 
 export const MonthWorkoutIcons = {
   ...compactPhone,
-  name: '1.20 · Несколько занятий · действия иконками',
+  name: '1.20 · Несколько занятий · компактные действия',
   args: { initialScreen: 'month', initialState: mixedReview, insets: { top: 42, bottom: 34 } },
   parameters: { ...compactPhone.parameters, ...layout('1053-19243') },
   play: async ({ canvas, canvasElement }) => {
-    await canvas.findByRole('button', { name: 'Начать тренировку: Подвижность и баланс', exact: true });
+    await canvas.findByRole('button', { name: 'Начать тренировку: Занятие на всё тело', exact: true });
     await canvas.findByRole('button', { name: 'Продолжить тренировку: Занятие на всё тело', exact: true });
-    if (canvasElement.querySelector('.wk-day-dock .wk-button--primary')) throw new Error('В доке с несколькими занятиями используются иконки');
+    if (canvasElement.querySelector('.wk-day-dock .wk-button--primary')) throw new Error('В доке с несколькими занятиями используются компактные действия');
   },
 };
 
@@ -297,4 +297,59 @@ export const RestoreInBusyDay = {
   play: async ({ canvas }) => {
     await canvas.findByRole('button', { name: 'Вернуть занятие: Занятие на всё тело' });
   },
+};
+
+export const CancelledDeleted = {
+  name: '4.9.2 · Отменённое занятие удалено',
+  args: CancelledDay.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Удалить отменённое занятие: Занятие на всё тело' }));
+    await canvas.findByText('Отменённое занятие удалено');
+  },
+};
+
+export const ReplaceWorkoutForDate = {
+  name: '4.13 · Заменить комплекс на день',
+  args: { initialState: withPlan, initialSelected: '2026-12-04', initialSheet: 'replace' },
+  parameters: layout('1105-20818'),
+};
+
+export const ReplacedWorkoutForDate = {
+  name: '4.14 · Комплекс заменён на одну дату',
+  args: {
+    initialSelected: '2026-12-04',
+    initialState: { ...withPlan, swapped: { 'schedule:2026-12-04': 'balance-15' } },
+  },
+  parameters: layout('1105-20886'),
+};
+
+export const CatalogComplex = {
+  name: '6.19 · Комплекс из подборки',
+  args: { initialState: withPlan, initialScreen: 'complex', initialView: { key: 'balance-15', source: 'catalog' } },
+  parameters: layout('1107-21856'),
+};
+
+export const CatalogPlace = {
+  name: '6.20 · Добавить в календарь',
+  args: { ...CatalogComplex.args, initialSheet: 'place' },
+  parameters: layout('1105-20919'),
+};
+
+export const CatalogPlaceMonth = {
+  name: '6.20.1 · Выбрать дату в календаре',
+  args: CatalogPlace.args,
+  parameters: layout('1105-20984'),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Другой', exact: true }));
+    await canvas.findByRole('dialog', { name: 'Календарь на месяц' });
+  },
+};
+
+export const CatalogPlaced = {
+  name: '6.21 · Комплекс из подборки добавлен',
+  args: {
+    initialSelected: '2026-12-05',
+    initialState: { ...withPlan, addedSessions: { '2026-12-05': [{ id: 'one-off:catalog', key: 'balance-15', oneOff: true, reminder: '09:00' }] } },
+  },
+  parameters: layout('1105-21031'),
 };

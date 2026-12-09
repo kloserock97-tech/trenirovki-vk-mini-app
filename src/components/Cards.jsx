@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { motion, useMotionValue, useTransform } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react';
 import { Icon } from './Icon';
 import { Button, IconButton } from './Button';
 import workoutGlyph from '../assets/calendar/workout.svg';
@@ -58,6 +58,24 @@ export function SessionRow({ onClick, action, tone, ...content }) {
     </Tag>
     {action}
   </div>;
+}
+
+export function CancelledList({ items }) {
+  if (!items.length) return null;
+  return <motion.section className="wk-cancelled" aria-label="Отменённые занятия" layout transition={spring}
+    initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+    <h3 className="wk-cancelled__title">Отменено{items.length > 1 ? ' · ' + items.length : ''}</h3>
+    <AnimatePresence initial={false}>
+      {items.map(item => <motion.div key={item.id} className="wk-cancelled__row" layout transition={spring}
+        exit={{ opacity: 0, height: 0 }}>
+        <span className="wk-cancelled__thumb"><img src={item.image} alt="" draggable={false} /></span>
+        <span className="wk-cancelled__text"><strong>{item.title}</strong><span className="wk-caption">{item.caption}</span></span>
+        {item.onRestore && <Button size="compact" variant="secondary" disabled={item.restoreDisabled}
+          aria-label={'Вернуть занятие: ' + item.title} onClick={item.onRestore}>Вернуть</Button>}
+        <IconButton icon="trash" variant="plain" size={40} label={'Удалить отменённое занятие: ' + item.title} onClick={item.onDelete} />
+      </motion.div>)}
+    </AnimatePresence>
+  </motion.section>;
 }
 
 /** The same surface moves from the floating confirmation into the Home feed. */

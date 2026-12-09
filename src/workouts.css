@@ -403,6 +403,20 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-session-overline[data-status='partial'] { color: var(--wk-status-partial-text); }
 .wk-session-overline[data-status='missed'] { color: var(--wk-status-missed-text); }
 
+.wk-cancelled { display: grid; gap: 6px; padding: 12px; border-radius: var(--wk-radius-card); border: 1.5px dashed var(--wk-border-divider); }
+.wk-cancelled__title { margin: 0; font: var(--wk-type-caption); color: var(--wk-text-tertiary); }
+.wk-cancelled__row { display: flex; align-items: center; gap: 8px; min-height: 52px; }
+.wk-cancelled__thumb { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; flex: none; background: var(--wk-bg-secondary); }
+.wk-cancelled__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); opacity: .5; }
+.wk-cancelled__text { min-width: 0; flex: 1; display: grid; gap: 1px; color: var(--wk-text-secondary); }
+.wk-cancelled__text strong { font: var(--wk-type-row-title); font-size: 14px; overflow-wrap: anywhere; }
+.wk-cancelled__row > :is(.wk-button, .wk-icon-button) { flex: none; }
+@keyframes wk-session-highlight {
+  0%, 35% { box-shadow: 0 0 0 2px var(--wk-accent); background-color: var(--wk-accent-soft); }
+  to { box-shadow: 0 0 0 2px transparent; }
+}
+[data-flash] :is(.wk-session-row, .wk-scheduled) { animation: wk-session-highlight 2.4s ease-out both; }
+
 .wk-plan-saved { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--wk-bg-surface);
   box-shadow: var(--wk-shadow-card); }
 .wk-plan-saved[data-phase='progress'], .wk-plan-saved[data-phase='success'] {

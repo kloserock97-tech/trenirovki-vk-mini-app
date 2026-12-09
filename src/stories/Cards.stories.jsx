@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { Button } from '../components/Button';
-import { CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ScheduledCard, SessionRow, WeekSummary } from '../components/Cards';
+import { CancelledList, CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ScheduledCard, SessionRow, WeekSummary } from '../components/Cards';
 import { covers, plans } from '../data';
 
 const body = plans['body-20'];
@@ -41,6 +41,12 @@ export const Cards = {
         <CollectionCard image={body.thumb} title={body.title} caption={body.meta} onClick={() => {}} />
         <CollectionCard image={plans['balance-15'].thumb} title="Подвижность и баланс" caption="15 мин · 4 упражнения" right onClick={() => {}} />
       </div>
+    </Specimen>
+    <Specimen label="Отменённые занятия" surface="none" width={361}>
+      <div style={{ width: '100%' }}><CancelledList items={[
+        { id: 'one', image: body.thumb, title: body.title, caption: '20 мин', onRestore: () => {}, onDelete: () => {} },
+        { id: 'two', image: plans['balance-15'].thumb, title: 'Подвижность и баланс', caption: '15 мин', restoreDisabled: true, onRestore: () => {}, onDelete: () => {} },
+      ]} /></div>
     </Specimen>
     <Specimen label="Сводка недели" note="0 из 2 / 1 из 2 / 2 из 2" surface="none" width={361}>
       <div style={{ display: 'grid', gap: 8, width: '100%' }}>

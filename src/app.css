@@ -214,6 +214,13 @@ button.wk-notification__body { cursor: pointer; }
 .wk-explore__results-header .wk-catalog-order { min-height: 44px; padding-inline: 8px; margin-left: auto; }
 .wk-account__header .wk-icon-button[aria-pressed='true'] svg { color: var(--wk-accent); fill: var(--wk-accent); }
 .wk-explore__content { display: grid; gap: 24px; padding: 16px var(--wk-space-screen) calc(var(--wk-safe-bottom, 0px) + 18px); }
+.wk-collection-help { display: grid; gap: 20px; }
+.wk-collection-help__choices { display: grid; gap: 8px; }
+.wk-collection-help__choices > section { padding: 12px; border-radius: var(--wk-radius-button-small); background: var(--wk-bg-secondary); }
+.wk-collection-help__tips { display: grid; gap: 16px; }
+.wk-collection-help section { display: grid; gap: 4px; }
+.wk-collection-help h3 { font: var(--wk-type-row-title); }
+.wk-collection-help p { font: var(--wk-type-hint); color: var(--wk-text-secondary); }
 .wk-collection-card { display: flex; align-items: center; border-radius: 24px; padding-right: 0;
   background: var(--wk-bg-surface); box-shadow: var(--wk-shadow-card); }
 .wk-collection-card__main { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(78px, 34%) 1fr; min-height: 132px;

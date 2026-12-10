@@ -223,7 +223,7 @@ export const FirstOneOffAdded = { name: '1.7 · Ранее сохранённо�
 export const CancelledDay = { name: '4.9 · Занятие отменено · отдельный блок', args: {
   initialState: { ...withPlan, cancelled: [today] },
 }, parameters: layout('230-45') };
-export const ExploreHelp = { name: '6.17 · Как выбрать комплекс', args: { ...Explore.args, initialSheet: 'collection-help' }, parameters: layout('230-9707') };
+export const ExploreHelp = { name: '6.17 · Как выбрать комплекс', args: { ...Explore.args, initialSheet: 'collection-help' }, parameters: { ...layout('230-9707'), fitPhone: true } };
 export const Saved = { name: '7.1 · Сохранённые комплексы', args: {
   initialScreen: 'saved', initialState: { ...withPlan, saved: ['body-20', 'balance-10'] },
 }, parameters: layout('230-5182') };

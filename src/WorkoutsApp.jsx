@@ -484,10 +484,30 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
           {sheet === 'confirm-cancel' && <CancelDialog key="confirm-cancel" app={app} />}
           {(sheet === 'add' || sheet === 'add-reminder') && <AddSessionSheet key="add" app={app} />}
           {sheet === 'sort' && <SortSheet key="sort" app={app} />}
-          {sheet === 'collection-help' && <Sheet key="collection-help" title="Как выбрать комплекс" onClose={() => setSheet(null)}
-            footer={<SheetFooter primary="Понятно" onPrimary={() => setSheet(null)} />}>
-            <div><p>10 минут — 3 упражнения.<br />15–20 минут — 4–5 упражнений.</p>
-              <p>Перед началом можно посмотреть технику.</p></div>
+          {sheet === 'collection-help' && <Sheet key="collection-help" title="Как выбрать комплекс" onClose={() => setSheet(null)} divider={false}
+            footer={<SheetFooter primary="К подборкам" onPrimary={() => setSheet(null)} />}>
+            <div className="wk-collection-help">
+              <div className="wk-collection-help__choices">
+                <section>
+                  <h3>Нагрузить руки и ноги</h3>
+                  <p>Выберите «Занятие на всё тело». В нём есть движения руками стоя и приседания с опорой.</p>
+                </section>
+                <section>
+                  <h3>Размяться и потренировать равновесие</h3>
+                  <p>Попробуйте «Подвижность и баланс». В одном из упражнений вы стоите на одной ноге и вращаете стопой другой ноги.</p>
+                </section>
+              </div>
+              <div className="wk-collection-help__tips">
+                <section>
+                  <h3>Давно не занимались или устали</h3>
+                  <p>Начните с короткого занятия в своём темпе. Перед стартом посмотрите технику упражнений. Так вы узнаете, нужна ли стена или устойчивая опора.</p>
+                </section>
+                <section>
+                  <h3>Есть ограничения по здоровью</h3>
+                  <p>Сверьте упражнения с рекомендациями врача. Если какое-то движение вам не подходит, его можно пропустить.</p>
+                </section>
+              </div>
+            </div>
           </Sheet>}
           {sheet === 'start-limits' && pendingRun && <Sheet key="start-limits" title="Учтите ограничения"
             onClose={() => { setPendingRun(null); setSheet(null); }}

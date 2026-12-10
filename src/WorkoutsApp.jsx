@@ -1203,11 +1203,11 @@ function ScheduleSheet({ app }) {
   </Sheet>;
 }
 
-function SheetChoices({ options, selected, onSelect }) {
+function SheetChoices({ options, selected, onSelect, label, mark = true }) {
   const id = useId();
-  return <div className="wk-sheet-choices">
+  return <div className="wk-sheet-choices" role="radiogroup" aria-label={label}>
     {options.map(option => <OptionRow key={option.id} name={id} value={option.id} title={option.label ?? option.title}
-      caption={option.caption} selected={selected === option.id} onSelect={() => { haptic.select(); onSelect(option.id); }} mark={false} />)}
+      caption={option.caption} selected={selected === option.id} onSelect={() => { haptic.select(); onSelect(option.id); }} mark={mark} />)}
   </div>;
 }
 
@@ -1284,7 +1284,7 @@ function SortSheet({ app }) {
     footer={<SheetFooter primary={'Показать ' + collectionCount(collectionResults(app, sort).length)}
       onPrimary={() => { app.setSort(sort); close(); }} />}>
     <div className="wk-sheet-section"><h3>Как показать комплексы?</h3><p className="wk-secondary-sm">Фильтры останутся как есть</p></div>
-    <SheetChoices options={sorts} selected={sort} onSelect={setSort} />
+    <SheetChoices label="Порядок сортировки" options={sorts} selected={sort} onSelect={setSort} />
   </Sheet>;
 }
 
@@ -1322,14 +1322,14 @@ function AddSessionSheet({ app }) {
       disabled={existing.length >= DAY_LIMIT} onPrimary={() => commitExtra(day, plan.key, reminder)} />}>
     {nested ? <>
       <div className="wk-sheet-section"><h3>Когда напомнить?</h3></div>
-      <SheetChoices options={remindersForExtra} selected={reminder} onSelect={value => { setReminder(value); setSheet('add'); }} />
+      <SheetChoices label="Время напоминания" mark={false} options={remindersForExtra} selected={reminder} onSelect={value => { setReminder(value); setSheet('add'); }} />
     </> : <>
       <div className="wk-sheet-section">
         <h3>{now ? 'Что добавим на сегодня?' : 'Что потренируем?'}</h3>
         <p className="wk-secondary-sm">{current ? 'Уже есть: ' + existing.map(item => plans[item.key].title + ' · ' + plans[item.key].minutes + ' мин').join(', ')
           : now ? 'Разовое занятие на сегодня' : 'Только ' + weekdayAccusative[weekday(date)] + ' — недельный план не изменится'}</p>
       </div>
-      <SheetChoices options={options} selected={focus} onSelect={setFocus} />
+      <SheetChoices label="Направление тренировки" mark={false} options={options} selected={focus} onSelect={setFocus} />
       <div className="wk-sheet-section"><h3>Сколько есть времени?</h3></div>
       <div className="wk-segmented" role="group" aria-label="Длительность">
         <button type="button" aria-pressed={short} onClick={() => { haptic.select(); setShort(true); }}>10 минут</button>

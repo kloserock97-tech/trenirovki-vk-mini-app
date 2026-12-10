@@ -169,7 +169,7 @@ export const Explore = { name: '6.14 · Подборки · все компле�
 export const ExploreShort = { name: '6.15 · Подборки · до 10 минут', args: { ...Explore.args, initialFilter: 10 }, parameters: layout('230-9515') };
 export const ExploreLong = { name: '6.15 · Подборки · 15–20 минут', args: { ...Explore.args, initialFilter: 'long' } };
 export const ExploreBalance = { name: '6.16 · Подборки · баланс', args: { ...Explore.args, initialFilter: 'balance' }, parameters: layout('230-9611') };
-export const ExploreSort = { name: '6.18 · Сортировка подборок', args: { ...Explore.args, initialSheet: 'sort' }, parameters: layout('996-17708') };
+export const ExploreSort = { name: '6.18 · Сортировка подборок', args: { ...Explore.args, initialSheet: 'sort' }, parameters: { ...layout('996-17708'), fitPhone: true } };
 export const RemindersRead = { name: '8.5 · Все уведомления прочитаны', args: Reminders.args, parameters: layout('1002-18873'),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Отметить все прочитанными' }));

@@ -124,7 +124,7 @@ button.wk-date-chip { cursor: pointer; }
 .wk-date-chip__highlight { position: absolute; inset: 0 1px; border-radius: inherit; z-index: 0; pointer-events: none; }
 .wk-date-chip__highlight[data-kind='selected'] { box-shadow: inset 0 0 0 2px var(--wk-accent); }
 .wk-date-chip__highlight[data-kind='today-selected'] { background: var(--wk-accent-gradient); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), var(--wk-shadow-accent); }
-.wk-date-chip[data-accent='today-selected'] { --chip-fg: #fff; --chip-sub: rgba(255, 255, 255, .8); --chip-mark: #fff; }
+.wk-date-chip[data-accent='today-selected'] { --chip-fg: var(--wk-text-on-accent); --chip-sub: var(--wk-text-on-accent); --chip-mark: var(--wk-text-on-accent); }
 
 .wk-calendar-handle { width: 64px; height: 44px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; padding: 0; }
 .wk-calendar-handle__bar { display: block; width: 32px; height: 4px; border-radius: 3px; background: var(--wk-text-secondary); transition: background-color .2s; }
@@ -376,8 +376,8 @@ div.wk-setting { cursor: default; }
 .wk-day-row__tile strong { font: var(--wk-type-date); }
 .wk-day-row__text { flex: 1; display: grid; gap: 2px; }
 .wk-day-row__text strong { font: var(--wk-type-row-title); }
-.wk-day-row[data-state='today'] .wk-day-row__tile { background: var(--wk-accent-gradient); color: #fff; }
-.wk-day-row[data-state='today'] .wk-day-row__tile span { color: rgba(255, 255, 255, .85); }
+.wk-day-row[data-state='today'] .wk-day-row__tile { background: var(--wk-accent-gradient); color: var(--wk-text-on-accent); }
+.wk-day-row[data-state='today'] .wk-day-row__tile span { color: inherit; }
 .wk-day-row[data-state='planned'] .wk-day-row__tile { background: var(--wk-calendar-planned); }
 .wk-day-row[data-state='done'] .wk-day-row__tile { background: var(--wk-bg-inverse); color: #fff; }
 .wk-day-row[data-state='done'] .wk-day-row__tile span { color: rgba(255, 255, 255, .72); }

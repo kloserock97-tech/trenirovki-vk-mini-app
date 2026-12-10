@@ -3,7 +3,7 @@
   /* Text */
   --wk-text-primary: #0d0d0d;
   --wk-text-secondary: #4d4d53;
-  --wk-text-tertiary: #75757c;
+  --wk-text-tertiary: #696971;
   --wk-text-accent: #0066dd;
   --wk-text-on-accent: #ffffff;
   --wk-text-card-title: #242225;
@@ -22,7 +22,7 @@
   --wk-action-primary-hover: #005bc7;
   --wk-action-destructive: #cb3232;
   --wk-accent-soft: rgba(0, 119, 255, 0.1);
-  --wk-accent-gradient: linear-gradient(180deg, #2b8cff 0%, #0068e6 100%);
+  --wk-accent-gradient: linear-gradient(180deg, #006de6 0%, #0059c8 100%);
 
   /* Borders */
   --wk-border-divider: rgba(0, 0, 0, 0.12);

@@ -1,4 +1,6 @@
 import { motion } from 'motion/react';
+import workoutGlyph from '../assets/calendar/workout.svg';
+import balanceGlyph from '../assets/calendar/balance.svg';
 import glyphs from '../assets/icons/phosphor.json';
 import aliases from '../assets/icons/aliases.json';
 
@@ -20,8 +22,10 @@ export function Icon({ name, variant, size = 24, className, title }) {
   </svg>;
 }
 
-export function WorkoutIcon({ kind, ...props }) {
-  return <Icon {...props} name={kind === 'balance' ? 'flower-lotus' : 'person-arms-spread'} />;
+export function WorkoutKindIcon({ kind, size }) {
+  const artwork = kind === 'balance' ? balanceGlyph : workoutGlyph;
+  return <span aria-hidden="true" className="wk-icon wk-workout-kind-icon"
+    style={{ width: size, height: size, '--wk-workout-kind-icon': `url("${artwork}")` }} />;
 }
 
 export function AnimatedCheck({ size, transition }) {

@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { Icon, WorkoutIcon } from './Icon';
+import { Icon, WorkoutKindIcon } from './Icon';
 import { Button, IconButton } from './Button';
 import { SessionRow } from './Cards';
 import { Tooltip } from './Popup';
@@ -31,7 +31,7 @@ export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind
     {weekday && <span className="wk-date-chip__weekday">{weekday}</span>}
     <span className="wk-date-chip__date">{date}</span>
     <span className="wk-date-chip__mark" aria-hidden="true">
-      {status !== 'rest' && <WorkoutIcon kind={kind} size={compact ? 16 : 17} variant={status === 'done' || overall === 'done' ? 'fill' : 'outline'} />}
+      {status !== 'rest' && <WorkoutKindIcon kind={kind} size={compact ? 16 : 17} />}
       {status === 'double' && <span className="wk-date-chip__count">{count ?? 2}</span>}
     </span>
   </Tag>;

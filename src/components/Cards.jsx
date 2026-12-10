@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react';
-import { Icon, WorkoutIcon } from './Icon';
+import { Icon, WorkoutKindIcon } from './Icon';
 import { Button, IconButton } from './Button';
 import { LoadingImage } from './LoadingImage';
 import scheduleCover from '../assets/schedule-short.png';
@@ -219,7 +219,7 @@ export function WeekSummary({ done, total, caption, kind = 'body' }) {
           initial={{ strokeDasharray: '0 ' + circumference }} animate={{ strokeDasharray: track * part + ' ' + circumference }}
           transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1], delay: 0.15 }} />}
       </svg>
-      <WorkoutIcon kind={kind} size={22} />
+      <WorkoutKindIcon kind={kind} size={22} />
     </span>
     <div>
       <span className="wk-caption">Эта неделя</span>

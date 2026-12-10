@@ -62,7 +62,7 @@ export const Cards = {
     <Specimen label="Сводка недели" note="0 из 2 / 1 из 2 / 2 из 2" surface="none" width={361}>
       <div style={{ display: 'grid', gap: 8, width: '100%' }}>
         <WeekSummary done={0} total={2} caption="Первое — сегодня, 20 минут" />
-        <WeekSummary done={1} total={2} caption="Следующее — пт, 4 декабря" />
+        <WeekSummary done={1} total={2} caption="Следующее — пт, 4 декабря" kind="balance" />
         <WeekSummary done={2} total={2} caption="На этой неделе всё" />
       </div>
     </Specimen>

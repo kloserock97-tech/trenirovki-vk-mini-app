@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { Button } from './Button';
-import { AnimatedCheck, Icon, WorkoutIcon } from './Icon';
+import { AnimatedCheck, Icon } from './Icon';
 import { Logo } from './Logo';
 import { OptionRow, WeekdayToggle } from './Sheet';
 import { ReminderModeOptions } from './Account';
@@ -100,7 +100,7 @@ export function CardStack({ playing = true }) {
       <motion.span className="wk-ob-chip wk-ob-chip--day" initial={{ opacity: 0, scale: 0.5, x: 20 }}
         animate={{ opacity: 1, scale: 1, x: 0, y: reduced ? 0 : [0, 5, 0] }}
         transition={{ ...pop, delay: 1.1, y: chipMotion }}>
-        <span className="wk-ob-chip__day"><WorkoutIcon size={17} /></span>
+        <span className="wk-ob-chip__day"><Icon name="person-arms-spread" size={17} /></span>
         <span><strong>Чт</strong> · в 19:00</span>
       </motion.span>
     </motion.div>

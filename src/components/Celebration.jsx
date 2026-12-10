@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { weekdayTitle } from '../calendar';
 import { haptic } from '../motion';
 
 /**
@@ -42,13 +43,17 @@ export function FallingConfetti({ count = 46, delay = 0.25 }) {
  */
 export function celebrationHaptics(stage, litWeekdays = []) {
   const timers = [];
-  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const at = (ms, pulse, label) => timers.push(setTimeout(() => pulse(label), ms));
   if (stage === 'blue') {
-    at(250, haptic.press);
-    litWeekdays.forEach(day => at(350 + day * 100 + 150, haptic.select));
-    at(350 + Math.max(0, ...litWeekdays) * 100 + 420, haptic.success);
-  } else if (stage === 'card') at(120, haptic.tap);
-  else if (stage === 'shake') for (let i = 0; i < 8; i++) at(i * 94, i === 0 ? haptic.press : haptic.tap);
-  else if (stage === 'rest') at(60, haptic.select);
+    at(250, haptic.press, 'Конфетти');
+    for (const day of litWeekdays) at(500 + day * 100, haptic.select, 'День в календаре · ' + weekdayTitle[day]);
+    at(770 + Math.max(0, ...litWeekdays) * 100, haptic.success, 'Дни расписания подсвечены');
+  } else if (stage === 'card') {
+    at(120, haptic.tap, 'Карточка занятия');
+  } else if (stage === 'shake') {
+    for (let i = 0; i < 8; i++) at(i * 94, i === 0 ? haptic.press : haptic.tap, 'Движение кнопки · ' + (i + 1) + ' из 8');
+  } else if (stage === 'rest') {
+    at(60, haptic.select, 'Появились остальные блоки');
+  }
   return () => timers.forEach(clearTimeout);
 }

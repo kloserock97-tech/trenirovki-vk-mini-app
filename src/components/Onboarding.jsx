@@ -242,7 +242,7 @@ export function Onboarding({ today, initial = {}, onSave, onDone, onSkip }) {
     const beat = [haptic.select, haptic.tap, haptic.press];
     const timers = reduced ? [] : buildSteps.map((_, index) => setTimeout(() => {
       setBuilt(index + 1);
-      beat[index]();
+      beat[index](buildSteps[index]);
     }, 450 + index * 420));
     timers.push(setTimeout(() => finish.current(), reduced ? 0 : 2060));
     return () => timers.forEach(clearTimeout);

@@ -89,7 +89,7 @@ const weeksBetween = (a, b) => Math.round((startOfWeek(a) - startOfWeek(b)) / (7
 
 /** «Тренировки» mini app. All screens are assembled from the workouts design-system components. */
 export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'home', initialSheet = null, initialRun, initialSelected = null, persist = true,
-  wide = false, insets, mediaState, initialView = null, initialFilter = null, initialPlanNotice = null, showWelcome = false }) {
+  wide = false, insets, mediaState, initialView = null, initialFilter = null, initialPlanNotice = null, showWelcome = false, initialOnboarding }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     if (todayProp) return;
@@ -471,7 +471,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       <div className="wk-app__frame">
         <AnimatePresence initial={false} custom={dir}>
           {screen === 'home' && <Home key="home" app={app} />}
-          {screen === 'welcome' && <Welcome key="welcome" app={app} />}
+          {screen === 'welcome' && <Welcome key="welcome" app={app} initial={initialOnboarding} />}
           {screen === 'explore' && <Explore key="explore" app={app} />}
           {screen === 'saved' && <SavedCollections key="saved" app={app} />}
           {screen === 'schedule-picker' && <SchedulePicker key="schedule-picker" app={app} />}
@@ -532,7 +532,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
 }
 
 
-function Welcome({ app }) {
+function Welcome({ app, initial }) {
   const reduced = useReducedMotion();
   const save = ({ days, key, mode }) => {
     if (scheduleChange(app.state, { days, key }, app.today).conflicts.length) return false;
@@ -552,7 +552,7 @@ function Welcome({ app }) {
     app.setState(current => ({ ...current, welcomed: true }));
     app.home();
   };
-  return <Onboarding today={app.today} onSave={save} onDone={app.home} onSkip={skip} />;
+  return <Onboarding today={app.today} initial={initial} onSave={save} onDone={app.home} onSkip={skip} />;
 }
 
 function Toast({ toast, onClose }) {

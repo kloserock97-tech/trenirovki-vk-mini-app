@@ -27,7 +27,18 @@ export const slideVariants = {
   exit: dir => ({ x: dir > 0 ? -60 : dir < 0 ? 60 : 0, opacity: 0 }),
 };
 
-function send(method, params) {
+const hapticListeners = new Set();
+
+export function subscribeHaptics(listener) {
+  hapticListeners.add(listener);
+  return () => { hapticListeners.delete(listener); };
+}
+
+function send(method, params, label) {
+  if (label && hapticListeners.size) {
+    const event = { label, method, params, time: performance.now() };
+    for (const listener of hapticListeners) listener(event);
+  }
   try {
     if (bridge.isEmbedded()) { bridge.send(method, params).catch(() => {}); return; }
   } catch { /* not in VK */ }
@@ -37,9 +48,9 @@ function send(method, params) {
 
 /** Taptic feedback inside the VK client, short vibration elsewhere. */
 export const haptic = {
-  tap: () => send('VKWebAppTapticImpactOccurred', { style: 'light' }),
-  press: () => send('VKWebAppTapticImpactOccurred', { style: 'medium' }),
-  select: () => send('VKWebAppTapticSelectionChanged', {}),
-  success: () => send('VKWebAppTapticNotificationOccurred', { type: 'success' }),
+  tap: label => send('VKWebAppTapticImpactOccurred', { style: 'light' }, label),
+  press: label => send('VKWebAppTapticImpactOccurred', { style: 'medium' }, label),
+  select: label => send('VKWebAppTapticSelectionChanged', {}, label),
+  success: label => send('VKWebAppTapticNotificationOccurred', { type: 'success' }, label),
   warning: () => send('VKWebAppTapticNotificationOccurred', { type: 'warning' }),
 };

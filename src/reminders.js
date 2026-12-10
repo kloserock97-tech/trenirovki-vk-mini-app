@@ -1,4 +1,4 @@
-import { addDays, buildWeek, iso, sessionsOn, startOfWeek } from './calendar';
+import { addDays, buildWeek, iso, parse, sessionsOn, startOfWeek } from './calendar';
 import { plans } from './data';
 
 export const reminderModes = [
@@ -15,8 +15,8 @@ export function reminderMode(state) {
 
 export function withScheduleUpdate(state, type, from, to, created, session) {
   const id = [type, session.id, from, to, Date.now()].filter(Boolean).join(':');
-  const { id: sessionId, key, oneOff, reminder, movedFrom } = session;
-  const update = { id, type, from, to, created, sessionId, key, oneOff, reminder, movedFrom };
+  const { id: sessionId, key, oneOff, time, reminder, movedFrom } = session;
+  const update = { id, type, from, to, created, sessionId, key, oneOff, ...(time ? { time } : {}), reminder, movedFrom };
   return { ...state, reminderUpdates: [update, ...state.reminderUpdates.slice(0, 19)] };
 }
 
@@ -44,7 +44,7 @@ export function reminderItems(state, today) {
       const id = ['workout', offset, session.id, day].join(':');
       const legacyId = usesSchedule ? ['workout', offset, day, plan.key].join(':') : null;
       items.push({ id, legacyId, type: 'workout', day, created: todayKey, offset, plan, sessionId: session.id,
-        nextMorning: before && mode === 'both', time: session.reminder ?? (before ? '18:00' : '09:00') });
+        nextMorning: before && mode === 'both', workoutTime: session.time, time: session.reminder ?? (before ? '18:00' : '09:00') });
     }
   }
   const week = iso(startOfWeek(today));
@@ -59,4 +59,24 @@ export function reminderItems(state, today) {
   return items.sort((a, b) => b.created.localeCompare(a.created) || Number(Boolean(a.offset)) - Number(Boolean(b.offset)) || (b.time ?? '').localeCompare(a.time ?? '')).map(item => ({
     ...item, unread: !state.readReminders.includes(item.id) && !state.readReminders.includes(item.legacyId),
   }));
+}
+
+
+export function scheduledReminders(state, today) {
+  if (reminderMode(state).id === 'off') return [];
+  const currentDay = iso(today);
+  return Object.keys(state.addedSessions)
+    .filter(day => day > currentDay).sort()
+    .flatMap(day => sessionsOn(state, parse(day), today)
+      .filter(session => session.status === 'planned' && session.time && session.reminder === session.time)
+      .sort((a, b) => a.time.localeCompare(b.time))
+      .map(session => ({
+        id: 'scheduled-reminder:' + session.id,
+        type: 'workout',
+        scheduled: true,
+        day,
+        sessionId: session.id,
+        plan: plans[session.key],
+        time: session.time,
+      })));
 }

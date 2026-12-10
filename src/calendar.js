@@ -200,8 +200,8 @@ export function undoDismissedCancellation(state, before, day, id) {
 }
 
 export function recordCancellation(state, session) {
-  const { id: sessionId, day, key, oneOff, reminder, movedFrom } = session;
-  const record = { sessionId, key, oneOff, reminder, movedFrom };
+  const { id: sessionId, day, key, oneOff, time, reminder, movedFrom } = session;
+  const record = { sessionId, key, oneOff, ...(time ? { time } : {}), reminder, movedFrom };
   return { ...state, cancelledSessions: {
     ...state.cancelledSessions, [day]: [...(state.cancelledSessions[day] ?? []), record],
   } };
@@ -224,8 +224,8 @@ export function restoreCancellation(state, day, id, today) {
     const session = plannedSessions(restored, date).find(item => item.id === id);
     if (session?.key === cancelled.key) return restored;
   }
-  const { key, oneOff, reminder, movedFrom } = cancelled;
-  return addSession(next, day, { id, key, oneOff, reminder, movedFrom });
+  const { key, oneOff, time, reminder, movedFrom } = cancelled;
+  return addSession(next, day, { id, key, oneOff, ...(time ? { time } : {}), reminder, movedFrom });
 }
 
 export function buildWeek(state, today, offset = 0) {

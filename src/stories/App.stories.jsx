@@ -848,3 +848,28 @@ export const OnboardingSettled = {
   args: { initialState: newPlan, initialPlanNotice: 'onboarding', initialCelebration: 'rest' },
   parameters: layout('1424-26571'),
 };
+
+const timedExtra = { ...extra, time: '19:00' };
+export const WorkoutTimeOnHome = {
+  name: 'Время разового занятия на главной',
+  parameters: layout('998-17994'),
+  args: { initialState: { ...withPlan, addedSessions: { [today]: [{ ...timedExtra, reminder: 'off' }] } } },
+};
+
+export const WorkoutTimeInReminders = {
+  name: 'Время занятия в уведомлениях',
+  parameters: layout('230-5320'),
+  args: { initialScreen: 'reminders', initialState: {
+    ...withPlan, addedSessions: { [today]: [timedExtra], '2026-12-06': [{ ...timedExtra, id: 'sunday-timed', time: '17:45', reminder: '17:45' }] },
+  } },
+};
+
+export const AddWorkoutTime = {
+  name: 'Добавление занятия с временем и напоминанием',
+  parameters: layout('997-17653'),
+  args: { ...AddToday.args, initialState: { ...withPlan, reminderMode: 'off' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: '19:00', exact: true }));
+    await canvas.findByRole('switch', { name: 'Включить напоминания для всех занятий' });
+  },
+};

@@ -48,7 +48,7 @@ export function Complex({ app }) {
     <ElasticScroll className="wk-complex__scroll wk-screen__scroll" scrollRef={ref}>
       <ComplexCover image={p.cover} title={p.title} onBack={back} onShare={missed ? undefined : share}
         liked={state.saved.includes(p.key)} onLike={missed ? undefined : () => toggleSaved(p.key)}
-        overline={view?.forSchedule ? 'Подбор для расписания' : catalog ? 'Подборки тренировок' : missed ? workoutLabel(session, today) : day ? relDate(day, today) : 'Разовое занятие'} imageStyle={{ y: imageY, scale: imageScale }}
+        overline={view?.forSchedule ? 'Подбор для расписания' : catalog ? 'Подборки тренировок' : missed || session?.time ? workoutLabel(session, today) : day ? relDate(day, today) : 'Разовое занятие'} imageStyle={{ y: imageY, scale: imageScale }}
         tags={[{ icon: 'clock', label: p.minutes + ' мин' }, { label: p.moves.length + ' ' + pluralize(p.moves.length, 'упражнение', 'упражнения', 'упражнений') }, { label: 'Без инвентаря' }]} />
       <section className="wk-complex__sheet">
         {state.limits && <NoticeCard title="У вас указаны физические ограничения" action="Посмотреть ограничения" onAction={() => go('limits')}>
@@ -279,7 +279,7 @@ export function Result({ app }) {
         </motion.div>}</AnimatePresence>
         {!focus && status === 'done' && next && <section className="wk-card wk-result-next">
           <h2>Сегодня ещё одно занятие</h2>
-          <WorkoutRow app={app} session={next} tone="muted" overline={next.reminder && next.reminder !== 'off' ? 'Сегодня · в ' + next.reminder + ', можно раньше' : 'Сегодня'} />
+          <WorkoutRow app={app} session={next} tone="muted" overline={next.time ? 'Сегодня · в ' + next.time : next.reminder && next.reminder !== 'off' ? 'Сегодня · в ' + next.reminder + ', можно раньше' : 'Сегодня'} />
         </section>}
         {status !== 'none' && <FeedbackCard state={sent ? 'thanks' : load === 'hard' ? 'details' : 'question'} load={load} onLoad={choose}
           next={nextAfterFeedback ? { date: shortDate(parse(nextAfterFeedback.day)).toLowerCase(), title: plans[nextAfterFeedback.key].title, meta: plans[nextAfterFeedback.key].meta } : undefined}

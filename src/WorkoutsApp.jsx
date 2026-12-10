@@ -10,6 +10,7 @@ import { Icon } from './components/Icon';
 import { LoadingImage } from './components/LoadingImage';
 import { Onboarding } from './components/Onboarding';
 import { Toast } from './components/Popup';
+import { WorkoutTimeFields, useWorkoutTiming } from './components/WorkoutTimeFields';
 import { ReminderModeOptions } from './components/ReminderModeOptions';
 import { Screen, ScreenHeader } from './components/Screen';
 import { ActionRow, ChoiceChip, ConfirmDialog, DateOption, OptionRow, ScheduleTip, SessionSummary, SettingRow, Sheet, SheetFooter, WeekdayToggle } from './components/Sheet';
@@ -27,10 +28,11 @@ import { Home, MonthLayer } from './screens/CalendarScreens';
 import { DeferredScreen } from './screens/DeferredScreen';
 import { emptyState, readStoredState, STORAGE_KEY } from './state';
 import { advanceWorkout, clock2 } from './workoutProgress';
+import { canScheduleWorkoutAt, earliestWorkoutTime } from './workoutTiming';
 
 export { emptyState } from './state';
 
-const isOneOffSheet = sheet => sheet === 'add' || sheet === 'add-reminder' || sheet === 'place' || sheet === 'place-confirm';
+const isOneOffSheet = sheet => sheet === 'add' || sheet === 'place' || sheet === 'place-confirm';
 
 const pickerArt = { 'body-20': scheduleArt.body, 'body-10': scheduleArt.short, 'balance-15': scheduleArt.balance, 'balance-10': scheduleArt.balance };
 const lazyScreen = (load, name) => lazy(() => load().then(screens => ({ default: screens[name] })));
@@ -377,8 +379,8 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     const sessions = selectSessions(selection.day, selection.ids);
     if (!sessions.length || to < todayKey || to === selection.day || sessionsOn(state, parse(to), today).length + sessions.length > DAY_LIMIT) return false;
     setState(current => sessions.reduce((next, session) => {
-      const { id, key, oneOff, reminder, entry } = session;
-      const moved = addSession(removeSession(next, session), to, { id, key, oneOff, reminder, movedFrom: selection.day });
+      const { id, key, oneOff, time, reminder, entry } = session;
+      const moved = addSession(removeSession(next, session), to, { id, key, oneOff, ...(time ? { time } : {}), reminder, movedFrom: selection.day });
       if (entry?.completed || entry?.checkpoint) moved.history = [{ ...entry, day: to, sessionId: id }, ...moved.history];
       return withScheduleUpdate(moved, 'moved', selection.day, to, todayKey, session);
     }, current));
@@ -402,7 +404,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     setTarget({ day });
     setSheet('add');
   }
-  function commitExtra(day, key, reminder) {
+  function commitExtra(day, key, { time, remind }) {
     if (!hasScheduleOn(state.schedule, todayKey)) {
       setMoving(null);
       setSheet('schedule');
@@ -412,10 +414,18 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       notify('Для этого дня нельзя добавить занятие');
       return;
     }
+    if (!canScheduleWorkoutAt(time, earliestWorkoutTime(day))) {
+      notify('Выберите время позже или добавьте занятие без времени');
+      return;
+    }
     const id = 'one-off:' + crypto.randomUUID();
-    setState(s => hasScheduleOn(s.schedule, todayKey) && sessionsOn(s, parse(day), today).length < DAY_LIMIT
-      ? addSession(s, day, { id, key, oneOff: true, reminder })
-      : s);
+    setState(current => {
+      if (!hasScheduleOn(current.schedule, todayKey) || sessionsOn(current, parse(day), today).length >= DAY_LIMIT) return current;
+      const reminder = time && remind ? time : 'off';
+      const settings = reminder !== 'off' && reminderMode(current).id === 'off'
+        ? { ...current, reminderMode: 'day' } : current;
+      return addSession(settings, day, { id, key, oneOff: true, time: time || null, reminder });
+    });
     if (screen !== 'home' || moving?.placeKey) home();
     setSheet(null); setMoving(null); showWeekDay(day); setFlash(id);
     if (expanded) {
@@ -423,9 +433,6 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       setMonthOffset((date.getFullYear() - today.getFullYear()) * 12 + date.getMonth() - today.getMonth());
     }
     haptic.success(); notify('Занятие добавлено на ' + dayMonth(parse(day)));
-  }
-  function placeComplex(key, day) {
-    commitExtra(day, key, day === todayKey ? 'off' : '09:00');
   }
   function toggleSaved(key) {
     const on = state.saved.includes(key);
@@ -455,7 +462,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       if (sheet === 'start-limits') setPendingRun(null);
       const backToManage = sheet === 'move' && moveParent.current &&
         !selectSessions(target?.day ?? todayKey, target?.ids).some(session => session.status === 'missed');
-      const parent = backToManage ? 'manage' : { replace: 'manage', 'reminder-mode': 'schedule', 'add-reminder': 'add' }[sheet];
+      const parent = backToManage ? 'manage' : { replace: 'manage', 'reminder-mode': 'schedule' }[sheet];
       if (sheet === 'schedule') draft.current = null;
       setSheet(parent ?? null);
       return;
@@ -473,7 +480,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   const app = { state, setState, today, todayKey, plan, week, todaysSessions, upcoming, weekPlanned, weekDone, go, back, home, sheet, setSheet, moveParent, notify,
     selected, setSelected, weekOffset, setWeekOffset, weekDir, setWeekDir, monthOffset, setMonthOffset, monthDir, setMonthDir, moving, setMoving,
     target, setTarget, view, run, setRun, startRun, resumeRun, finishRun, openComplex, chooseScheduleComplex, returnToComplex, openMonth, closeMonth,
-    manageSession, selectSessions, cancelSession, restoreCancelled, deleteCancelled, replaceComplex, placeComplex, pickPlaceDay, confirmPlaceDay, flash, moveSessions, openAdd, commitExtra, toggleSaved, showWeekDay,
+    manageSession, selectSessions, cancelSession, restoreCancelled, deleteCancelled, replaceComplex, pickPlaceDay, confirmPlaceDay, flash, moveSessions, openAdd, commitExtra, toggleSaved, showWeekDay,
     duration, setDuration, workoutType, setWorkoutType, sort, setSort, showUpcomingSession, upcomingTarget, setUpcomingTarget,
     mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, readAllReminders, showCalendarDay, movedHint, setMovedHint, planNotice, setPlanNotice, celebration, setCelebration,
     initialActionDate };
@@ -497,7 +504,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
           {sheet === 'place' && <PlaceSheet key="place" app={app} />}
           {sheet === 'place-confirm' && <PlaceDateConfirm key="place-confirm" app={app} />}
           {sheet === 'confirm-cancel' && <CancelDialog key="confirm-cancel" app={app} />}
-          {(sheet === 'add' || sheet === 'add-reminder') && <AddSessionSheet key="add" app={app} />}
+          {sheet === 'add' && <AddSessionSheet key="add" app={app} />}
           {sheet === 'sort' && <SortSheet key="sort" app={app} />}
           {sheet === 'collection-help' && <Sheet key="collection-help" title="Как выбрать комплекс" onClose={() => setSheet(null)} divider={false}
             footer={<SheetFooter primary="К подборкам" onPrimary={() => setSheet(null)} />}>
@@ -649,15 +656,8 @@ function SortSheet({ app }) {
   </Sheet>;
 }
 
-const remindersForExtra = [
-  { id: '09:00', label: 'Утром, в 9:00' },
-  { id: '19:00', label: 'Вечером, в 19:00' },
-  { id: 'off', label: 'Не напоминать' },
-];
-const reminderTime = time => time.startsWith('0') ? time.slice(1) : time;
-
 function AddSessionSheet({ app }) {
-  const { state, today, todayKey, selected, target, sheet, setSheet, commitExtra } = app;
+  const { state, today, todayKey, selected, target, setSheet, commitExtra } = app;
   const day = target?.day ?? selected ?? todayKey;
   const date = parse(day);
   const now = day === todayKey;
@@ -665,11 +665,9 @@ function AddSessionSheet({ app }) {
   const current = existing[0] && plans[existing[0].key];
   const [focus, setFocus] = useState(now && current?.focus === 'body' ? 'balance' : app.plan.focus);
   const [short, setShort] = useState(false);
-  const [reminder, setReminder] = useState(now && current ? '19:00' : '09:00');
+  const timing = useWorkoutTiming(day, reminderMode(state).id === 'off');
   const full = scheduleChoices.find(item => item.focus === focus);
   const plan = short ? plans[focus + '-10'] : full;
-  const nested = sheet === 'add-reminder';
-  const remindersOff = reminderMode(state).id === 'off';
   const repeat = now && current;
   const options = focuses.map(item => repeat
     ? { ...item, caption: item.id === current.focus ? 'Повторить ещё раз' : item.id === 'balance' ? 'Мягко разгрузит после силового' : item.caption }
@@ -677,14 +675,9 @@ function AddSessionSheet({ app }) {
   if (now && current?.focus === 'body') options.reverse();
   const close = () => setSheet(null);
   const title = now ? (current ? 'Ещё одно занятие' : 'Занятие на сегодня') : 'Занятие на ' + dayMonth(date);
-  return <Sheet title={nested ? 'Напоминание' : title} onClose={close}
-    onBack={nested ? () => setSheet('add') : undefined} divider={false}
-    footer={!nested && <SheetFooter primary={'Добавить на ' + (now ? 'сегодня' : dayMonth(date))}
-      disabled={existing.length >= DAY_LIMIT} onPrimary={() => commitExtra(day, plan.key, reminder)} />}>
-    {nested ? <>
-      <div className="wk-sheet-section"><h3>Когда напомнить?</h3></div>
-      <SheetChoices label="Время напоминания" mark={false} options={remindersForExtra} selected={reminder} onSelect={value => { setReminder(value); setSheet('add'); }} />
-    </> : <>
+  return <Sheet title={title} onClose={close} divider={false}
+    footer={<SheetFooter primary={'Добавить на ' + (now ? 'сегодня' : dayMonth(date))}
+      disabled={existing.length >= DAY_LIMIT || !timing.valid} onPrimary={() => commitExtra(day, plan.key, timing)} />}>
       <div className="wk-sheet-section">
         <h3>{now ? 'Что добавим на сегодня?' : 'Что потренируем?'}</h3>
         <p className="wk-secondary-sm">{current ? 'Уже есть: ' + existing.map(item => plans[item.key].title + ' · ' + plans[item.key].minutes + ' мин').join(', ')
@@ -696,9 +689,7 @@ function AddSessionSheet({ app }) {
         <button type="button" aria-pressed={short} onClick={() => { haptic.select(); setShort(true); }}>10 минут</button>
         <button type="button" aria-pressed={!short} onClick={() => { haptic.select(); setShort(false); }}>{full.minutes} минут</button>
       </div>
-      <SettingRow label="Напоминание" trailing={remindersOff ? 'none' : 'chevron'} value={remindersOff ? 'Выключены в настройках' : reminder === 'off' ? 'Не напоминать' : (now ? 'Сегодня' : dayMonth(date)) + ' в ' + reminderTime(reminder)}
-        icon="profile-bell" onClick={remindersOff ? undefined : () => setSheet('add-reminder')} divider={false} />
-    </>}
+      <WorkoutTimeFields timing={timing} />
   </Sheet>;
 }
 
@@ -835,19 +826,19 @@ function ReplaceSheet({ app }) {
 }
 
 function PlaceSheet({ app }) {
-  const { state, today, todayKey, view, setSheet, placeComplex, pickPlaceDay } = app;
+  const { state, today, todayKey, view, setSheet, commitExtra, pickPlaceDay } = app;
   const p = plans[view?.key] ?? app.plan;
   const [to, setTo] = useState(app.initialActionDate);
   const options = Array.from({ length: 3 }, (_, i) => addDays(today, i));
   const busy = to ? sessionsOn(state, parse(to), today).length : 0;
   const label = key => key === todayKey ? 'сегодня' : dayMonth(parse(key));
-  const mode = reminderMode(state).id;
+  const timing = useWorkoutTiming(to, reminderMode(state).id === 'off');
   return <Sheet title="Добавить в календарь" onClose={() => setSheet(null)} divider={false}
-    footer={<SheetFooter primary={to ? 'Добавить на ' + label(to) : 'Выберите день'} disabled={!to || busy >= DAY_LIMIT}
-      onPrimary={() => placeComplex(p.key, to)} />}>
+    footer={<SheetFooter primary={to ? 'Добавить на ' + label(to) : 'Выберите день'} disabled={!to || busy >= DAY_LIMIT || !timing.valid}
+      onPrimary={() => commitExtra(to, p.key, timing)} />}>
     <SessionSummary image={p.thumb} overline="Разовое занятие" title={p.title} caption={p.meta} />
     <div className="wk-sheet-section"><h3>На какой день?</h3>
-      <p className="wk-secondary-sm">{to && to !== todayKey && mode !== 'off' ? 'Напомним в 9:00 в день занятия.' : 'Добавим отдельное занятие в расписание.'}</p>
+      <p className="wk-secondary-sm">Добавим отдельное занятие в расписание.</p>
     </div>
     <div className="wk-date-options">
       {options.map((date, i) => {
@@ -858,6 +849,7 @@ function PlaceSheet({ app }) {
       })}
       <DateOption state="other" onClick={() => pickPlaceDay(p.key)} />
     </div>
+    {to && busy < DAY_LIMIT && <WorkoutTimeFields timing={timing} />}
     {busy > 0 && <p className="wk-move-warning"><Icon name="info" size={18} />
       {to === todayKey ? 'Сегодня' : dayMonth(parse(to))} уже запланировано {countLabel(busy)}.
     </p>}
@@ -865,19 +857,21 @@ function PlaceSheet({ app }) {
 }
 
 function PlaceDateConfirm({ app }) {
-  const { state, today, todayKey, target, view, setSheet, pickPlaceDay, placeComplex } = app;
+  const { state, today, todayKey, target, view, setSheet, pickPlaceDay, commitExtra } = app;
   const day = target?.day ?? todayKey;
   const date = parse(day);
   const p = plans[view?.key] ?? app.plan;
   const full = sessionsOn(state, date, today).length >= DAY_LIMIT;
   const dayName = weekdayFull[weekday(date)];
+  const timing = useWorkoutTiming(day, reminderMode(state).id === 'off');
   return <Sheet title="Добавить в календарь" divider={false} onClose={() => setSheet(null)} onBack={() => pickPlaceDay(p.key, day)}
-    footer={<SheetFooter primary="Добавить занятие" disabled={full} onPrimary={() => placeComplex(p.key, day)} />}>
+    footer={<SheetFooter primary="Добавить занятие" disabled={full || !timing.valid} onPrimary={() => commitExtra(day, p.key, timing)} />}>
     <SessionSummary image={p.thumb} overline="Разовое занятие" title={p.title} caption={p.meta} />
     <div className="wk-sheet-section">
       <h3>{dayName[0].toUpperCase() + dayName.slice(1)}, {dayMonth(date)}</h3>
       <p className="wk-secondary-sm">{full ? 'На этот день уже запланировано три занятия.' : 'Добавим одно занятие. Расписание на другие дни сохранится.'}</p>
     </div>
+    {!full && <WorkoutTimeFields timing={timing} />}
   </Sheet>;
 }
 

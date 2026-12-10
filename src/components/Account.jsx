@@ -8,7 +8,7 @@ import { Screen, ScreenHeader } from './Screen';
 import { ElasticScroll } from './ElasticScroll';
 import { cancelledSessionsOn, DAY_LIMIT, formatWeekdayDay, monthGenitive, parse, sessionsOn, weekdayTitle } from '../calendar';
 import { plans } from '../data';
-import { reminderMode } from '../reminders';
+import { reminderMode, scheduledReminders } from '../reminders';
 export { ReminderModeOptions } from './ReminderModeOptions';
 
 function AccountPage({ app, title, action, footer, children }) {
@@ -187,9 +187,11 @@ const dateLabel = (day, short = false) => {
 
 function reminderContents(item) {
   if (item.type === 'workout') {
+    if (item.scheduled) return { icon: 'profile-bell', tone: 'blue', title: item.plan.title,
+      caption: formatWeekdayDay(parse(item.day)) + ' · ' + item.plan.minutes + ' мин' };
     const title = item.offset ? 'Завтра — ' + item.plan.title : 'Тренировка сегодня';
     const caption = item.offset ? formatWeekdayDay(parse(item.day)) + ' · ' + item.plan.minutes + ' минут.' + (item.nextMorning ? ' Напомним утром' : '')
-      : item.plan.title + ' · ' + item.plan.minutes + ' мин.' + (item.time === '09:00' ? ' Лучше начать до 20:00' : '');
+      : item.plan.title + ' · ' + item.plan.minutes + ' мин' + (item.workoutTime ? ' · в ' + item.workoutTime : item.time === '09:00' ? '. Лучше начать до 20:00' : '.');
     return { icon: item.offset ? 'reminder-calendar' : 'profile-bell', tone: 'blue', title, caption };
   }
   if (item.type === 'streak') {
@@ -202,13 +204,17 @@ function reminderContents(item) {
     return { icon: 'sparkles', title: 'Новое в подборках', caption: item.caption };
   }
   return { icon: 'reminder-calendar', tone: 'yellow', title: item.type === 'moved' ? 'Занятие перенесено' : 'Занятие отменено',
-    caption: item.to ? 'С ' + dateLabel(item.from) + ' на ' + dateLabel(item.to) + ' — недельный план не изменился' : dateLabel(item.from) };
+    caption: item.to ? 'С ' + dateLabel(item.from) + ' на ' + dateLabel(item.to) + (item.time ? ' в ' + item.time : ' — недельный план не изменился') : dateLabel(item.from) };
 }
 
 export function ReminderRow({ item, onClick, onStart, onMove, onRestore, compact = false }) {
   const { icon, tone, title, caption } = reminderContents(item);
   const Content = onClick ? 'button' : 'div';
   const isChange = item.type === 'moved' || item.type === 'cancelled';
+  const eventTime = isChange ? null : item.time;
+  const meta = eventTime
+    ? (item.workoutTime || item.scheduled ? eventTime : eventTime.replace(/^0/, ''))
+    : dateLabel(item.created ?? item.day, true);
   return <article className="wk-notification" data-unread={item.unread || undefined} data-type={item.type}
     data-compact={compact || undefined} data-change={compact && isChange || undefined}>
     <Content className="wk-notification__body" type={onClick ? 'button' : undefined} onClick={onClick}>
@@ -217,7 +223,7 @@ export function ReminderRow({ item, onClick, onStart, onMove, onRestore, compact
         {onClick && isChange && <span className={compact ? 'wk-notification__link' : 'wk-sr-only'}>Показать в календаре</span>}
         {onClick && compact && item.type === 'workout' && <span className="wk-notification__link">Открыть тренировку</span>}
       </span>
-      <span className="wk-notification__meta">{!(compact && isChange) && <span>{item.time ? item.time.replace(/^0/, '') : dateLabel(item.created ?? item.day, true)}</span>}
+      <span className="wk-notification__meta">{!(compact && isChange) && <span>{meta}</span>}
         {item.unread && <span className="wk-notification__dot" aria-label="Не прочитано" />}
       </span>
     </Content>
@@ -242,6 +248,7 @@ export function RemindersScreen({ app }) {
   const { state, go, readReminder, readAllReminders, openComplex, showCalendarDay, today, todayKey, reminders, startRun, manageSession, restoreCancelled } = app;
   const settings = () => go('reminder-settings');
   const open = item => {
+    if (item.scheduled) { showCalendarDay(item.day); return; }
     readReminder(item.id);
     if (item.type === 'workout') { openComplex(item.plan.key, item.day, item.sessionId); return; }
     if (item.type === 'collection') { go('explore'); return; }
@@ -253,6 +260,7 @@ export function RemindersScreen({ app }) {
     showCalendarDay(destination ?? item.from, item.type === 'moved' ? item : null);
   };
   const off = reminderMode(state).id === 'off';
+  const scheduled = scheduledReminders(state, today);
   const todayItems = reminders.filter(item => item.created === todayKey);
   const earlier = reminders.filter(item => item.created !== todayKey);
   const unread = reminders.some(item => item.unread);
@@ -273,10 +281,14 @@ export function RemindersScreen({ app }) {
   const readAll = unread && <button type="button" className="wk-link" onClick={readAllReminders}>Отметить все прочитанными</button>;
   return <AccountPage app={app} title="Уведомления"
     action={<IconButton icon="reminder-settings" label="Настройки напоминаний" onClick={settings} />}>
-    {!reminders.length ? <ReminderEmpty off={off} onClick={off ? settings : () => showCalendarDay(todayKey)} /> : <>
+    {!reminders.length && !scheduled.length ? <ReminderEmpty off={off} onClick={off ? settings : () => showCalendarDay(todayKey)} /> : <>
       {todayItems.length > 0 && <section className="wk-notifications">
         <div className="wk-section__head"><h2>Сегодня</h2>{readAll}</div>
         {todayItems.map(row)}
+      </section>}
+      {scheduled.length > 0 && <section className="wk-notifications">
+        <div className="wk-section__head"><h2>Запланировано</h2></div>
+        {scheduled.map(row)}
       </section>}
       {earlier.length > 0 && <section className="wk-notifications">
         <div className="wk-section__head"><h2>Ранее</h2>{!todayItems.length && readAll}</div>

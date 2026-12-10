@@ -832,3 +832,27 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-day-dock .wk-resume-panel { padding: 2px 4px 6px; }
 
 .wk-session-actions { display: flex; flex: none; align-items: center; gap: 4px; margin-inline-end: 4px; }
+
+.wk-workout-time { display: grid; gap: 8px; min-width: 0; }
+.wk-workout-time__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wk-workout-time__header h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--wk-type-row-title); }
+.wk-workout-time__header > .wk-link { min-height: 44px; }
+.wk-workout-time__choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.wk-workout-time__choices > button { flex: 1 0 auto; justify-content: center; min-height: 44px; padding-inline: 10px; }
+.wk-workout-time__input, .wk-workout-time__reminder {
+  min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  border-radius: var(--wk-radius-control); background: var(--wk-bg-secondary);
+}
+.wk-workout-time__input { justify-content: space-between; }
+.wk-workout-time__input input {
+  width: 7.5em; max-width: 50%; min-height: 44px; padding-inline: 8px;
+  border: 1px solid var(--wk-border-divider); border-radius: var(--wk-radius-button-small);
+  background: var(--wk-bg-surface); color: var(--wk-text-primary); font: inherit; font-variant-numeric: tabular-nums;
+}
+.wk-workout-time__reminder > div { flex: 1; min-width: 0; }
+.wk-workout-time__reminder strong { font: var(--wk-type-body); font-weight: 600; }
+.wk-workout-time__reminder p { margin: 2px 0 0; }
+.wk-workout-time__reminder > .wk-icon, .wk-workout-time__reminder > .wk-toggle { flex: none; }
+.wk-workout-time__reminder > .wk-toggle { min-height: 44px; align-content: center; }
+.wk-workout-time__error { font: var(--wk-type-caption); margin: 0; color: var(--wk-action-destructive); }
+.wk-workout-time__reminder > .wk-toggle span { inset-block: 6px 7px; }

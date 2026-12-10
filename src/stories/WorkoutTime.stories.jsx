@@ -20,3 +20,10 @@ export const Selection = {
     <Specimen label="Напоминания выключены" width={360} surface="white"><div style={{ width: '100%' }}><TimingExample time="19:00" off /></div></Specimen>
   </Gallery>,
 };
+
+export const ExactTime = {
+  name: 'Точное время на барабанах',
+  render: () => <Specimen label="Точное время" width={360} surface="white">
+    <div style={{ width: '100%' }}><TimingExample time="17:45" /></div>
+  </Specimen>,
+};

@@ -9,7 +9,15 @@ test('saves custom workout time, then enables reminders explicitly', async ({ pa
   const reminder = sheet.getByRole('switch', { name: 'Включить напоминания для всех занятий' });
   await expect(reminder).not.toBeChecked();
   await sheet.getByRole('button', { name: 'Другое', exact: true }).click();
-  await sheet.getByLabel('Точное время').fill('17:45');
+  const wheel = sheet.getByRole('group', { name: 'Точное время' });
+  const hours = wheel.getByRole('spinbutton', { name: 'Часы' });
+  const minutes = wheel.getByRole('spinbutton', { name: 'Минуты' });
+  await expect(hours).toHaveAttribute('aria-valuenow', '19');
+  await hours.press('ArrowDown');
+  await hours.press('ArrowDown');
+  await expect(hours).toHaveAttribute('aria-valuenow', '17');
+  await minutes.evaluate(column => { column.scrollTop = 45 * column.firstElementChild.offsetHeight; });
+  await expect(minutes).toHaveAttribute('aria-valuenow', '45');
   await reminder.press('Space');
   await expect(reminder).toBeChecked();
   await sheet.getByRole('button', { name: 'Добавить на сегодня', exact: true }).click();
@@ -17,6 +25,26 @@ test('saves custom workout time, then enables reminders explicitly', async ({ pa
   await page.getByRole('button', { name: 'Уведомления', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Уведомления', exact: true })).toBeVisible();
   await expect(page.locator('.wk-notification').filter({ hasText: 'Тренировка сегодня' }).filter({ hasText: '17:45' })).toBeVisible();
+});
+
+test('leaves only available times on the wheels when scheduling for today', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 3, 17, 31));
+  await page.goto(story('add-workout-time'));
+  const sheet = page.getByRole('dialog', { name: 'Ещё одно занятие' });
+  await sheet.getByRole('button', { name: 'Другое', exact: true }).click();
+  const hours = sheet.getByRole('spinbutton', { name: 'Часы' });
+  const minutes = sheet.getByRole('spinbutton', { name: 'Минуты' });
+  await expect(hours).toHaveAttribute('aria-valuemin', '17');
+  await hours.press('Home');
+  await expect(minutes).toHaveAttribute('aria-valuemin', '31');
+  await expect(minutes).toHaveAttribute('aria-valuenow', '31');
+  await minutes.press('ArrowDown');
+  await expect(minutes).toHaveAttribute('aria-valuenow', '31');
+  await hours.press('ArrowUp');
+  await expect(minutes).toHaveAttribute('aria-valuemin', '0');
+  await minutes.press('Home');
+  await expect(minutes).toHaveAttribute('aria-valuetext', '00');
+  await expect(sheet.getByRole('button', { name: 'Добавить на сегодня', exact: true })).toBeEnabled();
 });
 
 test('keeps training time on Home with reminders off and opens a future reminder date', async ({ page }) => {

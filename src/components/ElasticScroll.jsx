@@ -41,6 +41,7 @@ export function useElasticBottom(scroller, content) {
 
     const onTouchStart = event => {
       clearTimeout(wheelTimer);
+      if (event.target.closest?.('[data-contained-scroll]')) { cancelTouch(); return; }
       if (event.touches.length !== 1) { cancelTouch(); return; }
       const { clientX: x, clientY: y } = event.touches[0];
       touch = { x, y, last: y, vertical: false };
@@ -65,7 +66,7 @@ export function useElasticBottom(scroller, content) {
       stretch(delta, event, bottom, bottom - view.scrollTop);
     };
     const onWheel = event => {
-      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      if (event.ctrlKey || event.target.closest?.('[data-contained-scroll]') || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       const bottom = bounds();
       if (bottom - view.scrollTop <= 1 && !travel && offset.get() > 0) {
         travel = -RESISTANCE * Math.log1p(-offset.get() / LIMIT);

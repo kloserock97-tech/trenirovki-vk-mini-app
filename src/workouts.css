@@ -851,16 +851,29 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-workout-time__header > .wk-link { min-height: 44px; }
 .wk-workout-time__choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .wk-workout-time__choices > button { flex: 1 0 auto; justify-content: center; min-height: 44px; padding-inline: 10px; }
-.wk-workout-time__input, .wk-workout-time__reminder {
+.wk-workout-time__reminder {
   min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px;
   border-radius: var(--wk-radius-control); background: var(--wk-bg-secondary);
 }
-.wk-workout-time__input { justify-content: space-between; }
-.wk-workout-time__input input {
-  width: 7.5em; max-width: 50%; min-height: 44px; padding-inline: 8px;
-  border: 1px solid var(--wk-border-divider); border-radius: var(--wk-radius-button-small);
-  background: var(--wk-bg-surface); color: var(--wk-text-primary); font: inherit; font-variant-numeric: tabular-nums;
-}
+.wk-time-wheel { min-width: 0; padding: 8px; border-radius: var(--wk-radius-button-large); background: var(--wk-bg-secondary); }
+.wk-time-wheel__labels { display: grid; grid-template-columns: 1fr 1fr; text-align: center;
+  color: var(--wk-text-secondary); font: var(--wk-type-caption); }
+.wk-time-wheel__face { position: relative; display: grid; align-items: center;
+  grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); }
+.wk-time-wheel__face::before { position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%);
+  height: var(--wk-time-wheel-row); border-radius: var(--wk-radius-control); background: var(--wk-bg-surface);
+  content: ''; pointer-events: none; }
+.wk-time-wheel__column { position: relative; height: calc(5 * var(--wk-time-wheel-row));
+  padding-block: calc(2 * var(--wk-time-wheel-row)); overflow-x: hidden; overflow-y: auto;
+  scroll-snap-type: y mandatory; overscroll-behavior-y: contain; scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);
+  font: var(--wk-type-section); font-variant-numeric: tabular-nums; user-select: none; touch-action: pan-y; }
+.wk-time-wheel__column::-webkit-scrollbar { display: none; }
+.wk-time-wheel__option { display: grid; place-items: center; height: var(--wk-time-wheel-row);
+  scroll-snap-align: center; color: var(--wk-text-tertiary); cursor: pointer; }
+.wk-time-wheel__option[data-selected] { color: var(--wk-text-primary); }
+.wk-time-wheel__column:focus-visible .wk-time-wheel__option[data-selected] { color: var(--wk-text-accent); }
+.wk-time-wheel__separator { position: relative; text-align: center; font: var(--wk-type-section); color: var(--wk-text-secondary); }
 .wk-workout-time__reminder > div { flex: 1; min-width: 0; }
 .wk-workout-time__reminder strong { font: var(--wk-type-body); font-weight: 600; }
 .wk-workout-time__reminder p { margin: 2px 0 0; }

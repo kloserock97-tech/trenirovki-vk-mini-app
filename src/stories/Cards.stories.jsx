@@ -9,6 +9,21 @@ const body = plans['body-20'];
 
 export default { title: 'Компоненты/Карточки и списки' };
 
+function WeeklyProgressExamples() {
+  return <Specimen label="Сводка недели" note="0 из 2 / 1 из 2 / 2 из 2" surface="none" width={361}>
+      <div style={{ display: 'grid', gap: 8, width: '100%' }}>
+        <WeekSummary done={0} total={2} caption="Первое — сегодня, 20 минут" />
+        <WeekSummary done={1} total={2} caption="Следующее — пт, 4 декабря" kind="balance" />
+        <WeekSummary done={2} total={2} caption="На этой неделе всё" />
+      </div>
+    </Specimen>;
+}
+
+export const WeeklyProgress = {
+  name: 'Сводка недели · круговой прогресс',
+  render: () => <Gallery title="Итоги недели"><WeeklyProgressExamples /></Gallery>,
+};
+
 export const Cards = {
   name: 'Карточки на главной',
   parameters: { docs: { description: { story: '[Паттерн карточки занятия в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=1023-18982)' } } },
@@ -56,13 +71,7 @@ export const Cards = {
         { id: 'two', image: plans['balance-15'].thumb, title: 'Подвижность и баланс', caption: '15 мин', restoreDisabled: true, onRestore: () => {}, onDelete: () => {} },
       ]} /></div>
     </Specimen>
-    <Specimen label="Сводка недели" note="0 из 2 / 1 из 2 / 2 из 2" surface="none" width={361}>
-      <div style={{ display: 'grid', gap: 8, width: '100%' }}>
-        <WeekSummary done={0} total={2} caption="Первое — сегодня, 20 минут" />
-        <WeekSummary done={1} total={2} caption="Следующее — пт, 4 декабря" kind="balance" />
-        <WeekSummary done={2} total={2} caption="На этой неделе всё" />
-      </div>
-    </Specimen>
+    <WeeklyProgressExamples />
   </Gallery>,
 };
 

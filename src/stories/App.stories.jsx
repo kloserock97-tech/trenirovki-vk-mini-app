@@ -190,6 +190,17 @@ export const TodayAllDone = {
     await canvas.findByRole('heading', { name: 'Ближайшее занятие' });
   },
 };
+export const WeekComplete = {
+  name: 'Главная · недельный план выполнен',
+  args: {
+    today: '2026-12-04',
+    initialState: { ...withPlan, history: [
+      ...doneToday.history,
+      { day: '2026-12-04', key: 'body-20', sessionId: 'schedule:2026-12-04', completed: 5, total: 5 },
+    ] },
+  },
+  play: async ({ canvas }) => { await canvas.findByText('2 из 2 занятий'); },
+};
 export const DoubleMonth = { name: '1.20.2 · Месяц · два занятия', args: { initialState: doubleToday, initialScreen: 'month' }, parameters: layout('1510-26992') };
 export const ResultNext = { name: '2.8.3 · Результат и следующее занятие', args: {
   initialState: { ...doubleToday, history: doneToday.history }, initialScreen: 'result',

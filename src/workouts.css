@@ -535,11 +535,11 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-progress { display: flex; gap: 4px; }
 .wk-segment { flex: 1; height: 4px; border-radius: 2px; background: rgba(13, 13, 13, .14); overflow: hidden; position: relative; }
 .wk-segment i { position: absolute; inset: 0; transform-origin: left; background: var(--wk-accent); border-radius: inherit; }
-/* Keep the image inside the area measured below the header, even when its title wraps. */
-.wk-player__artwork { position: relative; align-self: start; height: min(calc(100% - 8px), max(72%, 220px)); margin-top: 8px;
+/* Fade the poster into the screen background at the start of the row below the progress bar. */
+.wk-player__artwork { position: relative; align-self: start; height: min(100%, max(72%, 220px));
   overflow: hidden; pointer-events: none;
-  -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 92%, transparent);
-  mask-image: linear-gradient(transparent, #000 7%, #000 92%, transparent); }
+  -webkit-mask-image: linear-gradient(transparent, #000 min(18%, 56px), #000 92%, transparent);
+  mask-image: linear-gradient(transparent, #000 min(18%, 56px), #000 92%, transparent); }
 .wk-player__artwork .wk-media { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; background: transparent;
   -webkit-mask-image: radial-gradient(ellipse 76% 68% at 50% 50%, #000 59%, transparent 96%);
   mask-image: radial-gradient(ellipse 76% 68% at 50% 50%, #000 59%, transparent 96%); }

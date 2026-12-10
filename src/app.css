@@ -91,7 +91,8 @@
 
 /* Player keeps foreground artwork and scrolling exercise in the row below the header. */
 .wk-screen--player { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); padding-bottom: 0;
-  overflow: hidden; overflow: clip; background: linear-gradient(155deg, #c1c3d8 0%, #d5cedd 43%, #f1e1df 74%, var(--wk-bg-surface) 100%); }
+  overflow: hidden; overflow: clip;
+  background: linear-gradient(180deg, var(--wk-bg-screen), #d8d5e5 34%, #f1e1df 68%, var(--wk-bg-surface)); }
 .wk-screen--player-unavailable { background: #e8e8e8; }
 .wk-screen--player .wk-player-header { position: relative; grid-area: 1 / 1; z-index: 7; }
 .wk-screen--player .wk-player__scroll, .wk-screen--player .wk-player__artwork { grid-area: 2 / 1; }

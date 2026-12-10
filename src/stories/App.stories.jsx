@@ -595,14 +595,20 @@ export const CalendarNearDays = {
 
 export const MissedSelectedDay = {
   name: "3.16 · Пропущенное занятие",
-  args: { initialState: earlierPlan, initialSelected: '2026-11-26' },
+  args: { today: '2026-12-11', initialState: earlierPlan, initialSelected: '2026-12-10' },
   parameters: layout('230-5469'),
 };
 
 export const MissedMonth = {
   name: "3.17 · Месяц · Пропущенное занятие",
-  args: monthAt('2026-11-26', earlierPlan),
+  args: { ...monthAt('2026-12-10', earlierPlan), today: MissedSelectedDay.args.today },
   parameters: layout('859-23376'),
+};
+
+export const MissedComplex = {
+  name: 'Пропущенное занятие · карточка комплекса',
+  args: { ...MissedSelectedDay.args, initialScreen: 'complex',
+    initialView: { key: 'body-20', day: '2026-12-10', sessionId: 'schedule:2026-12-10' } },
 };
 
 export const MoveThursdayChosen = {

@@ -182,10 +182,10 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
 }
 
 /** Календарь / Док дня — selected-day card under the month. Content cross-fades when the day changes. */
-export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onAdd, onResume, setupLabel, onSetup, iconActions = false, children }) {
-  const primary = onResume ?? onStart;
-  const primaryLabel = onResume ? 'Продолжить тренировку' : variant === 'missed' ? 'Сделать сейчас' : 'Начать тренировку';
-  const shortLabel = onResume ? 'Продолжить' : variant === 'missed' ? 'Сделать' : 'Начать';
+export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onAdd, onResume, onMove, setupLabel, onSetup, iconActions = false, children }) {
+  const primary = onMove ?? onResume ?? onStart;
+  const primaryLabel = onMove ? 'Перенести занятие' : onResume ? 'Продолжить тренировку' : 'Начать тренировку';
+  const shortLabel = onMove ? 'Перенести' : onResume ? 'Продолжить' : 'Начать';
   const addLabel = variant === 'free' ? 'Добавить занятие' : 'Добавить ещё занятие';
   return <motion.article className="wk-day-dock" data-variant={variant}
     initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={spring}>

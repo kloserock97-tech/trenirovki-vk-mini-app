@@ -42,8 +42,8 @@ export const Cards = {
           <ResumePanel variant="secondary" />
         </div>
         <div className="wk-session-progress">
-          <SessionRow image={body.thumb} status="missed" overline="Пропущено · чт, 10 декабря" title={body.title} caption={body.meta} onClick={() => {}} />
-          <div className="wk-resume-panel"><Button size="medium" block variant="secondary" icon="calendar">Перенести занятие</Button></div>
+          <SessionRow image={body.thumb} status="missed" overline="Пропущено · чт, 10 декабря" title={body.title} caption={body.meta} />
+          <div className="wk-resume-panel"><Button size="medium" block variant="secondary">Перенести занятие</Button></div>
         </div>
       </div>
     </Specimen>

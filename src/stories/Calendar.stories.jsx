@@ -124,7 +124,7 @@ export const Dock = {
       <DayDock variant="free" dateLabel="Сб, 5 декабря" title="Сначала составьте расписание"
         caption="После этого можно добавить разовое занятие." setupLabel="Составить расписание" onSetup={() => {}} />
     </Specimen>
-    <Specimen label="Пропущено" surface="none" width={360}><DayDock variant="missed" dateLabel="Пт, 27 ноября" title="Занятие на всё тело" caption="Пропущено · 20 мин" image={covers.thumb} onOpen={() => {}} /></Specimen>
+    <Specimen label="Пропущено · только перенос" surface="none" width={360}><DayDock variant="missed" dateLabel="Пропущено · чт, 10 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" image={covers.thumb} onMove={() => {}} /></Specimen>
     <Specimen label="Выполнено" surface="none" width={360}><DayDock variant="done" dateLabel="Чт, 26 ноября" title="Занятие на всё тело" caption="Выполнено · 20 мин" image={covers.thumb} onOpen={() => {}} /></Specimen>
   </Gallery>,
 };

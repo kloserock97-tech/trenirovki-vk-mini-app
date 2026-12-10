@@ -135,7 +135,6 @@
 .wk-home__head { transition: color .5s, box-shadow .5s; }
 .wk-home__head[data-celebrate] { color: #fff; box-shadow: 0 10px 28px rgba(0, 80, 200, .22); }
 .wk-home__head[data-celebrate] :is(.wk-home__topbar, .wk-week) { background: transparent; }
-.wk-home__head[data-celebrate] .wk-week { box-shadow: none; }
 .wk-home__head[data-celebrate] :is(h1, h2) { color: #fff; }
 .wk-home__head :is(h1, h2) { transition: color .5s; }
 .wk-home__head[data-celebrate] .wk-topbar .wk-icon-button--plain { color: var(--wk-text-on-accent); }

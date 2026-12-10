@@ -26,9 +26,16 @@
 }
 .wk-home__week .wk-week {
   --wk-week-progress: inherit;
+  position: relative;
   border-end-start-radius: calc(var(--wk-radius-sheet) * var(--wk-week-expanded));
   border-end-end-radius: calc(var(--wk-radius-sheet) * var(--wk-week-expanded));
+  box-shadow: none;
+}
+/* Clip the shadow itself so it cannot darken the header or clip the date chips. */
+.wk-home__head:not([data-celebrate]) .wk-home__week .wk-week::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   box-shadow: 0 1px 0 var(--wk-border-divider), 0 8px 24px rgba(0, 0, 0, .05);
+  clip-path: inset(0 -24px -32px);
 }
 .wk-home__main { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .wk-home__content { gap: 0; }

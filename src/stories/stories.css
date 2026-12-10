@@ -68,8 +68,7 @@
   .wk-onboarding-preview__led[data-pulse] { animation: none; }
 }
 
-.wk-button-matrix { display: grid; width: 100%; grid-template-columns: minmax(58px, 1fr) repeat(3, minmax(0, auto)); gap: 8px; align-items: center; }
-.wk-button-matrix[data-text-only] { grid-template-columns: minmax(58px, 1fr) repeat(2, minmax(0, auto)); }
+.wk-button-matrix { display: grid; width: 100%; grid-template-columns: minmax(58px, 1fr) repeat(2, minmax(0, auto)); gap: 8px; align-items: center; }
 .wk-button-matrix small { color: var(--wk-text-secondary); }
 .wk-button-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .wk-toast-preview { position: relative; min-height: 160px; }

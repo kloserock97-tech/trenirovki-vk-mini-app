@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { Button } from '../components/Button';
 import { CatalogFilter } from '../components/CatalogFilter';
-import { CalendarWorkoutCard, CancelledList, CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, EmptyList, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ResumePanel, ScheduledCard, ScheduleSection, SessionRow, WeekSummary } from '../components/Cards';
+import { CancelledList, CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, EmptyList, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ResumePanel, ScheduledCard, ScheduleSection, SessionRow, WeekSummary } from '../components/Cards';
 import { covers, plans } from '../data';
 
 const body = plans['body-20'];
@@ -21,9 +21,6 @@ export const Cards = {
     </Specimen>
     <Specimen label="Уведомление / План составлен" surface="none" width={361}>
       <div style={{ width: '100%' }}><PlanSavedNotice caption="2 тренировки в неделю" /></div>
-    </Specimen>
-    <Specimen label="Карточка / Календарь тренировок" surface="none" width={361}>
-      <CalendarWorkoutCard title="Тренировка завтра" caption="Занятие на всё тело · 20 мин" onOpen={() => {}} />
     </Specimen>
     <Specimen label="Карточка / Уведомление" surface="none" width={361}>
       <NoticeCard title="Уточните физические ограничения" action="Уточнить ограничения">Укажите травмы или движения, которых вам нужно избегать.</NoticeCard>
@@ -155,15 +152,6 @@ export const Complex = {
 export const Lists = {
   name: 'Списки',
   render: () => <Gallery title="Строки списков" columns={2}>
-    <Specimen label="Список / День" note="сегодня · запланировано · свободно · выполнено · пропущено" surface="white" width={393}>
-      <div style={{ width: '100%' }}>
-        <DayRow weekday="чт" date={3} title="Занятие на всё тело" caption="Сегодня · 20 мин" state="today" />
-        <DayRow weekday="пт" date={4} title="Занятие на всё тело" caption="Завтра · 20 мин" state="planned" />
-        <DayRow weekday="сб" date={5} title="Свободный день" state="free" />
-        <DayRow weekday="чт" date={26} title="Занятие на всё тело" caption="Выполнено · 5 из 5" state="done" />
-        <DayRow weekday="пт" date={27} title="Занятие на всё тело" caption="Пропущено" state="missed" />
-      </div>
-    </Specimen>
     <Specimen label="Строка списка" note="навигация" surface="white" width={393}>
       <div style={{ width: '100%' }}>
         <ListRow icon="list" title="Мой комплекс" caption="Занятие на всё тело · 20 мин" />

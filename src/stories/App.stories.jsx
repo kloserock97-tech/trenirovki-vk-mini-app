@@ -41,9 +41,15 @@ const layout = node => ({
   docs: { description: { story: '[Экран в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=' + node + ')' } },
 });
 
-export const Welcome = { name: 'Первый вход', args: { initialScreen: 'welcome' }, parameters: { ...layout('1402-25907'), fitPhone: true } };
 export const FirstVisit = { name: '1.2 · Главная до настройки', args: { initialState: {} }, parameters: layout('229-45') };
-export const Schedule = { name: '1.3 · Расписание · выбран сегодняшний день', args: { initialState: {}, initialSheet: 'schedule' }, parameters: layout('229-172') };
+export const Schedule = {
+  name: '1.3 · Расписание и анимация сохранения',
+  args: { initialState: {}, initialSheet: 'schedule' },
+  parameters: {
+    fitPhone: true,
+    docs: { description: { story: 'Нажмите «Сохранить расписание», чтобы увидеть, как кольцо замыкается, а зелёная галочка подпрыгивает и опускается на место виджета. [Экран в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=229-172)' } },
+  },
+};
 export const Today = { name: '1.4 · Сегодня · занятие в плане', args: { initialState: withPlan }, parameters: layout('229-362') };
 export const CalendarOnScroll = {
   name: 'Главная · календарь при прокрутке',
@@ -54,14 +60,6 @@ export const CalendarOnScroll = {
   },
 };
 export const PlanReady = { name: '1.8 · Виджет «План составлен»', args: { initialState: newPlan, initialPlanNotice: 'docked' }, parameters: layout('230-5867') };
-export const PlanSaveFlow = {
-  name: '1.8 · Сохранение плана · отскок',
-  args: { initialState: {}, initialSheet: 'schedule' },
-  parameters: {
-    fitPhone: true,
-    docs: { description: { story: 'Нажмите «Сохранить расписание», чтобы увидеть, как кольцо замыкается, а зелёная галочка подпрыгивает и опускается на место виджета.' } },
-  },
-};
 export const Month = { name: '1.9 · Месяц', args: { initialState: withPlan, initialScreen: 'month' }, parameters: layout('859-24102') };
 export const Pick = { name: '1.13 · Подбор комплекса', args: { initialState: {}, initialSheet: 'pick' }, parameters: layout('230-6810') };
 export const SchedulePicker = { name: '1.17 · Комплексы для расписания', args: { initialScreen: 'schedule-picker', initialState: withPlan }, parameters: layout('230-7038') };
@@ -195,7 +193,7 @@ export const MoveOccupied = { name: '4.6 · Перенос на день с др
   },
 };
 export const CancelWorkout = { name: '4.8 · Подтверждение отмены занятия', args: { ...Today.args, initialSheet: 'confirm-cancel' }, parameters: layout('229-2669') };
-export const Explore = { name: '6.14 · Подборки · все комплексы', args: { initialScreen: 'explore', initialState: withPlan }, parameters: { ...layout('230-8721'), fitPhone: true } };
+export const Explore = { name: '6.14 · Подборки без расписания', args: { initialScreen: 'explore', initialState: {} }, parameters: { ...layout('230-8721'), fitPhone: true } };
 export const ExploreShort = { name: '6.15 · Подборки · до 10 минут', args: { ...Explore.args, initialFilter: 10 }, parameters: layout('230-9515') };
 export const ExploreLong = { name: '6.15 · Подборки · 15–20 минут', args: { ...Explore.args, initialFilter: 'long' } };
 export const ExploreBalance = { name: '6.16 · Подборки · баланс', args: { ...Explore.args, initialFilter: 'balance' }, parameters: layout('230-9611') };
@@ -279,12 +277,7 @@ const compactMonth = {
 export const MonthPartial = {
   name: '2.17 · Месяц · продолжить или добавить',
   args: compactMonth,
-  parameters: layout('859-16672'),
-};
-export const MonthPartialCompact = {
-  ...compactPhone,
-  name: '2.17 · Месяц · частичное занятие на компактном экране',
-  args: compactMonth,
+  parameters: { ...layout('859-16672'), fitPhone: true },
 };
 const triple = { ...doubleToday, addedSessions: { [today]: [extra, { id: 'extra-short', key: 'body-10', reminder: 'off', oneOff: true }] } };
 export const TripleToday = {
@@ -297,7 +290,6 @@ export const TripleMonthCompact = {
   name: '1.20.1 · Три занятия · прокрутка календаря и списка',
   args: { initialScreen: 'month', initialState: triple, insets: { top: 42, bottom: 34 } },
 };
-
 
 export const AddAfterSchedule = {
   name: '1.8 → 1.18 · Добавить занятие сразу после сохранения плана',
@@ -489,15 +481,9 @@ export const MonthRemindersOff = {
   parameters: layout('859-24829'),
 };
 
-export const ReminderVariants = {
-  name: "1.3.2 · Паттерн · Варианты напоминаний",
-  args: ReminderMode.args,
-  parameters: layout('999-18521'),
-};
-
 export const PickPreview = {
   name: "1.14 · Предпросмотр · самостоятельный подбор",
-  args: previewPlan('balance-15'),
+  args: { initialScreen: 'complex', initialState: {}, initialView: { key: 'body-20' } },
   parameters: layout('943-47145'),
 };
 
@@ -610,14 +596,8 @@ export const PreviousMonth = {
 
 export const PreviousWeek = {
   name: "3.12 · Предыдущая неделя · ноябрь",
-  args: { initialState: withPlan, initialSelected: '2026-11-26' },
+  args: { initialState: withPlan, initialSelected: '2026-11-23' },
   parameters: layout('230-4718'),
-};
-
-export const CalendarNearDays = {
-  name: "3.14 · Календарь · ближайшие дни",
-  args: { initialState: withPlan, initialSelected: friday },
-  parameters: layout('230-2380'),
 };
 
 export const UpcomingTrainingDate = {
@@ -771,8 +751,8 @@ export const CancelledSundayMonth = {
 };
 
 export const CatalogWithSchedule = {
-  name: "6.1 · Explore · Есть расписание",
-  args: Explore.args,
+  name: "6.1 · Подборки с расписанием",
+  args: { ...Explore.args, initialState: withPlan },
   parameters: layout('230-5080'),
 };
 
@@ -813,8 +793,8 @@ export const LimitedComplex = {
 };
 
 export const BalanceComplex = {
-  name: "6.9 · Подвижность и баланс · 15 мин",
-  args: previewPlan('balance-15'),
+  name: "6.9 · Комплекс для расписания · Подвижность и баланс",
+  args: { ...previewPlan('balance-15'), initialView: { key: 'balance-15', forSchedule: true } },
   parameters: layout('230-7723'),
 };
 

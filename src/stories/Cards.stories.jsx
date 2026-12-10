@@ -24,7 +24,7 @@ export const Cards = {
       <NoticeCard title="Уточните физические ограничения" action="Уточнить ограничения">Укажите травмы или движения, которых вам нужно избегать.</NoticeCard>
     </Specimen>
     <Specimen label="Карточка / День" note="3.13 · выбран день без тренировки" surface="none" width={361}>
-      <DayCard title="5 декабря" tag="5 декабря · без тренировки" caption="Обычные дни занятий · четверг и пятница" onEdit={() => {}}>
+      <DayCard title="5 декабря" tag="5 декабря · без тренировки" caption="Обычные дни занятий · четверг и пятница">
         <Button variant="secondary" block>Добавить занятие</Button>
       </DayCard>
     </Specimen>

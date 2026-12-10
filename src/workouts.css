@@ -492,7 +492,6 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-notice h3 { display: flex; align-items: center; gap: 8px; font: var(--wk-type-row-title); }
 .wk-notice .wk-link { justify-self: start; padding-bottom: 0; }
 .wk-day-card { display: grid; gap: 12px; }
-.wk-day-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .wk-day-card__tag { justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--wk-bg-secondary); font: var(--wk-type-chip); font-size: 13px; }
 .wk-day-card .wk-list-row { padding-bottom: 2px; }
 .wk-scheduled-wrap { position: relative; }

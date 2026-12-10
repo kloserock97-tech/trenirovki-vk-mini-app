@@ -172,7 +172,16 @@ export const RemindersRead = { name: '8.5 · Все уведомления пр�
     await canvas.findByText('Все уведомления прочитаны');
   },
 };
-export const ProfileSchedule = { name: '9.10 · Расписание из профиля', args: { ...Profile.args, initialSheet: 'schedule' }, parameters: layout('999-18599') };
+export const ProfileSchedule = {
+  name: '9.10 · Расписание из профиля',
+  args: Profile.args,
+  parameters: layout('999-18599'),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^Расписание(?: |$)/ }));
+    await canvas.findByRole('dialog', { name: 'Расписание' });
+    await canvas.findByRole('button', { name: 'Сохранить изменения', exact: true });
+  },
+};
 
 export const MonthWithoutSchedule = {
   name: '1.6 · Месяц до составления расписания',

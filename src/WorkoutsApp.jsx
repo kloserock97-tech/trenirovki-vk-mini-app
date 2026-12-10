@@ -679,7 +679,7 @@ function UpcomingSection({ app }) {
 }
 
 function TodayWithPlan({ app, planSaved }) {
-  const { state, today, todayKey, todaysSessions, upcoming, weekPlanned, weekDone, setSheet, go, openAdd, manageSession } = app;
+  const { state, today, todayKey, todaysSessions, upcoming, weekPlanned, weekDone, go, openAdd, manageSession } = app;
   const first = todaysSessions.find(session => session.status === 'planned');
   const featured = first;
   const primaryResume = featured ? null : todaysSessions.find(session => resumeWorkout(session.entry));
@@ -698,8 +698,7 @@ function TodayWithPlan({ app, planSaved }) {
   return <>
     {!oneOffOnly && summary}
     <section className="wk-section wk-section--sessions">
-      <div className="wk-section__head"><h2>{oneOffOnly ? 'Расписание' : 'Сегодня'}{multiple ? ' · ' + countLabel(todaysSessions.length) : ''}</h2>
-        <button type="button" className="wk-link" onClick={() => setSheet('schedule')}>{oneOffOnly ? 'Изменить' : 'Изменить план'}</button></div>
+      <div className="wk-section__head"><h2>{oneOffOnly ? 'Расписание' : 'Сегодня'}{multiple ? ' · ' + countLabel(todaysSessions.length) : ''}</h2></div>
       {oneOffOnly && <span className="wk-day-card__tag">Сегодня · разовое занятие</span>}
       {featured && <div data-flash={app.flash === featured.id || undefined}>
         <ScheduledCard image={p.thumb} overline={workoutLabel(featured, today)} title={p.title} caption={p.meta}
@@ -735,19 +734,17 @@ function SelectedDay({ app, date }) {
   const scheduled = sessions.filter(session => session.status === 'planned');
   const single = sessions.length === 1 ? sessions[0] : null;
   const title = scheduled.length ? 'Расписание' : dayMonth(date);
-  const edit = () => setSheet('schedule');
   const toToday = firstToday && <ListRow icon="body" title="Тренировка сегодня" caption={plans[firstToday.key].title + ' · ' + plans[firstToday.key].minutes + ' мин'}
     onClick={() => showWeekDay(todayKey)} />;
   const moveMissed = () => { setTarget({ day, ids: missed.map(session => session.id) }); setSheet('move'); };
 
   return <>
-    {!sessions.length ? <DayCard title={setup?.title ?? title} onEdit={setup ? undefined : edit} tag={dayMonth(date) + ' · без тренировки'}
+    {!sessions.length ? <DayCard title={setup?.title ?? title} tag={dayMonth(date) + ' · без тренировки'}
       caption={setup?.caption ?? (canAdd ? 'Обычные дни занятий · ' + daysWords(state.schedule.days) : 'Нет занятия на этот день')}>
       {!past && <Button variant={setup ? 'primary' : 'secondary'} block onClick={() => openAdd(day)}>{setup?.label ?? 'Добавить занятие'}</Button>}
       {toToday && <><hr className="wk-divider" />{toToday}</>}
     </DayCard> : <section className="wk-section wk-section--sessions">
-      <div className="wk-section__head"><h2>{title}</h2>
-        <button type="button" className="wk-link" onClick={edit}>{scheduled.length ? 'Изменить' : 'Изменить план'}</button></div>
+      <div className="wk-section__head"><h2>{title}</h2></div>
       {single?.oneOff && scheduled.length > 0 && <span className="wk-day-card__tag">{dayMonth(date)} · разовое занятие</span>}
       <div className="wk-session-stack">
         {sessions.map(session => <WorkoutRow key={session.id} app={app} session={session} resumeVariant={single ? 'primary' : 'secondary'}

@@ -162,9 +162,9 @@ export function CollectionCard({ image, title, caption, right, onClick, action }
 }
 
 /** Карточка / День (3.13) — content of a day picked in the week strip. */
-export function DayCard({ title, tag, caption, onEdit, editLabel = 'Изменить план', children }) {
+export function DayCard({ title, tag, caption, children }) {
   return <motion.article className="wk-card wk-day-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={spring}>
-    <div className="wk-day-card__head"><h2 className="wk-title-lg">{title}</h2>{onEdit && <button type="button" className="wk-link" onClick={onEdit}>{editLabel}</button>}</div>
+    <h2 className="wk-title-lg">{title}</h2>
     {tag && <span className="wk-day-card__tag">{tag}</span>}
     {caption && <p className="wk-secondary-sm">{caption}</p>}
     {children}

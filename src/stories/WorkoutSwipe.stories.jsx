@@ -87,12 +87,16 @@ function WorkoutSwipeDemo({ calendar, initialDay }) {
     setDialog({ type, row });
   }
 
-  function updateRow(row, changes, text, warn = false) {
+  function updateRow(row, changes, text, feedback = haptic.success) {
     setRows(current => current.map(item => item.id === row.id ? { ...item, ...changes } : item));
     setDialog(null);
-    if (warn) haptic.warning();
-    else haptic.success();
+    setOpenSwipe(null);
+    feedback?.();
     setToast({ text, action: { label: 'Вернуть', run: () => setRows(current => current.map(item => item.id === row.id ? row : item)) } });
+  }
+
+  function cancelRow(row, feedback = haptic.warning) {
+    updateRow(row, { status: 'cancelled' }, 'Занятие отменено', feedback);
   }
 
   function chooseDay(day) {
@@ -141,7 +145,7 @@ function WorkoutSwipeDemo({ calendar, initialDay }) {
                     onMove={() => onAction('move')} onDetails={() => onAction('details')} />;
                   return <motion.div key={row.id} layout exit={{ opacity: 0, y: -6 }} transition={spring}>
                     {row.status === 'planned' ? <SwipeWorkoutPreview id={row.id} mode={mode}
-                      onOpenChange={setOpenSwipe} onAction={onAction}>{card}</SwipeWorkoutPreview> : card}
+                      onOpenChange={setOpenSwipe} onAction={onAction} onSwipeCancel={() => cancelRow(row, null)}>{card}</SwipeWorkoutPreview> : card}
                   </motion.div>;
                 })}
               </AnimatePresence>
@@ -175,7 +179,7 @@ function WorkoutSwipeDemo({ calendar, initialDay }) {
             })}</div>
           </Sheet>}
           {dialog?.type === 'cancel' && <ConfirmDialog key="cancel" title={'Отменить занятие ' + dayMonth(parse(current.day)) + '?'}
-            onCancel={close} onConfirm={() => updateRow(current, { status: 'cancelled' }, 'Занятие отменено', true)}>
+            onCancel={close} onConfirm={() => cancelRow(current)}>
             {plan.title}. Остальные дни плана останутся.
           </ConfirmDialog>}
           {dialog?.type === 'details' && <Sheet key="details" title={plan.title} onClose={close}>

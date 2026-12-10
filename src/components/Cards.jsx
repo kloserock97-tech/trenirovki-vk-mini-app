@@ -1,10 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react';
-import { Icon } from './Icon';
+import { Icon, WorkoutIcon } from './Icon';
 import { Button, IconButton } from './Button';
 import { LoadingImage } from './LoadingImage';
-import workoutGlyph from '../assets/calendar/workout.svg';
-import balanceGlyph from '../assets/calendar/balance.svg';
 import scheduleCover from '../assets/schedule-short.png';
 import { weekdayTitle } from '../calendar';
 import { haptic, pop, spring } from '../motion';
@@ -19,7 +17,7 @@ export function PlanStartCard({ image = scheduleCover, tag, title, description, 
         {weekdayTitle.map((d, i) => <li key={d} data-on={exampleDays.includes(i) || undefined}>
           <span>{d}</span>
           <motion.span className="wk-plan-start__dot" initial={exampleDays.includes(i) ? { scale: 0 } : false} animate={{ scale: 1 }}
-            transition={{ ...pop, delay: 0.3 + i * 0.05 }}>{exampleDays.includes(i) && <Icon name="check" size={14} stroke={2.4} />}</motion.span>
+            transition={{ ...pop, delay: 0.3 + i * 0.05 }}>{exampleDays.includes(i) && <Icon name="check" size={14} />}</motion.span>
         </li>)}
       </ol>
     </div>
@@ -37,7 +35,7 @@ function SessionContent({ image, overline, title, caption, accent, status }) {
     <span className="wk-session-thumb">
       <LoadingImage src={image} />
       {(status === 'done' || status === 'partial') && <span className="wk-session-thumb__status" data-status={status} aria-hidden="true">
-        <Icon name={status === 'done' ? 'check' : 'minus'} size={13} stroke={2.4} />
+        <Icon name={status === 'done' ? 'check' : 'minus'} size={13} />
       </span>}
     </span>
     <span className="wk-session-text">
@@ -98,7 +96,7 @@ export function PlanSavedNotice({ phase = 'docked', caption, layoutId, onPhaseCo
         </svg>}
         {!loading && <>
           <span className="wk-plan-saved__fill" />
-          <span className="wk-plan-saved__check"><Icon name="check" size={docked ? 20 : 24} stroke={2.6} /></span>
+          <span className="wk-plan-saved__check"><Icon name="check" size={docked ? 20 : 24} /></span>
         </>}
       </motion.span>
     </span>
@@ -215,13 +213,13 @@ export function WeekSummary({ done, total, caption, kind = 'body' }) {
   const part = total ? Math.min(1, done / total) : 0;
   return <motion.section className="wk-card wk-week-summary" aria-label="Эта неделя" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
     <span className="wk-week-summary__ring">
-      <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true" transform="rotate(104)">
+      <svg className="wk-week-summary__progress" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true" transform="rotate(104)">
         <circle cx="26" cy="26" r={r} fill="none" stroke="var(--wk-border-divider)" strokeWidth="4" strokeDasharray={track + ' ' + (circumference - track)} />
         {part > 0 && <motion.circle cx="26" cy="26" r={r} fill="none" stroke="var(--wk-accent)" strokeWidth="4"
           initial={{ strokeDasharray: '0 ' + circumference }} animate={{ strokeDasharray: track * part + ' ' + circumference }}
           transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1], delay: 0.15 }} />}
       </svg>
-      <span aria-hidden="true" style={{ maskImage: 'url("' + (kind === 'balance' ? balanceGlyph : workoutGlyph) + '")' }} />
+      <WorkoutIcon kind={kind} size={22} />
     </span>
     <div>
       <span className="wk-caption">Эта неделя</span>
@@ -234,13 +232,13 @@ export function WeekSummary({ done, total, caption, kind = 'body' }) {
 export function CalendarWorkoutCard({ title, caption, onOpen }) {
   return <motion.button type="button" className="wk-calendar-workout-card" whileTap={{ scale: .98 }} transition={spring} onClick={onOpen}>
     <span><strong>{title}</strong><span className="wk-caption">{caption} <Icon name="chevron-right" size={14} /></span></span>
-    <span className="wk-calendar-workout-card__glyph"><Icon name="calendar" size={24} colorize /></span>
+    <span className="wk-calendar-workout-card__glyph"><Icon name="calendar" size={24} /></span>
   </motion.button>;
 }
 
 export function EmptyList({ icon, title, children }) {
   return <div className="wk-empty-list">
-    <Icon name={icon} size={32} colorize />
+    <Icon name={icon} size={32} />
     <h2>{title}</h2>
     <p className="wk-caption">{children}</p>
   </div>;
@@ -260,7 +258,7 @@ export function ComplexCover({ image, overline, title, tags = [], children, onBa
       <span className="wk-cover__actions">
         {onLike && <motion.button type="button" className="wk-icon-button wk-icon-button--frost" aria-pressed={liked} aria-label={liked ? 'Убрать из избранного' : 'В избранное'}
           whileTap={{ scale: 0.85 }} animate={liked ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={pop} onClick={() => { haptic.tap(); onLike(); }}>
-          <Icon name="heart" size={22} fill={liked ? 'currentColor' : 'none'} /></motion.button>}
+          <Icon name="heart" size={22} variant={liked ? 'fill' : 'outline'} /></motion.button>}
         {onShare && <IconButton icon="share" label="Поделиться" variant="frost" onClick={onShare} />}
       </span>
     </div>
@@ -277,7 +275,7 @@ export function ComplexCover({ image, overline, title, tags = [], children, onBa
 export function ExerciseRow({ image, title, dose, state = 'default', onClick, index = 0 }) {
   return <motion.button type="button" className="wk-exercise-row" data-state={state} onClick={onClick}
     initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.05 * index }} whileTap={{ scale: 0.98 }}>
-    <span className="wk-exercise-row__thumb"><LoadingImage src={image} loading="lazy" />{state === 'done' && <span className="wk-exercise-row__check"><Icon name="check" size={18} stroke={2.4} /></span>}</span>
+    <span className="wk-exercise-row__thumb"><LoadingImage src={image} loading="lazy" />{state === 'done' && <span className="wk-exercise-row__check"><Icon name="check" size={18} /></span>}</span>
     <span className="wk-exercise-row__text"><strong>{title}</strong><span className="wk-secondary-sm">{dose}</span></span>
     <span className="wk-exercise-row__info" aria-hidden="true"><Icon name="info" size={20} /></span>
   </motion.button>;

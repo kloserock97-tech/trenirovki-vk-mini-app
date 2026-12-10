@@ -142,7 +142,6 @@
   border-radius: 12px; padding: 16px; overflow-wrap: anywhere; }
 .wk-account__notice h2, .wk-account__examples h2, .wk-reminders__list h2 { font: var(--wk-type-row-title); }
 .wk-account__notice-line { display: flex; align-items: flex-start; gap: 8px; }
-.wk-account__notice-line img { flex: none; }
 .wk-account__actions { display: grid; gap: 8px; }
 .wk-account__form, .wk-account__textarea, .wk-account__examples { display: grid; gap: 24px; }
 .wk-account__textarea, .wk-account__examples { gap: 8px; }

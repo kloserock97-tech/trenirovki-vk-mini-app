@@ -1,5 +1,5 @@
-import { Gallery, Specimen } from './Specimen';
-import { Icon, libraryIconNames } from '../components/Icon';
+import { Gallery } from './Specimen';
+import { IconPairs } from './Icons.stories';
 
 const colors = [
   ['Текст', [['Основной', '--wk-text-primary'], ['Вторичный', '--wk-text-secondary'], ['Третичный', '--wk-text-tertiary'], ['Акцент', '--wk-text-accent'], ['Заголовок карточки', '--wk-text-card-title']]],
@@ -56,12 +56,6 @@ function Spacing() {
     </Gallery>
   </>;
 }
-function Icons() {
-  return <Gallery title="Иконки библиотеки Figma" columns={8}>
-    {libraryIconNames.map(name => <Specimen key={name} label={name} surface="white"><Icon name={name} colorize /></Specimen>)}
-  </Gallery>;
-}
-
 export default {
   title: 'Дизайн-система',
   id: 'design-system',
@@ -76,10 +70,10 @@ export const DesignSystem = {
       <p>Токены и компоненты мини-приложения «Тренировки» для VK. Источник — Figma-файл «VK mini app тесты гипотез», страница «Компоненты»,
         раздел «Тренировки · Библиотека компонентов экранов». Кнопки следуют логике VK: основная — синяя, вторичная — серая с синим текстом, третичная — синий текст.</p>
     </header>
-    <Colors /><Typography /><Spacing /><Icons />
+    <Colors /><Typography /><Spacing /><IconPairs />
   </div>,
 };
 export const ColorTokens = { name: 'Цвета', render: () => <div className="wk-root wk-ds-page"><Colors /></div> };
 export const TypeTokens = { name: 'Типографика', render: () => <div className="wk-root wk-ds-page"><Typography /></div> };
 export const SpacingTokens = { name: 'Отступы и скругления', render: () => <div className="wk-root wk-ds-page"><Spacing /></div> };
-export const IconSet = { name: 'Иконки', render: () => <div className="wk-root wk-ds-page"><Icons /></div> };
+export const IconSet = { name: 'Иконки', render: () => <div className="wk-root wk-ds-page"><IconPairs /></div> };

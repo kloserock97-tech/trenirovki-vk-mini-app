@@ -9,7 +9,6 @@
 :where(.wk-root) :where(h1, h2, h3, p) { margin: 0; }
 .wk-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .wk-icon { flex: none; display: block; }
-.wk-icon--mask { background: currentColor; mask: center / contain no-repeat; }
 .wk-muted { color: var(--wk-text-tertiary); }
 .wk-caption { font: var(--wk-type-caption); color: var(--wk-text-secondary); }
 .wk-secondary { font: var(--wk-type-hint); color: var(--wk-text-secondary); }
@@ -152,10 +151,7 @@ button.wk-date-chip { cursor: pointer; }
 .wk-date-chip__date { font: var(--wk-type-date); font-variant-numeric: tabular-nums; }
 .wk-date-chip[data-compact] .wk-date-chip__date { line-height: 22px; }
 .wk-date-chip[data-compact] .wk-date-chip__mark { height: 16px; }
-.wk-date-chip[data-compact] .wk-date-chip__glyph { width: 16px; height: 16px; }
 .wk-date-chip__mark { height: 18px; display: flex; align-items: center; gap: 2px; color: var(--chip-mark); }
-.wk-date-chip__glyph { display: block; width: 17px; height: 17px; flex: none; background: currentColor;
-  -webkit-mask: var(--wk-date-glyph) center / contain no-repeat; mask: var(--wk-date-glyph) center / contain no-repeat; }
 .wk-date-chip__count { font: var(--wk-type-counter); }
 .wk-date-chip[data-status='planned'], .wk-date-chip[data-status='double'] { --chip-bg: var(--wk-calendar-planned); }
 .wk-date-chip[data-status='done'] { --chip-bg: var(--wk-bg-inverse); --chip-fg: #fff; --chip-sub: rgba(255, 255, 255, .72); --chip-mark: #fff; }
@@ -616,8 +612,8 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-scheduled__hint { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); display: grid; justify-items: center; gap: 4px; font: var(--wk-type-counter); color: var(--wk-text-secondary); }
 .wk-scheduled { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .wk-week-summary__ring { position: relative; width: 52px; height: 52px; display: grid; place-items: center; flex: none; }
-.wk-week-summary__ring > svg { position: absolute; inset: 0; }
-.wk-week-summary__ring > span { width: 22px; height: 22px; mask-size: contain; mask-repeat: no-repeat; background: var(--wk-text-secondary); }
+.wk-week-summary__progress { position: absolute; inset: 0; }
+.wk-week-summary__ring > .wk-icon { color: var(--wk-text-secondary); }
 
 /* ── Complex (2.1) ───────────────────────────────────── */
 .wk-cover { position: relative; min-height: 560px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; color: var(--wk-text-primary);

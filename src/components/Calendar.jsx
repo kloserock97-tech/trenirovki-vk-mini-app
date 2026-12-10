@@ -1,8 +1,6 @@
 import { useId, useRef } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { Icon } from './Icon';
-import workoutGlyph from '../assets/calendar/workout.svg';
-import balanceGlyph from '../assets/calendar/balance.svg';
+import { Icon, WorkoutIcon } from './Icon';
 import { Button, IconButton } from './Button';
 import { SessionRow } from './Cards';
 import { Tooltip } from './Popup';
@@ -12,10 +10,6 @@ import { haptic, slideVariants, spring, swiped, tapSmall } from '../motion';
 const statusLabel = { rest: 'нет занятия', planned: 'занятие запланировано', done: 'занятие выполнено',
   partial: 'занятие выполнено частично', missed: 'занятие пропущено', double: 'два занятия' };
 
-function KindGlyph({ kind }) {
-  const asset = kind === 'balance' ? balanceGlyph : workoutGlyph;
-  return <span className="wk-date-chip__glyph" style={{ '--wk-date-glyph': `url("${asset}")` }} />;
-}
 
 /**
  * Календарь / Чип даты.
@@ -37,7 +31,7 @@ export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind
     {weekday && <span className="wk-date-chip__weekday">{weekday}</span>}
     <span className="wk-date-chip__date">{date}</span>
     <span className="wk-date-chip__mark" aria-hidden="true">
-      {status !== 'rest' && <KindGlyph kind={kind} />}
+      {status !== 'rest' && <WorkoutIcon kind={kind} size={compact ? 16 : 17} variant={status === 'done' || overall === 'done' ? 'fill' : 'outline'} />}
       {status === 'double' && <span className="wk-date-chip__count">{count ?? 2}</span>}
     </span>
   </Tag>;
@@ -49,7 +43,7 @@ export function CalendarHandle({ expanded = false, onClick, stretch }) {
     data-expanded={expanded || undefined} aria-label={expanded ? 'Свернуть календарь' : 'Открыть календарь на месяц'} whileTap={{ scale: 0.9 }}
     onClick={() => { haptic.tap(); onClick?.(); }}>
     {expanded
-      ? <span className="wk-calendar-handle__hint" aria-hidden="true"><Icon name="chevron-up" size={18} colorize /></span>
+      ? <span className="wk-calendar-handle__hint" aria-hidden="true"><Icon name="chevron-up" size={18} /></span>
       : <motion.span className="wk-calendar-handle__bar" aria-hidden="true" style={stretch ? { scaleX: stretch } : undefined} />}
   </motion.button>;
 }

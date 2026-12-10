@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { Button } from './Button';
-import { Icon } from './Icon';
+import { AnimatedCheck, Icon, WorkoutIcon } from './Icon';
 import { Logo } from './Logo';
 import { OptionRow, WeekdayToggle } from './Sheet';
 import { ReminderModeOptions } from './Account';
@@ -10,7 +10,6 @@ import { weekday, weekdayAccusative, weekdayFull, weekdayShort, weekdayTitle } f
 import bodyArt from '../assets/schedule-body.png';
 import balanceArt from '../assets/schedule-balance.png';
 import shortArt from '../assets/schedule-short.png';
-import workoutGlyph from '../assets/calendar/workout.svg';
 import { haptic, pop, spring } from '../motion';
 
 const goals = [
@@ -101,7 +100,7 @@ export function CardStack({ playing = true }) {
       <motion.span className="wk-ob-chip wk-ob-chip--day" initial={{ opacity: 0, scale: 0.5, x: 20 }}
         animate={{ opacity: 1, scale: 1, x: 0, y: reduced ? 0 : [0, 5, 0] }}
         transition={{ ...pop, delay: 1.1, y: chipMotion }}>
-        <span className="wk-ob-chip__day"><span style={{ maskImage: `url("${workoutGlyph}")`, WebkitMaskImage: `url("${workoutGlyph}")` }} /></span>
+        <span className="wk-ob-chip__day"><WorkoutIcon size={17} /></span>
         <span><strong>Чт</strong> · в 19:00</span>
       </motion.span>
     </motion.div>
@@ -174,12 +173,6 @@ function NotificationPreview({ mode, plan, firstDay, today }) {
     </AnimatePresence>
   </div>;
 }
-
-/** Check that draws itself, used in «Собираем план». */
-const DrawnCheck = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-  <motion.path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
-    initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.32, ease: [0.3, 0.7, 0.2, 1] }} />
-</svg>;
 
 const buildSteps = ['Подбираем комплекс', 'Расставляем дни', 'Настраиваем напоминания'];
 const pageVariants = {
@@ -275,7 +268,7 @@ export function Onboarding({ today, initial = {}, onSave, onDone, onSkip }) {
             <OptionRow name={goalsId} value={item.id} title={item.title} caption={item.caption} image={item.image} mark={false}
               selected={goal === item.id} onSelect={() => chooseGoal(item.id)} />
             <AnimatePresence>{goal === item.id && <motion.span className="wk-ob-goal__check" initial={{ scale: 0, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0 }} transition={pop}>
-              <Icon name="check" size={14} stroke={2.6} /></motion.span>}</AnimatePresence>
+              <Icon name="check" size={14} /></motion.span>}</AnimatePresence>
           </motion.div>
         </Rise>)}
       </div>
@@ -324,7 +317,8 @@ export function Onboarding({ today, initial = {}, onSave, onDone, onSkip }) {
         <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.1 }}>Собираем план</motion.h1>
         <ul>{buildSteps.map((label, i) => <motion.li key={label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.15 + i * 0.1 }}
           data-done={built > i || undefined}>
-          <span className="wk-ob-building__mark">{built > i ? <DrawnCheck /> : <span className="wk-spinner" />}</span>{label}
+          <span className="wk-ob-building__mark">{built > i ? <AnimatedCheck size={14}
+            transition={{ duration: 0.32, ease: [0.3, 0.7, 0.2, 1] }} /> : <span className="wk-spinner" />}</span>{label}
         </motion.li>)}</ul>
       </div>
     </div>;

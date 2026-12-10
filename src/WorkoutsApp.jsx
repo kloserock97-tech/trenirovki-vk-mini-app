@@ -777,6 +777,7 @@ function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
   </Button>;
   const p = first && plans[first.key];
   const multiple = todaysSessions.length > 1;
+  const completedToday = todaysSessions.length > 0 && todaysSessions.every(session => session.status === 'done');
   const oneOffOnly = !state.schedule && first?.oneOff && !multiple;
   const firstUpcoming = firstPlan && !featured && upcoming;
   const addAction = addToday && <div className="wk-celebration-action">{addToday}</div>;
@@ -799,6 +800,7 @@ function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
       <WeekSummary done={weekDone} total={weekPlanned} kind={p?.focus}
         caption={multiple ? 'Сегодня ' + countLabel(todaysSessions.length) + ' · ' + todaysSessions.reduce((sum, session) => sum + plans[session.key].minutes, 0) + ' минут'
           : p ? (weekDone ? 'Следующее' : 'Первое') + ' — сегодня, ' + p.minutes + ' минут'
+          : primaryResume ? 'Продолжите сегодняшнюю тренировку'
           : upcoming ? 'Следующее — ' + relDate(parse(upcoming.day), today).toLowerCase() : 'На этой неделе всё'} />
     </div>}
     {firstUpcoming ? <UpcomingSection app={app} title="Первая тренировка" /> : todaySection}
@@ -809,7 +811,7 @@ function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
         action={state.limits ? 'Посмотреть ограничения' : 'Уточнить ограничения'} onAction={() => go('limits')}>
         {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
       </NoticeCard>}
-      {!firstUpcoming && <UpcomingSection app={app} />}
+      {!firstUpcoming && completedToday && <UpcomingSection app={app} />}
       <HomeLinks app={app} compact={oneOffOnly} />
     </div>
   </>;
@@ -978,7 +980,7 @@ function MonthSessionActions({ app, session, compact, next }) {
   const canManage = session.status === 'planned' || compact && session.status === 'missed';
   if (!(resume || canStart || canManage)) return null;
   return <div className="wk-session-actions">
-    {(resume || canStart) && <IconButton icon={resume ? 'arrow-right' : 'play'} size={40} corner="rounded"
+    {(resume || canStart) && <IconButton icon={resume ? 'arrow-right' : 'play-filled'} size={40} corner="rounded"
       label={(resume ? 'Продолжить тренировку: ' : 'Начать тренировку: ') + plans[session.key].title}
       onClick={() => resume ? app.resumeRun({ ...session.entry, sessionId: session.id }) : startSession(app, session)} />}
     {canManage && <SessionMenu session={session} compact={compact} onClick={() => app.manageSession(session)} />}
@@ -1384,7 +1386,7 @@ function SavedCollections({ app }) {
     <ElasticScroll className="wk-screen__scroll" contentClassName="wk-explore__content">
       {results.length ? <section className="wk-section">{results.map(p =>
         <CollectionCard key={p.key} image={p.thumb} title={p.title} caption={p.meta} right={p.focus === 'balance'}
-          onClick={() => openComplex(p.key, null, null, false, 'catalog')} action={<IconButton icon="heart" variant="plain" label={'Убрать из сохранённых: ' + p.title}
+          onClick={() => openComplex(p.key, null, null, false, 'catalog')} action={<IconButton icon="heart-filled" variant="plain" label={'Убрать из сохранённых: ' + p.title}
             size={40} className="wk-collection-card__favorite" onClick={() => toggleSaved(p.key)} />} />)}</section>
         : <>
           <EmptyList icon="heart" title="Сохранённых комплексов пока нет">Чтобы сохранить комплекс, нажмите на сердечко в его карточке.</EmptyList>
@@ -1674,7 +1676,7 @@ function TechniqueSheet({ app, id }) {
     footer={<SheetFooter primary="Закрыть" onPrimary={() => setSheet(null)} />}>
     <div className="wk-technique__heading">
       <h3>{move.techniqueTitle}</h3>
-      <p className="wk-technique__dose">{move.seconds && <Icon name="time" size={14} colorize />}{move.techniqueDose}</p>
+      <p className="wk-technique__dose">{move.seconds && <Icon name="time" size={14} />}{move.techniqueDose}</p>
     </div>
     <LoadingImage className="wk-technique__media" src={move.techniquePoster ?? move.poster} alt={move.name} />
     <ol className="wk-technique__steps" role="list">{move.steps.map((step, index) => <li key={step}>

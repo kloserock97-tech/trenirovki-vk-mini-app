@@ -55,7 +55,7 @@ export function NextCard({ label = 'Далее', image, title, dose }) {
 /** Плеер / Подсказка — one-line technique tip; opens the full technique. */
 export function TipRow({ children, onClick }) {
   return <motion.button type="button" className="wk-tip-row" whileTap={{ scale: 0.98 }} transition={spring} onClick={() => { haptic.tap(); onClick?.(); }}>
-    <Icon name="tip" size={20} className="wk-tip-row__bulb" colorize />
+    <Icon name="tip" size={20} className="wk-tip-row__bulb" />
     <span>{children}</span>
     <Icon name="chevron-right" size={20} />
   </motion.button>;

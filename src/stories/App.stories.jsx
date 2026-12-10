@@ -44,7 +44,7 @@ const layout = node => ({
 export const Welcome = { name: 'Первый вход', args: { initialScreen: 'welcome' }, parameters: { ...layout('1402-25907'), fitPhone: true } };
 export const FirstVisit = { name: '1.2 · Главная до настройки', args: { initialState: {} }, parameters: layout('229-45') };
 export const Schedule = { name: '1.3 · Расписание · выбран сегодняшний день', args: { initialState: {}, initialSheet: 'schedule' }, parameters: layout('229-172') };
-export const Today = { name: '1.4 · Сегодня и завтра', args: { initialState: withPlan }, parameters: layout('229-362') };
+export const Today = { name: '1.4 · Сегодня · занятие в плане', args: { initialState: withPlan }, parameters: layout('229-362') };
 export const PlanReady = { name: '1.8 · Виджет «План составлен»', args: { initialState: newPlan, initialPlanNotice: 'docked' }, parameters: layout('230-5867') };
 export const PlanSaveFlow = {
   name: '1.8 · Сохранение плана · отскок',
@@ -146,6 +146,16 @@ export const ExerciseElastic = { name: 'Плеер на компактном э�
 
 export const AddToday = { name: '1.18 · Ещё одно занятие на сегодня', args: { initialState: withPlan, initialSheet: 'add' }, parameters: layout('997-17653') };
 export const DoubleToday = { name: '1.19 · Два занятия сегодня', args: { initialState: doubleToday }, parameters: layout('998-17994') };
+export const TodayStillInProgress = {
+  name: 'Сегодня · одно занятие выполнено, второе ещё в плане',
+  args: { initialState: { ...doubleToday, history: doneToday.history } },
+};
+export const TodayAllDone = {
+  name: 'Сегодня · все занятия выполнены',
+  args: { initialState: { ...doubleToday, history: [
+    { ...scheduled, completed: 5, total: 5 }, { day: today, key: extra.key, sessionId: extra.id, completed: 4, total: 4 }, ...withPlan.history,
+  ] } },
+};
 export const DoubleMonth = { name: '1.20 · Несколько занятий · месяц и док дня', args: { initialState: doubleToday, initialScreen: 'month' }, parameters: layout('1003-18848') };
 export const ResultNext = { name: '2.8.3 · Результат и следующее занятие', args: {
   initialState: { ...doubleToday, history: doneToday.history }, initialScreen: 'result',

@@ -204,7 +204,7 @@ export function ChoiceChip({ children, selected = false, onClick, icon }) {
   return <motion.button type="button" className="wk-choice-chip" aria-pressed={selected} layout transition={spring}
     whileTap={tapSmall} onClick={() => { haptic.select(); onClick?.(); }}>
     {selected ? <motion.span initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop} style={{ display: 'flex' }}>
-      <Icon name="check" size={16} stroke={2.2} /></motion.span> : icon && <Icon name={icon} size={16} />}
+      <Icon name="check" size={16} /></motion.span> : icon && <Icon name={icon} size={16} />}
     {children}
   </motion.button>;
 }

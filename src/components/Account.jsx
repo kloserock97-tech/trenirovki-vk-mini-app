@@ -210,7 +210,7 @@ export function ReminderRow({ item, onClick, onStart, onMove, onRestore, compact
   return <article className="wk-notification" data-unread={item.unread || undefined} data-type={item.type}
     data-compact={compact || undefined} data-change={compact && isChange || undefined}>
     <Content className="wk-notification__body" type={onClick ? 'button' : undefined} onClick={onClick}>
-      {!(compact && isChange) && <span className="wk-notification__icon" data-tone={tone}><Icon name={icon} size={24} colorize /></span>}
+      {!(compact && isChange) && <span className="wk-notification__icon" data-tone={tone}><Icon name={icon} size={24} /></span>}
       <span className="wk-notification__text"><strong>{title}</strong><span className="wk-caption">{caption}</span>
         {onClick && isChange && <span className={compact ? 'wk-notification__link' : 'wk-sr-only'}>Показать в календаре</span>}
         {onClick && compact && item.type === 'workout' && <span className="wk-notification__link">Открыть тренировку</span>}

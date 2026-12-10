@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Icon } from './Icon';
+import { AnimatedCheck, Icon } from './Icon';
 import { ChoiceChip } from './Sheet';
 import { Button } from './Button';
 import { haptic, pop, spring } from '../motion';
@@ -33,7 +33,7 @@ export function FeedbackCard({ state = 'question', load, onLoad, reasons: picked
     initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={spring}>
     <div className="wk-feedback__saved">
       <motion.span className="wk-status-icon" data-status="done" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...pop, delay: 0.1 }}>
-        <Icon name="check" size={20} stroke={2.6} /></motion.span>
+        <Icon name="check" size={20} /></motion.span>
       <div role="status">
         <h3 className="wk-title-md">Оценка сохранена</h3>
         <p className="wk-caption">{[loads.find(option => option.id === load)?.label, picked.join(', ').toLowerCase()].filter(Boolean).join(' · ')}</p>
@@ -75,9 +75,8 @@ export function ResultCard({ status = 'done', date, plan, metrics = [], note, co
     <span className="wk-caption">{date}</span>
     <div className="wk-result-card__title">
       <motion.span className="wk-status-icon" data-status={status} initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ ...pop, delay: 0.15 }}>
-        {status === 'done' && <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <motion.path d="m5.5 12.5 4.2 4.2L18.5 8" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.35, delay: 0.3 }} /></svg>}
-        {status === 'partial' && <Icon name="minus" size={22} stroke={2.8} />}
+        {status === 'done' && <AnimatedCheck size={22} transition={{ duration: 0.35, delay: 0.3 }} />}
+        {status === 'partial' && <Icon name="minus" size={22} />}
         {status === 'none' && <Icon name="clock" size={20} />}
       </motion.span>
       <h1>{title}</h1>

@@ -93,6 +93,8 @@ test('uses the full swipe in the app and restores the original session with Undo
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('Escape');
   await expect(move).toBeHidden();
+  await expect.poll(() => workout.locator('.wk-swipe-preview__front')
+    .evaluate(front => Math.round(new DOMMatrix(getComputedStyle(front).transform).m41))).toBe(0);
   await revealActions();
   await move.click();
   await expect(page.getByRole('dialog')).toBeVisible();

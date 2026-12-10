@@ -1,61 +1,72 @@
-import { Gallery, Specimen } from './Specimen';
+import { Gallery, Specimen, surfaceDecorator } from './Specimen';
 import { Button, IconButton, PillAction } from '../components/Button';
-import { FloatingButton } from '../components/Cards';
+import { iconNames } from '../components/Icon';
 
+const styles = [
+  ['primary', 'Основная'], ['secondary', 'Серая'], ['tertiary', 'Текстовая'], ['outline', 'Контурная'],
+  ['destructive', 'Опасное действие'], ['contrast', 'Контрастная'], ['pill-grey', 'Pill Grey'], ['pill-outline', 'Pill Outline'],
+  ['floating-primary', 'Плавающая синяя'], ['floating-light', 'Плавающая светлая'], ['dark', 'Плавающая тёмная'],
+];
 const sizes = [['large', 'Большая', 20], ['medium', 'Средняя', 18], ['small', 'Маленькая', 16]];
-const iconSizes = [[44, 20], [40, 18], [32, 16]];
+const squareSizes = [[44, 20], [40, 18], [32, 16]];
+const iconOptions = { control: 'select', options: ['', ...iconNames] };
+const source = node => ({ docs: { description: { story: '[Открыть компоненты в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=' + node + ')' } } });
 
 export default {
   title: 'Компоненты/Кнопки',
   component: Button,
-  args: { children: 'Составить расписание', variant: 'primary', size: 'large' },
+  args: { children: 'Продолжить', variant: 'primary', size: 'large' },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['primary', 'secondary', 'tertiary', 'dark', 'glass', 'destructive'] },
-    size: { control: 'inline-radio', options: ['large', 'medium', 'small'] },
+    variant: { control: 'select', options: styles.map(([key]) => key) },
+    size: { control: 'inline-radio', options: sizes.map(([key]) => key) },
     corner: { control: 'inline-radio', options: ['pill', 'rounded'] },
+    icon: iconOptions,
+    iconAfter: iconOptions,
   },
 };
 
-export const Playground = { name: 'Кнопка' };
+export const Playground = { name: 'Кнопка', decorators: [surfaceDecorator], parameters: source('236-12682') };
 
-export const AllStates = {
-  name: 'Все варианты',
+function ButtonMatrix({ corner }) {
+  return <Gallery title={corner === 'rounded' ? 'Скруглённые прямоугольники' : 'Капсулы'} columns={2}>
+    {styles.map(([variant, name]) => <Specimen key={variant} label={name} width={450}>
+      <div className="wk-button-matrix" data-text-only={variant === 'tertiary' || undefined}>
+        {['Размер', 'Обычная', 'Недоступная', ...(variant === 'tertiary' ? [] : ['Загрузка'])].map(label => <small key={label}>{label}</small>)}
+        {sizes.flatMap(([size, title, radius]) => [
+          <small key={size}>{title}{corner === 'rounded' && <><br />{radius} px</>}</small>,
+          <Button key={size + '-default'} {...{size, variant, corner}}>Далее</Button>,
+          <Button key={size + '-disabled'} {...{size, variant, corner}} disabled>Далее</Button>,
+          ...(variant === 'tertiary' ? [] : [<Button key={size + '-loading'} {...{size, variant, corner}} loading>Далее</Button>]),
+        ])}
+      </div>
+    </Specimen>)}
+  </Gallery>;
+}
+
+export const AllStates = { name: 'Все варианты', parameters: source('236-12682'), render: () => <ButtonMatrix corner="pill" /> };
+export const Rounded = { name: 'Скруглённые кнопки', parameters: source('1211-840'), render: () => <ButtonMatrix corner="rounded" /> };
+
+export const IconButtons = {
+  name: 'Кнопки-иконки', parameters: source('1205-811'),
   render: () => <>
-    <Gallery title="Кнопка" description="Основная — синяя, вторичная — серая с синим текстом, третичная — синий текст без подчёркивания.">
-      <Specimen label="Основная" note="variant=primary"><Button>Составить расписание</Button></Specimen>
-      <Specimen label="Вторичная" note="variant=secondary"><Button variant="secondary">Перенести</Button></Specimen>
-      <Specimen label="Третичная" note="variant=tertiary"><Button variant="tertiary">Начать разовое занятие</Button></Specimen>
-      <Specimen label="Тёмная" note="variant=dark"><Button variant="dark">Готово</Button></Specimen>
-      <Specimen label="На фото" note="variant=glass" surface="photo"><Button variant="glass">Поделиться</Button></Specimen>
-      <Specimen label="Опасное действие" note="variant=destructive"><Button variant="destructive">Отменить занятие</Button></Specimen>
-      <Specimen label="Недоступна" note="disabled"><Button disabled>Сохранить расписание</Button></Specimen>
-      <Specimen label="Загрузка" note="loading"><Button loading>Сохраняем</Button></Specimen>
-      <Specimen label="С иконкой" note="icon=plus"><Button variant="secondary" icon="plus">Добавить занятие</Button></Specimen>
-      <Specimen label="Размер L / M / S"><div style={{ display: 'grid', gap: 8, justifyItems: 'center' }}><Button>Large</Button><Button size="medium">Medium</Button><Button size="small">Small</Button></div></Specimen>
+    <Gallery title="Скруглённые квадраты">
+      {[['secondary', 'Обычная'], ['outline', 'С контуром'], ['surface', 'С тенью']].flatMap(([variant, label]) => squareSizes.map(([size, radius]) =>
+        <Specimen key={variant + size} label={label + ' · ' + size + ' px'} note={'Скругление ' + radius + ' px'}>
+          <div className="wk-button-line">
+            <IconButton icon="more" label="Действия" {...{size, variant}} corner="rounded" />
+            <IconButton icon="more" label="Действия недоступны" {...{size, variant}} corner="rounded" disabled />
+            <IconButton icon="more" label="Загрузка действий" {...{size, variant}} corner="rounded" loading />
+          </div>
+        </Specimen>
+      ))}
     </Gallery>
-    <Gallery title="Скруглённые прямоугольные кнопки">
-      {sizes.map(([size, label, radius]) => <Specimen key={size} label={label} note={radius + ' px'}>
-        <div style={{ display: 'grid', gap: 8, justifyItems: 'center' }}>
-          <Button size={size} corner="rounded">Продолжить</Button>
-          <Button size={size} corner="rounded" disabled>Недоступно</Button>
-          <Button size={size} corner="rounded" loading>Сохраняем</Button>
-        </div>
-      </Specimen>)}
-    </Gallery>
-    <Gallery title="Иконочные кнопки">
-      <Specimen label="Вторичная"><IconButton icon="close" label="Закрыть" /></Specimen>
-      <Specimen label="На поверхности" surface="screen"><IconButton icon="close" label="Закрыть" variant="surface" /></Specimen>
-      <Specimen label="На фото" surface="photo"><IconButton icon="share" label="Поделиться" variant="glass" /></Specimen>
+    <Gallery title="Круглые и плавающие">
+      <Specimen label="Круглая"><IconButton icon="close" label="Закрыть" /></Specimen>
+      <Specimen label="На поверхности"><IconButton icon="close" label="Закрыть" variant="surface" /></Specimen>
+      <Specimen label="Светлое стекло" surface="photo"><IconButton icon="share" label="Поделиться" variant="frost" /></Specimen>
+      <Specimen label="Тёмное стекло" surface="photo"><IconButton icon="share" label="Поделиться" variant="dark-glass" /></Specimen>
       <Specimen label="Без фона"><IconButton icon="chevron-right" label="Далее" variant="plain" /></Specimen>
-      {iconSizes.map(([size, radius]) => <Specimen key={size} label={size + ' px'} note={'Скругление ' + radius + ' px'}>
-        <IconButton icon="more" label="Другие действия" size={size} corner="rounded" />
-      </Specimen>)}
-    </Gallery>
-    <Gallery title="Действие на фото и плавающая кнопка">
-      <Specimen label="Пилюля с переходом" surface="photo" width={340}><PillAction>Открыть комплекс</PillAction></Specimen>
-      <Specimen label="Плавающая · основная"><FloatingButton>Начать</FloatingButton></Specimen>
-      <Specimen label="Плавающая · тёмная"><FloatingButton variant="dark" icon="pause">Пауза</FloatingButton></Specimen>
-      <Specimen label="Плавающая · светлая" surface="photo"><FloatingButton variant="light" icon="calendar">Календарь</FloatingButton></Specimen>
+      <Specimen label="Пилюля со стрелкой" surface="photo" width={340}><PillAction>Открыть комплекс</PillAction></Specimen>
     </Gallery>
   </>,
 };

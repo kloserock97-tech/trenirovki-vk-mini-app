@@ -1,12 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Icon } from './Icon';
 import { ChoiceChip } from './Sheet';
+import { Button } from './Button';
 import { haptic, pop, spring } from '../motion';
 
 const loads = [
-  { id: 'easy', label: 'Легко', caption: 'Можно сложнее', bars: 1 },
-  { id: 'ok', label: 'В меру', caption: 'Подошло', bars: 2 },
-  { id: 'hard', label: 'Тяжело', caption: 'Было трудно', bars: 3 },
+  { id: 'easy', label: 'Легко', bars: 1 },
+  { id: 'ok', label: 'В меру', bars: 2 },
+  { id: 'hard', label: 'Тяжело', bars: 3 },
 ];
 
 /** Обратная связь / Нагрузка — three tiles with signal bars. */
@@ -20,22 +21,30 @@ export function LoadChoice({ value, onChange, name = 'load' }) {
         <span className="wk-load__bars" aria-hidden="true">{[1, 2, 3].map(b => <motion.i key={b} data-on={b <= item.bars || undefined}
           style={{ height: 6 + b * 5 }} animate={on ? { scaleY: [1, 1.35, 1] } : { scaleY: 1 }} transition={{ ...pop, delay: b * 0.04 }} />)}</span>
         <strong>{item.label}</strong>
-        <span className="wk-caption">{item.caption}</span>
       </motion.label>;
     })}
   </fieldset>;
 }
 
 export const hardReasons = ['Темп', 'Отдельные упражнения', 'Длительность', 'Боль или дискомфорт'];
-const thanks = { easy: 'В следующий раз добавим повторов', ok: 'Оставим нагрузку как есть', hard: 'В следующий раз сделаем мягче' };
-
 /** Обратная связь / Карточка — state: question | details | thanks */
-export function FeedbackCard({ state = 'question', load, onLoad, reasons: picked = [], onReason }) {
-  if (state === 'thanks') return <motion.section className="wk-card wk-feedback" data-state="thanks" role="status"
+export function FeedbackCard({ state = 'question', load, onLoad, reasons: picked = [], onReason, onEdit, next }) {
+  if (state === 'thanks') return <motion.section className="wk-card wk-feedback" data-state="thanks"
     initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={spring}>
-    <motion.span className="wk-status-icon" data-status="done" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...pop, delay: 0.1 }}>
-      <Icon name="check" size={20} stroke={2.6} /></motion.span>
-    <div><h3 className="wk-title-sm">Оценка учтена</h3><p className="wk-secondary-sm">{thanks[load] ?? 'Подстроим следующие занятия'}</p></div>
+    <div className="wk-feedback__saved">
+      <motion.span className="wk-status-icon" data-status="done" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...pop, delay: 0.1 }}>
+        <Icon name="check" size={20} stroke={2.6} /></motion.span>
+      <div role="status">
+        <h3 className="wk-title-md">Оценка сохранена</h3>
+        <p className="wk-caption">{[loads.find(option => option.id === load)?.label, picked.join(', ').toLowerCase()].filter(Boolean).join(' · ')}</p>
+      </div>
+      {onEdit && <Button size="small" variant="tertiary" onClick={onEdit}>Изменить</Button>}
+    </div>
+    {next && <div className="wk-feedback__next">
+      <span className="wk-caption">Следующее занятие · {next.date}</span>
+      <strong className="wk-title-sm">{next.title}</strong>
+      <span className="wk-caption">{next.meta}</span>
+    </div>}
   </motion.section>;
   return <motion.section className="wk-card wk-feedback" data-state={state} layout transition={spring}>
     <motion.div layout="position" className="wk-feedback__head">
@@ -61,7 +70,7 @@ export function FeedbackCard({ state = 'question', load, onLoad, reasons: picked
 
 /** Результат / Карточка — status: done | partial | none */
 export function ResultCard({ status = 'done', date, plan, metrics = [], note, completed, total }) {
-  const title = status === 'done' ? 'Тренировка выполнена' : status === 'partial' ? 'Выполнено частично' : 'Занятие завершено';
+  const title = status === 'done' ? 'Тренировка выполнена' : status === 'partial' ? 'Выполнено частично' : 'Тренировка в плане';
   return <motion.section className="wk-card wk-result-card" data-status={status} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
     <span className="wk-caption">{date}</span>
     <div className="wk-result-card__title">

@@ -55,7 +55,7 @@ export function NextCard({ label = 'Далее', image, title, dose }) {
 /** Плеер / Подсказка — one-line technique tip; opens the full technique. */
 export function TipRow({ children, onClick }) {
   return <motion.button type="button" className="wk-tip-row" whileTap={{ scale: 0.98 }} transition={spring} onClick={() => { haptic.tap(); onClick?.(); }}>
-    <Icon name="bulb" size={22} className="wk-tip-row__bulb" />
+    <Icon name="tip" size={20} className="wk-tip-row__bulb" colorize />
     <span>{children}</span>
     <Icon name="chevron-right" size={20} />
   </motion.button>;
@@ -79,7 +79,7 @@ export function RepsCounter({ value, unit = 'раз', label, onMinus, onPlus }) 
 }
 
 /** Плеер / Таймер — ring countdown. type: timer (accent) | rest (accent, «отдых» label). */
-export function TimerRing({ seconds, total, caption, size = 128 }) {
+export function TimerRing({ seconds, total, caption, size = 120 }) {
   const r = 56, c = 2 * Math.PI * r, part = total ? Math.max(0, Math.min(1, seconds / total)) : 0;
   return <div className="wk-ring" style={{ width: size, height: size }} role="timer" aria-label={'Осталось ' + clock(seconds)}>
     <svg viewBox="0 0 128 128" aria-hidden="true">

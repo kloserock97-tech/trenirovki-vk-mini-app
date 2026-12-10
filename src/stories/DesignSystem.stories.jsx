@@ -1,5 +1,5 @@
 import { Gallery, Specimen } from './Specimen';
-import { Icon, iconNames } from '../components/Icon';
+import { Icon, libraryIconNames } from '../components/Icon';
 
 const colors = [
   ['Текст', [['Основной', '--wk-text-primary'], ['Вторичный', '--wk-text-secondary'], ['Третичный', '--wk-text-tertiary'], ['Акцент', '--wk-text-accent'], ['Заголовок карточки', '--wk-text-card-title']]],
@@ -57,8 +57,8 @@ function Spacing() {
   </>;
 }
 function Icons() {
-  return <Gallery title="Иконки" description="Обводка 1,8 px, скруглённые концы, сетка 24 × 24." columns={8}>
-    {iconNames.map(n => <Specimen key={n} label={n} surface="white"><Icon name={n} size={28} /></Specimen>)}
+  return <Gallery title="Иконки библиотеки Figma" columns={8}>
+    {libraryIconNames.map(name => <Specimen key={name} label={name} surface="white"><Icon name={name} colorize /></Specimen>)}
   </Gallery>;
 }
 

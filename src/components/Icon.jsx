@@ -1,4 +1,5 @@
 import collectionsIcon from '../assets/icons/collections.svg';
+import restrictionsIcon from '../assets/icons/restrictions.svg';
 import profileAsset0 from "../assets/profile/profile.svg";
 import profileAsset1 from "../assets/profile/bell.svg";
 import profileAsset2 from "../assets/profile/back.svg";
@@ -13,6 +14,7 @@ import profileAsset10 from "../assets/profile/check-small.svg";
 
 const images = {
   grid: collectionsIcon,
+  restrictions: restrictionsIcon,
   'profile': profileAsset0,
   'profile-bell': profileAsset1,
   'profile-back': profileAsset2,
@@ -36,7 +38,6 @@ const paths = {
   'chevron-down': <path d="m6 9.5 6 6 6-6" />,
   close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   check: <path d="m5.5 12.5 4.2 4.2L18.5 8" />,
-  more: <><circle cx="6" cy="12" r="1.3" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" /><circle cx="18" cy="12" r="1.3" fill="currentColor" stroke="none" /></>,
   play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />,
   pause: <><rect x="7" y="5.5" width="3.5" height="13" rx="1.2" fill="currentColor" stroke="none" /><rect x="13.5" y="5.5" width="3.5" height="13" rx="1.2" fill="currentColor" stroke="none" /></>,
   next: <><path d="M6 5.5v13l9-6.5z" fill="currentColor" /><path d="M18 5.5v13" /></>,
@@ -62,9 +63,21 @@ const paths = {
   wifi: <><path d="M3.5 9a12 12 0 0 1 17 0M6.5 12.2a7.5 7.5 0 0 1 11 0M9.5 15.3a3.2 3.2 0 0 1 5 0" /><circle cx="12" cy="18.5" r="1" fill="currentColor" /></>,
 };
 
-export const iconNames = [...Object.keys(paths), ...Object.keys(images)];
+const library = Object.fromEntries(Object.entries(import.meta.glob('../assets/icons/library/*.svg', {
+  eager: true,
+  import: 'default',
+  query: '?url&no-inline',
+})).map(([file, url]) => [file.split('/').at(-1).slice(0, -4), url]));
+library.more = library['more-horizontal'];
 
-export function Icon({ name, size = 24, stroke = 1.8, className, title, ...rest }) {
+export const libraryIconNames = Object.keys(library).filter(name => name !== 'more');
+export const iconNames = [...new Set([...Object.keys(paths), ...Object.keys(images), ...libraryIconNames])];
+
+export function Icon({ name, size = 24, stroke = 1.8, className, title, colorize = false, ...rest }) {
+  const asset = library[name] && (colorize || !(images[name] || paths[name])) ? library[name] : colorize ? images[name] : null;
+  if (asset) return <span className={['wk-icon', 'wk-icon--mask', className].filter(Boolean).join(' ')}
+    style={{ width: size, height: size, maskImage: 'url("' + asset + '")' }}
+    role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} {...rest} />;
   if (images[name]) return <img className={className} src={images[name]} alt={title ?? ''} {...rest} />;
   return <svg className={'wk-icon' + (className ? ' ' + className : '')} width={size} height={size} viewBox="0 0 24 24" fill="none"
     stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round"

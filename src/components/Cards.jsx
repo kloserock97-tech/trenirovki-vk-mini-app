@@ -5,11 +5,12 @@ import { Button, IconButton } from './Button';
 import { LoadingImage } from './LoadingImage';
 import workoutGlyph from '../assets/calendar/workout.svg';
 import balanceGlyph from '../assets/calendar/balance.svg';
+import scheduleCover from '../assets/schedule-short.png';
 import { weekdayTitle } from '../calendar';
 import { haptic, pop, spring } from '../motion';
 
 /** Карточка / Старт плана — the cover itself shows what to do: an example week. */
-export function PlanStartCard({ image, tag = 'Для новичков', title, description, exampleDays = [0, 2, 4], setupLabel = 'Составить расписание', onSetup }) {
+export function PlanStartCard({ image = scheduleCover, tag, title, description, exampleDays = [0, 2, 4], setupLabel = 'Составить расписание', onSetup }) {
   return <motion.article className="wk-plan-start" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
     <div className="wk-plan-start__cover">
       <LoadingImage className="wk-plan-start__image" src={image} />
@@ -24,10 +25,8 @@ export function PlanStartCard({ image, tag = 'Для новичков', title, d
     </div>
     <div className="wk-plan-start__body">
       <h3 className="wk-title-lg">{title}</h3>
-      <p className="wk-secondary">{description}</p>
-      <div className="wk-stack-4">
-        <Button block onClick={onSetup}>{setupLabel}</Button>
-      </div>
+      {description && <p className="wk-secondary">{description}</p>}
+      <Button block corner="rounded" iconAfter="calendar" onClick={onSetup}>{setupLabel}</Button>
     </div>
   </motion.article>;
 }
@@ -146,8 +145,8 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
       transition={spring}>
       <div className="wk-scheduled__body"><SessionContent image={image} overline={overline} title={title} caption={caption} accent /></div>
       <div className="wk-scheduled__actions">
-        <Button block data-nudge={nudge || undefined} onClick={onOpen}>{action}</Button>
-        {onMore && <IconButton icon="more" label="Управлять занятием" size={52} onClick={onMore} />}
+        <Button block size="medium" corner="rounded" data-nudge={nudge || undefined} onClick={onOpen}>{action}</Button>
+        {onMore && <IconButton icon="more" label="Управлять занятием" onClick={onMore} />}
       </div>
     </motion.article>
   </div>;
@@ -212,14 +211,15 @@ export function ComplexPickCard({ image, title, meta, selected = false, onSelect
 
 /** Сводка недели — progress ring + counts. The arc fills on mount. */
 export function WeekSummary({ done, total, caption, kind = 'body' }) {
-  const r = 22, c = 2 * Math.PI * r, part = total ? Math.min(1, done / total) : 0;
+  const r = 24, circumference = 2 * Math.PI * r, track = circumference * .92;
+  const part = total ? Math.min(1, done / total) : 0;
   return <motion.section className="wk-card wk-week-summary" aria-label="Эта неделя" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
     <span className="wk-week-summary__ring">
-      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-        <circle cx="28" cy="28" r={r} fill="none" stroke="var(--wk-border-divider)" strokeWidth="4" />
-        {part > 0 && <motion.circle cx="28" cy="28" r={r} fill="none" stroke="var(--wk-accent)" strokeWidth="4" strokeLinecap="round"
-          strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - part) }} transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1], delay: 0.15 }}
-          transform="rotate(-90 28 28)" />}
+      <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true" transform="rotate(104)">
+        <circle cx="26" cy="26" r={r} fill="none" stroke="var(--wk-border-divider)" strokeWidth="4" strokeDasharray={track + ' ' + (circumference - track)} />
+        {part > 0 && <motion.circle cx="26" cy="26" r={r} fill="none" stroke="var(--wk-accent)" strokeWidth="4"
+          initial={{ strokeDasharray: '0 ' + circumference }} animate={{ strokeDasharray: track * part + ' ' + circumference }}
+          transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1], delay: 0.15 }} />}
       </svg>
       <span aria-hidden="true" style={{ maskImage: 'url("' + (kind === 'balance' ? balanceGlyph : workoutGlyph) + '")' }} />
     </span>
@@ -229,6 +229,21 @@ export function WeekSummary({ done, total, caption, kind = 'body' }) {
       {caption && <span className="wk-secondary-sm">{caption}</span>}
     </div>
   </motion.section>;
+}
+
+export function CalendarWorkoutCard({ title, caption, onOpen }) {
+  return <motion.button type="button" className="wk-calendar-workout-card" whileTap={{ scale: .98 }} transition={spring} onClick={onOpen}>
+    <span><strong>{title}</strong><span className="wk-caption">{caption} <Icon name="chevron-right" size={14} /></span></span>
+    <span className="wk-calendar-workout-card__glyph"><Icon name="calendar" size={24} colorize /></span>
+  </motion.button>;
+}
+
+export function EmptyList({ icon, title, children }) {
+  return <div className="wk-empty-list">
+    <Icon name={icon} size={32} colorize />
+    <h2>{title}</h2>
+    <p className="wk-caption">{children}</p>
+  </div>;
 }
 
 /** Комплекс / Метка на обложке */

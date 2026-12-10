@@ -5,6 +5,7 @@ import workoutGlyph from '../assets/calendar/workout.svg';
 import balanceGlyph from '../assets/calendar/balance.svg';
 import { Button, IconButton } from './Button';
 import { SessionRow } from './Cards';
+import { Tooltip } from './Popup';
 import { weekdayShort, weekdayTitle } from '../calendar';
 import { haptic, slideVariants, spring, swiped, tapSmall } from '../motion';
 
@@ -48,7 +49,7 @@ export function CalendarHandle({ expanded = false, onClick, stretch }) {
     data-expanded={expanded || undefined} aria-label={expanded ? 'Свернуть календарь' : 'Открыть календарь на месяц'} whileTap={{ scale: 0.9 }}
     onClick={() => { haptic.tap(); onClick?.(); }}>
     {expanded
-      ? <span className="wk-calendar-handle__hint" aria-hidden="true"><Icon name="chevron-down" size={20} /></span>
+      ? <span className="wk-calendar-handle__hint" aria-hidden="true"><Icon name="chevron-up" size={18} colorize /></span>
       : <motion.span className="wk-calendar-handle__bar" aria-hidden="true" style={stretch ? { scaleX: stretch } : undefined} />}
   </motion.button>;
 }
@@ -95,15 +96,18 @@ function Pager({ pageKey, direction, onPage, children, className }) {
 }
 
 /**
- * Календарь / Неделя — week strip with a centred handle. «Сегодня» sits on the left so the handle stays centred.
+ * Календарь / Неделя — the period and «Сегодня» share the top row; the handle is centred below the dates.
  * Swipe sideways to change the week; pull the handle down to open the month.
  */
 export function WeekStrip({ period, days, selected, onSelect, onExpand, expanded = false, showToday = false, onToday, onPage, direction = 0 }) {
   const group = useId();
   return <section className="wk-week" aria-label={'Неделя: ' + period}>
-    <AnimatePresence initial={false} mode="wait">
-      <motion.h2 key={period} className="wk-week__period" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>{period}</motion.h2>
-    </AnimatePresence>
+    <header className="wk-week__header">
+      <AnimatePresence initial={false} mode="wait">
+        <motion.h2 key={period} className="wk-week__period" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>{period}</motion.h2>
+      </AnimatePresence>
+      <AnimatePresence>{showToday && !expanded && <CalendarToday onClick={onToday} />}</AnimatePresence>
+    </header>
     <Pager pageKey={days[0]?.key} direction={direction} onPage={onPage}>
       <div className="wk-week__days" role="group">
         {days.map((day, i) => {
@@ -117,7 +121,6 @@ export function WeekStrip({ period, days, selected, onSelect, onExpand, expanded
     </Pager>
     {expanded ? <div className="wk-week__handle-row" aria-hidden="true" /> : <PullToExpand onExpand={onExpand}>
       <CalendarHandle onClick={onExpand} />
-      <AnimatePresence>{showToday && <CalendarToday onClick={onToday} />}</AnimatePresence>
     </PullToExpand>}
   </section>;
 }
@@ -168,7 +171,7 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
             {tipId && <motion.div className="wk-month__move-tip" data-below={row === 0 || undefined}
               style={{ '--wk-moved-date-x': ((column + 0.5) / 7 * 100) + '%' }}
               initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
-              <span id={tipId} role="status">{attention.text}</span>
+              <Tooltip id={tipId} role="status" placement={row === 0 ? 'below' : 'above'}>{attention.text}</Tooltip>
             </motion.div>}
           </div>;
         })}

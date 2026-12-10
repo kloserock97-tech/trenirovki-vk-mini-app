@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Button, IconButton } from './Button';
-import { ListRow } from './Cards';
+import { EmptyList, ListRow } from './Cards';
 import { Icon } from './Icon';
 import { OptionRow, ChoiceChip } from './Sheet';
 import { Screen, ScreenHeader } from './Screen';
@@ -40,7 +40,7 @@ export function ProfileScreen({ app }) {
     <section className="wk-profile__section">
       <h2>Здоровье</h2>
       <div className="wk-card wk-profile__rows">
-        <ProfileRow icon="profile-info" title="Физические ограничения"
+        <ProfileRow icon="restrictions" title="Физические ограничения"
           caption={(state.limits ?? 'Не указаны') || 'Ограничений нет'} onClick={() => go('limits')} />
         <ProfileRow icon="profile-list" title="Измерения тела" caption={hasMeasurements ? 'Указаны' : 'Не указаны'}
           onClick={() => go('measurements')} />
@@ -203,16 +203,19 @@ function reminderContents(item) {
     caption: item.to ? 'С ' + dateLabel(item.from) + ' на ' + dateLabel(item.to) + ' — недельный план не изменился' : dateLabel(item.from) };
 }
 
-export function ReminderRow({ item, onClick, onStart, onMove, onRestore }) {
+export function ReminderRow({ item, onClick, onStart, onMove, onRestore, compact = false }) {
   const { icon, tone, title, caption } = reminderContents(item);
   const Content = onClick ? 'button' : 'div';
-  return <article className="wk-notification" data-unread={item.unread || undefined}>
+  const isChange = item.type === 'moved' || item.type === 'cancelled';
+  return <article className="wk-notification" data-unread={item.unread || undefined} data-type={item.type}
+    data-compact={compact || undefined} data-change={compact && isChange || undefined}>
     <Content className="wk-notification__body" type={onClick ? 'button' : undefined} onClick={onClick}>
-      <span className="wk-notification__icon" data-tone={tone}><Icon name={icon} size={24} /></span>
+      {!(compact && isChange) && <span className="wk-notification__icon" data-tone={tone}><Icon name={icon} size={24} colorize /></span>}
       <span className="wk-notification__text"><strong>{title}</strong><span className="wk-caption">{caption}</span>
-        {onClick && (item.type === 'moved' || item.type === 'cancelled') && <span className="wk-sr-only">Показать в календаре</span>}
+        {onClick && isChange && <span className={compact ? 'wk-notification__link' : 'wk-sr-only'}>Показать в календаре</span>}
+        {onClick && compact && item.type === 'workout' && <span className="wk-notification__link">Открыть тренировку</span>}
       </span>
-      <span className="wk-notification__meta"><span>{item.time ? item.time.replace(/^0/, '') : dateLabel(item.created ?? item.day, true)}</span>
+      <span className="wk-notification__meta">{!(compact && isChange) && <span>{item.time ? item.time.replace(/^0/, '') : dateLabel(item.created ?? item.day, true)}</span>}
         {item.unread && <span className="wk-notification__dot" aria-label="Не прочитано" />}
       </span>
     </Content>
@@ -226,11 +229,9 @@ export function ReminderRow({ item, onClick, onStart, onMove, onRestore }) {
 
 function ReminderEmpty({ off, onClick }) {
   return <>
-    <div className="wk-reminders__empty">
-      <Icon name="reminder-empty" />
-      <h2>{off ? 'Напоминания выключены' : 'Нет ближайших напоминаний'}</h2>
-      <p className="wk-secondary-sm">{off ? 'Включите их, чтобы получать подсказки о предстоящих тренировках.' : 'Проверьте в календаре, на какие дни запланированы тренировки.'}</p>
-    </div>
+    <EmptyList icon="reminder-empty" title={off ? 'Напоминания выключены' : 'Пока нет напоминаний'}>
+      {off ? 'Можно включить напоминания сразу для всех занятий.' : 'Даты занятий есть в календаре.'}
+    </EmptyList>
     <Button block variant="secondary" onClick={onClick}>{off ? 'Настроить напоминания' : 'К календарю'}</Button>
   </>;
 }

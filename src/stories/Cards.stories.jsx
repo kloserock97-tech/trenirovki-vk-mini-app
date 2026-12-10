@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { Button } from '../components/Button';
 import { CatalogFilter } from '../components/CatalogFilter';
-import { CancelledList, CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ScheduledCard, ScheduleSection, SessionRow, WeekSummary } from '../components/Cards';
+import { CalendarWorkoutCard, CancelledList, CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, EmptyList, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ResumePanel, ScheduledCard, ScheduleSection, SessionRow, WeekSummary } from '../components/Cards';
 import { covers, plans } from '../data';
 
 const body = plans['body-20'];
@@ -11,15 +11,19 @@ export default { title: 'Компоненты/Карточки и списки' 
 
 export const Cards = {
   name: 'Карточки на главной',
+  parameters: { docs: { description: { story: '[Паттерн карточки занятия в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=1023-18982)' } } },
   render: () => <Gallery title="Карточки" description="Карточка «Старт плана» показывает пример недели прямо на обложке — отдельный календарь в карточке не нужен." columns={3}>
     <Specimen label="Карточка / Старт плана" surface="none" width={361}>
-      <PlanStartCard image={covers.body} title="Начните с трёх тренировок в неделю" description="20 минут дома, без инвентаря" onSetup={() => {}} />
+      <PlanStartCard title="Выберите дни для тренировок" onSetup={() => {}} />
     </Specimen>
     <Specimen label="Карточка / Запланированное занятие" note="свайп влево или долгое нажатие — перенос и отмена" surface="none" width={361}>
       <ScheduledCard image={body.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onOpen={() => {}} onMore={() => {}} />
     </Specimen>
     <Specimen label="Уведомление / План составлен" surface="none" width={361}>
       <div style={{ width: '100%' }}><PlanSavedNotice caption="2 тренировки в неделю" /></div>
+    </Specimen>
+    <Specimen label="Карточка / Календарь тренировок" surface="none" width={361}>
+      <CalendarWorkoutCard title="Тренировка завтра" caption="Занятие на всё тело · 20 мин" onOpen={() => {}} />
     </Specimen>
     <Specimen label="Карточка / Уведомление" surface="none" width={361}>
       <NoticeCard title="Уточните физические ограничения" action="Уточнить ограничения">Укажите травмы или движения, которых вам нужно избегать.</NoticeCard>
@@ -33,8 +37,14 @@ export const Cards = {
       <div style={{ display: 'grid', gap: 8, width: '100%' }}>
         <SessionRow image={body.thumb} overline="Завтра · пт, 4 декабря" title={body.title} caption={body.meta} onClick={() => {}} />
         <SessionRow image={body.thumb} status="done" overline="Выполнено · сегодня" title={body.title} caption="20 мин · 5 из 5 упражнений" onClick={() => {}} />
-        <SessionRow image={body.thumb} status="partial" overline="Выполнено 3 из 5 · сегодня" title={body.title} caption={body.meta} onClick={() => {}} />
-        <SessionRow image={body.thumb} status="missed" overline="Пропущено · чт, 10 декабря" title={body.title} caption={body.meta} onClick={() => {}} />
+        <div className="wk-session-progress">
+          <SessionRow image={body.thumb} status="partial" overline="Выполнено 3 из 5 · сегодня" title={body.title} caption={body.meta} onClick={() => {}} />
+          <ResumePanel variant="secondary" />
+        </div>
+        <div className="wk-session-progress">
+          <SessionRow image={body.thumb} status="missed" overline="Пропущено · чт, 10 декабря" title={body.title} caption={body.meta} onClick={() => {}} />
+          <div className="wk-resume-panel"><Button size="medium" block variant="secondary" icon="calendar">Перенести занятие</Button></div>
+        </div>
       </div>
     </Specimen>
     <Specimen label="Карточки подборок" surface="none" width={361}>
@@ -56,6 +66,15 @@ export const Cards = {
         <WeekSummary done={2} total={2} caption="На этой неделе всё" />
       </div>
     </Specimen>
+  </Gallery>,
+};
+
+export const EmptyLists = {
+  name: 'Пустые списки',
+  render: () => <Gallery title="Пустые состояния">
+    <Specimen label="Напоминаний нет" width={361}><EmptyList icon="reminder-empty" title="Пока нет напоминаний">Даты занятий есть в календаре.</EmptyList></Specimen>
+    <Specimen label="Напоминания выключены" width={361}><EmptyList icon="reminder-empty" title="Напоминания выключены">Можно включить напоминания сразу для всех занятий.</EmptyList></Specimen>
+    <Specimen label="Нет сохранённых" width={361}><EmptyList icon="heart" title="Сохранённых комплексов пока нет">Чтобы сохранить комплекс, нажмите на сердечко в его карточке.</EmptyList></Specimen>
   </Gallery>,
 };
 

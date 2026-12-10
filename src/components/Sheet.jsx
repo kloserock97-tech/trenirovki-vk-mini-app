@@ -4,6 +4,7 @@ import { Icon } from './Icon';
 import { LoadingImage } from './LoadingImage';
 import { ElasticScroll } from './ElasticScroll';
 import { Button, IconButton } from './Button';
+import { Tooltip } from './Popup';
 import { haptic, pop, sheetSpring, spring, tapSmall } from '../motion';
 import { useModalFocus } from '../navigation';
 
@@ -15,18 +16,26 @@ export function SheetHeader({ title, onClose, onBack, divider = true, id, onDrag
     <div className="wk-sheet-header__bar">
       {onBack ? <span onPointerDown={event => event.stopPropagation()}><IconButton icon="chevron-left" label="Назад" onClick={onBack} /></span> : <span />}
       <h2 id={id}>{title}</h2>
-      {onClose ? <motion.button type="button" className="wk-icon-button wk-icon-button--secondary" style={{ '--size': '44px' }} aria-label="Закрыть"
-        whileTap={tapSmall} transition={spring} onPointerDown={event => event.stopPropagation()} onClick={onClose}>
-        <Icon name="close" size={18} stroke={2} /></motion.button> : <span />}
+      {onClose ? <IconButton icon="close" label="Закрыть" corner="rounded"
+        onPointerDown={event => event.stopPropagation()} onClick={onClose} /> : <span />}
     </div>
   </header>;
 }
 
 /** Шторка v2 / Футер — one or two actions pinned to the bottom. */
-export function SheetFooter({ primary, secondary, onPrimary, onSecondary, disabled, divider = true, destructive = false }) {
-  return <footer className="wk-sheet-footer" data-divider={divider || undefined} data-type={secondary ? 'two' : 'one'}>
-    {secondary && <Button variant="secondary" onClick={onSecondary}>{secondary}</Button>}
-    <Button block={!secondary} variant={destructive ? 'destructive' : 'primary'} onClick={onPrimary} disabled={disabled}>{primary}</Button>
+export function SheetFooter({ primary, secondary, onPrimary, onSecondary, disabled, loading, divider = true, destructive = false }) {
+  return <footer className="wk-sheet-footer" data-divider={divider || undefined}>
+    {secondary && <Button variant="tertiary" className="wk-sheet-footer__secondary" onClick={onSecondary}>{secondary}</Button>}
+    <Button block variant={destructive ? 'destructive' : 'primary'} onClick={onPrimary} disabled={disabled} loading={loading}>{primary}</Button>
+  </footer>;
+}
+
+/** Нижняя панель действий: full width, split, or actions aligned to the right. */
+export function ActionBar({ children, mode = 'full', message, progress, divider = false, inset = false }) {
+  return <footer className="wk-action-bar" data-mode={mode} data-divider={divider || undefined} data-inset={inset || undefined}>
+    {progress}
+    {message && <p>{message}</p>}
+    <div className="wk-action-bar__actions">{children}</div>
   </footer>;
 }
 
@@ -87,8 +96,8 @@ export function ConfirmDialog({ title, children, onConfirm, onCancel, confirm = 
 }
 
 /** Шторка v2 / Опция — single choice row with a radio mark. */
-export function OptionRow({ title, caption, selected = false, onSelect, name, value, image, mark = true }) {
-  return <label className="wk-option" data-selected={selected || undefined}>
+export function OptionRow({ title, caption, selected = false, onSelect, name, value, image, mark = true, divider = false }) {
+  return <label className="wk-option" data-selected={selected || undefined} data-divider={divider || undefined}>
     <input type="radio" className="wk-sr-only" name={name} value={value} checked={selected} onChange={onSelect} />
     {image && <LoadingImage className="wk-option__image" src={image} />}
     <span className="wk-option__text"><strong>{title}</strong>{caption && <span>{caption}</span>}</span>
@@ -134,13 +143,12 @@ export function SettingRow({ label, value, icon = 'calendar', image, leading = i
   </div>;
 }
 
-/** Шторка v2 / Подсказка выбора — dark tooltip pointing at the preselected chip. Pops in after the sheet settles. */
+/** The tip points to the preselected day and enters after the sheet has settled. */
 export function SelectionTip({ children, arrow = true, align = 'center' }) {
-  return <motion.div className="wk-tip" data-align={align} role="note"
+  return <motion.div className="wk-tip" data-align={align}
     initial={{ opacity: 0, y: -6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }}
     transition={{ ...spring, delay: 0.35 }}>
-    {arrow && <span className="wk-tip__arrow" aria-hidden="true" />}
-    <span className="wk-tip__bubble">{children}</span>
+    <Tooltip arrow={arrow}>{children}</Tooltip>
   </motion.div>;
 }
 
@@ -187,7 +195,7 @@ export function DateOption({ weekday, date, state = 'free', note, onClick }) {
     onClick={() => { haptic.select(); onClick?.(); }}>
     {other ? <><Icon name="calendar" size={22} /><span className="wk-date-option__note">Другой</span></>
       : <><span className="wk-date-option__weekday">{weekday}</span><strong>{date}</strong>
-        <span className="wk-date-option__note">{note ?? (state === 'busy' ? 'Занято' : 'Свободно')}</span></>}
+        <span className="wk-date-option__note">{note ?? (state === 'busy' ? 'Занято' : state === 'selected' ? 'Выбрано' : 'Свободно')}</span></>}
   </motion.button>;
 }
 

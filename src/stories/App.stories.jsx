@@ -42,8 +42,8 @@ const layout = node => ({
 });
 
 export const Welcome = { name: 'Первый вход', args: { initialScreen: 'welcome' }, parameters: { ...layout('1402-25907'), fitPhone: true } };
-export const FirstVisit = { name: '1.2 · Главная до настройки', args: { initialState: {} } };
-export const Schedule = { name: '1.3 · Расписание · выбран сегодняшний день', args: { initialState: {}, initialSheet: 'schedule' } };
+export const FirstVisit = { name: '1.2 · Главная до настройки', args: { initialState: {} }, parameters: layout('229-45') };
+export const Schedule = { name: '1.3 · Расписание · выбран сегодняшний день', args: { initialState: {}, initialSheet: 'schedule' }, parameters: layout('229-172') };
 export const Today = { name: '1.4 · Сегодня и завтра', args: { initialState: withPlan }, parameters: layout('229-362') };
 export const PlanReady = { name: '1.8 · Виджет «План составлен»', args: { initialState: newPlan, initialPlanNotice: 'docked' }, parameters: layout('230-5867') };
 export const PlanSaveFlow = {
@@ -54,8 +54,8 @@ export const PlanSaveFlow = {
     docs: { description: { story: 'Нажмите «Сохранить расписание», чтобы увидеть, как кольцо замыкается, а зелёная галочка подпрыгивает и опускается на место виджета.' } },
   },
 };
-export const Month = { name: '1.9 · Месяц', args: { initialState: withPlan, initialScreen: 'month' } };
-export const Pick = { name: '1.13 · Подбор комплекса', args: { initialState: {}, initialSheet: 'pick' } };
+export const Month = { name: '1.9 · Месяц', args: { initialState: withPlan, initialScreen: 'month' }, parameters: layout('859-24102') };
+export const Pick = { name: '1.13 · Подбор комплекса', args: { initialState: {}, initialSheet: 'pick' }, parameters: layout('230-6810') };
 export const SchedulePicker = { name: '1.17 · Комплексы для расписания', args: { initialScreen: 'schedule-picker', initialState: withPlan }, parameters: layout('230-7038') };
 export const Complex = { name: '2.1 · Комплекс', args: { initialState: withPlan, initialScreen: 'complex', initialView: scheduled }, parameters: layout('849-15315') };
 export const ComplexExercises = {
@@ -67,8 +67,8 @@ export const ComplexExercises = {
     if (list) list.scrollTop = list.scrollHeight;
   },
 };
-export const Player = { name: '2.2 · Упражнение на повторы', args: { initialState: withPlan, initialScreen: 'player', initialRun: run } };
-export const Rest = { name: '2.3 · Отдых между упражнениями', args: { initialState: withPlan, initialScreen: 'player', initialRun: { ...run, phase: 'rest', left: 20, restTotal: 20, completed: ['1689'], elapsed: 118 } } };
+export const Player = { name: '2.2 · Упражнение на повторы', args: { initialState: withPlan, initialScreen: 'player', initialRun: run }, parameters: layout('850-15493') };
+export const Rest = { name: '2.3 · Отдых между упражнениями', args: { initialState: withPlan, initialScreen: 'player', initialRun: { ...run, phase: 'rest', left: 20, restTotal: 20, completed: ['1689'], elapsed: 118 } }, parameters: layout('850-15662') };
 export const Squat = { name: '2.4 · Приседания с опорой руками', args: {
   initialScreen: 'player', initialState: withPlan, initialRun: { ...run, step: 1, elapsed: 151, completed: ['1689'] },
 }, parameters: layout('858-15747') };
@@ -78,23 +78,23 @@ export const WallPushUp = { name: '2.5 · Отжимания от стены', a
 export const CalfRaises = { name: '2.6 · Подъём на носки', args: {
   initialScreen: 'player', initialState: withPlan, initialRun: { ...run, step: 3, elapsed: 552, completed: ['1689', '3132', '0659'] },
 }, parameters: layout('858-15874') };
-export const Timer = { name: '2.7 · Упражнение на время', args: { initialState: withPlan, initialScreen: 'player', initialRun: { ...run, step: 4, left: 14, elapsed: 1025, completed: ['1689', '3132', '0659', '1373'] } } };
-export const Pause = { name: '2.18 · Пауза', args: { initialState: withPlan, initialScreen: 'player', initialSheet: 'pause', initialRun: { ...run, step: 4, left: 14, elapsed: 1025, completed: ['1689', '3132', '0659', '1373'] } } };
+export const Timer = { name: '2.7 · Упражнение на время', args: { initialState: withPlan, initialScreen: 'player', initialRun: { ...run, step: 4, left: 14, elapsed: 1025, completed: ['1689', '3132', '0659', '1373'] } }, parameters: layout('850-15580') };
+export const Pause = { name: '2.18 · Пауза', args: { initialState: withPlan, initialScreen: 'player', initialSheet: 'pause', initialRun: { ...run, step: 4, left: 14, elapsed: 1025, completed: ['1689', '3132', '0659', '1373'] } }, parameters: layout('851-15674') };
 export const PlayerLoading = {
   name: '2.13 · Загрузка иллюстрации упражнения',
   args: { initialState: withPlan, initialScreen: 'player', initialRun: run, mediaState: 'loading' },
   parameters: layout('229-1488'),
 };
-export const PlayerError = { name: '2.12 · Тренировка не загрузилась', args: { initialState: withPlan, initialScreen: 'player', initialRun: run, mediaState: 'error' } };
-export const Result = { name: '2.8 · Результат и оценка', args: { initialState: doneToday, initialScreen: 'result', initialRun: finished(['1689', '3132', '0659', '1373', '1407']) } };
-export const TodayDone = { name: '2.9 · Занятие выполнено', args: { initialState: doneToday } };
-export const None = { name: '2.14 · Занятие без выполнения', args: { initialState: { ...withPlan, history: [{ day: today, key: 'body-20', completed: 0, total: 5 }] }, initialScreen: 'result', initialRun: finished([]) } };
-export const Partial = { name: '2.15 · Частично выполнено', args: { initialState: { ...withPlan, history: [{ day: today, key: 'body-20', completed: 2, total: 5 }] }, initialScreen: 'result', initialRun: finished(['1689', '3132']) } };
+export const PlayerError = { name: '2.12 · Тренировка не загрузилась', args: { initialState: withPlan, initialScreen: 'player', initialRun: run, mediaState: 'error' }, parameters: layout('229-1453') };
+export const Result = { name: '2.8 · Результат и оценка', args: { initialState: doneToday, initialScreen: 'result', initialRun: finished(['1689', '3132', '0659', '1373', '1407']) }, parameters: layout('228-386') };
+export const TodayDone = { name: '2.9 · Занятие выполнено', args: { initialState: doneToday }, parameters: layout('229-575') };
+export const None = { name: '2.14 · Занятие без выполнения', args: { initialState: { ...withPlan, history: [{ day: today, key: 'body-20', completed: 0, total: 5 }] }, initialScreen: 'result', initialRun: finished([]) }, parameters: layout('229-1412') };
+export const Partial = { name: '2.15 · Частично выполнено', args: { initialState: { ...withPlan, history: [{ day: today, key: 'body-20', completed: 2, total: 5 }] }, initialScreen: 'result', initialRun: finished(['1689', '3132']) }, parameters: layout('229-975') };
 export const RestDay = { name: '3.2 · Свободный день', args: { initialState: withPlan, initialScreen: 'month', initialSelected: '2026-12-07' }, parameters: layout('846-14190') };
-export const FreeDay = { name: '3.13 · Выбран свободный день', args: { initialState: withPlan, initialSelected: '2026-12-05' } };
-export const NextWeek = { name: '3.11 · Следующая неделя', args: { initialState: withPlan, initialSelected: '2026-12-10' } };
-export const Manage = { name: '4.1 · Управление занятием', args: { initialState: withPlan, initialSheet: 'manage' } };
-export const Move = { name: '4.2 · Перенос занятия', args: { initialState: withPlan, initialSheet: 'move' } };
+export const FreeDay = { name: '3.13 · Выбран свободный день', args: { initialState: withPlan, initialSelected: '2026-12-05' }, parameters: layout('230-3957') };
+export const NextWeek = { name: '3.11 · Следующая неделя', args: { initialState: withPlan, initialSelected: '2026-12-10' }, parameters: layout('230-4363') };
+export const Manage = { name: '4.1 · Управление занятием', args: { initialState: withPlan, initialSheet: 'manage' }, parameters: layout('229-1541') };
+export const Move = { name: '4.2 · Перенос занятия', args: { initialState: withPlan, initialSheet: 'move' }, parameters: layout('229-1697') };
 export const Technique = { name: '6.3 · Техника упражнения', args: { initialState: withPlan, initialScreen: 'complex', initialView: scheduled, initialSheet: 'technique:1689' }, parameters: { ...layout('230-7284'), hideStatus: true } };
 export const ShoulderTechnique = { name: '6.13 · Техника · Растяжка плеча', args: {
   ...Technique.args, initialView: { key: 'balance-15' }, initialSheet: 'technique:0669',
@@ -104,12 +104,12 @@ export const Wide = { name: 'Широкое окно', parameters: { phone: fals
 
 export const Profile = { name: '9.1 · Профиль', args: { initialScreen: 'profile', initialState: withPlan }, parameters: layout('230-9759') };
 export const ProfileSaved = { name: '9.1 · Профиль с заполненными данными', args: { initialScreen: 'profile', initialState: health } };
-export const LimitsEmpty = { name: '9.2 · Физические ограничения не указаны', args: { initialScreen: 'limits' } };
-export const LimitsEdit = { name: '9.3–9.4 · Ввод физических ограничений', args: { initialScreen: 'edit-limit' } };
-export const LimitsSaved = { name: '9.5 · Физические ограничения указаны', args: { initialScreen: 'limits', initialState: health } };
-export const LimitsNone = { name: '9.6 · Ограничений нет', args: { initialScreen: 'limits', initialState: { limits: '' } } };
-export const MeasurementsEmpty = { name: '9.7 · Измерений пока нет', args: { initialScreen: 'measurements' } };
-export const MeasurementsEdit = { name: '9.8 · Изменение измерений', args: { initialScreen: 'edit-measurements' } };
+export const LimitsEmpty = { name: '9.2 · Физические ограничения не указаны', args: { initialScreen: 'limits' }, parameters: layout('230-9821') };
+export const LimitsEdit = { name: '9.3 · Ввод физических ограничений', args: { initialScreen: 'edit-limit' }, parameters: layout('230-9854') };
+export const LimitsSaved = { name: '9.5 · Физические ограничения указаны', args: { initialScreen: 'limits', initialState: health }, parameters: layout('230-9934') };
+export const LimitsNone = { name: '9.6 · Ограничений нет', args: { initialScreen: 'limits', initialState: { limits: '' } }, parameters: layout('230-9967') };
+export const MeasurementsEmpty = { name: '9.7 · Измерений пока нет', args: { initialScreen: 'measurements' }, parameters: layout('230-10090') };
+export const MeasurementsEdit = { name: '9.8 · Изменение измерений', args: { initialScreen: 'edit-measurements' }, parameters: layout('230-10121') };
 export const MeasurementsInvalid = {
   name: '9.8 · Ошибка в поле измерения',
   args: MeasurementsEdit.args,
@@ -121,24 +121,24 @@ export const MeasurementsInvalid = {
     if (input.getAttribute('aria-describedby') !== error.id || !save.disabled) throw new Error('Ошибка измерения не связана с полем или сохранение доступно.');
   },
 };
-export const MeasurementsSaved = { name: '9.9 · Измерения сохранены', args: { initialScreen: 'measurements', initialState: health } };
+export const MeasurementsSaved = { name: '9.9 · Измерения сохранены', args: { initialScreen: 'measurements', initialState: health }, parameters: layout('230-10191') };
 export const Reminders = { name: '8.1 · Уведомления · есть непрочитанные', args: { initialScreen: 'reminders', initialState: notificationExamples }, parameters: layout('230-5320') };
 export const ReminderSettings = { name: '8.2 · Настройки напоминаний', args: { initialScreen: 'reminder-settings', initialState: withPlan }, parameters: { ...layout('230-5373'), fitPhone: true } };
-export const RemindersOff = { name: '8.3 · Напоминания о плане и разовых выключены', args: { initialScreen: 'reminders', initialState: { ...doubleToday, reminderMode: 'off' } } };
-export const RemindersEmpty = { name: '8.4 · Нет ближайших напоминаний', args: { initialScreen: 'reminders' } };
-export const ReminderMode = { name: '1.12 · Шторка выбора напоминаний', args: { initialSheet: 'reminder-mode', initialState: withPlan } };
+export const RemindersOff = { name: '8.3 · Напоминания о плане и разовых выключены', args: { initialScreen: 'reminders', initialState: { ...doubleToday, reminderMode: 'off' } }, parameters: layout('230-5436') };
+export const RemindersEmpty = { name: '8.4 · Нет ближайших напоминаний', args: { initialScreen: 'reminders' }, parameters: layout('230-9726') };
+export const ReminderMode = { name: '1.12 · Шторка выбора напоминаний', args: { initialSheet: 'reminder-mode', initialState: withPlan }, parameters: layout('230-6666') };
 export const ReminderMoved = { name: '4.7 · Напоминание о переносе', args: { initialScreen: 'reminders', initialState: {
   ...withPlan, moved: { [today]: '2026-12-06' }, reminderUpdates: [{ id: 'move-demo', type: 'moved', from: today, to: '2026-12-06', created: today }],
-} } };
+} }, parameters: layout('229-2606') };
 export const ReminderCancelled = { name: '4.11 · Напоминание об отмене', args: { initialScreen: 'reminders', initialState: {
   ...withPlan, cancelled: [today], reminderUpdates: [{ id: 'cancel-demo', type: 'cancelled', from: today, to: null, created: today }],
-} } };
+} }, parameters: layout('230-434') };
 
 export const TodayPartial = { name: '2.16 · Продолжение частично выполненной тренировки', args: { initialState: {
   ...withPlan,
   history: [{ day: today, key: 'body-20', completed: 2, total: 5,
     checkpoint: { step: 2, phase: 'work', left: null, reps: 6, elapsed: 232, completed: ['1689', '3132'] } }],
-} } };
+} }, parameters: layout('229-1028') };
 export const ExerciseElastic = { name: 'Плеер на компактном экране · нижняя граница прокрутки',
   parameters: { phone: false }, decorators: [Story => <div style={{ height: 560, maxWidth: 360 }}><Story /></div>],
   args: { ...Player.args, insets: { top: 0, bottom: 16 } },
@@ -200,7 +200,7 @@ export const ProfileSchedule = {
 };
 
 export const MonthWithoutSchedule = {
-  name: '1.6 · Месяц до составления расписания',
+  name: '1.5.1 · Месяц · выбран день без расписания',
   args: { initialState: {}, initialScreen: 'month', initialSelected: '2026-12-05' },
   parameters: layout('1118-26710'),
   play: async ({ canvas }) => {
@@ -209,7 +209,7 @@ export const MonthWithoutSchedule = {
   },
 };
 export const MonthExpiredSchedule = {
-  name: '1.6 · Месяц после окончания плана',
+  name: '1.7.2 · Месяц · выбран день после окончания плана',
   args: { ...MonthWithoutSchedule.args, initialState: { ...withPlan, schedule: { ...withPlan.schedule, endDate: '2026-12-02' } } },
   parameters: layout('1118-26879'),
   play: async ({ canvas }) => {
@@ -234,7 +234,7 @@ export const SavedRemoved = { name: '7.2 · Последний комплекс 
 }, parameters: layout('230-5251'),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Убрать из сохранённых: Занятие на всё тело' }));
-    await canvas.findByText('Пока ничего не сохранено');
+    await canvas.findByText('Сохранённых комплексов пока нет');
   },
 };
 
@@ -261,13 +261,13 @@ export const MonthPartialCompact = {
 };
 const triple = { ...doubleToday, addedSessions: { [today]: [extra, { id: 'extra-short', key: 'body-10', reminder: 'off', oneOff: true }] } };
 export const TripleToday = {
-  name: '1.20 · Три занятия · статистика над списком',
+  name: '1.19.1 · Три занятия · статистика над списком',
   args: { initialState: triple },
   parameters: layout('1040-78'),
 };
 export const TripleMonthCompact = {
   ...compactPhone,
-  name: '1.20 · Три занятия · прокрутка календаря и списка',
+  name: '1.20.1 · Три занятия · прокрутка календаря и списка',
   args: { initialScreen: 'month', initialState: triple, insets: { top: 42, bottom: 34 } },
 };
 
@@ -279,7 +279,7 @@ export const AddAfterSchedule = {
     await userEvent.click(await canvas.findByRole('button', { name: 'Составить расписание' }));
     await userEvent.click(await canvas.findByRole('button', { name: 'Сохранить расписание' }));
     await canvas.findByText('План составлен', { selector: '.wk-plan-saved strong' });
-    await userEvent.click(await canvas.findByRole('button', { name: 'Добавить ещё занятие' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Добавить тренировку' }));
     await canvas.findByRole('dialog', { name: 'Ещё одно занятие' });
   },
 };
@@ -292,11 +292,11 @@ const mixedReview = {
 export const WorkoutActionPriority = {
   name: '1.19.1 · Главное действие и вторичное продолжение',
   args: { initialState: mixedReview },
-  parameters: layout('1040-78'),
+  parameters: layout('1023-18935'),
   play: async ({ canvas, canvasElement }) => {
     await canvas.findByRole('button', { name: 'Начать тренировку', exact: true });
     await canvas.findByRole('button', { name: 'Продолжить тренировку', exact: true });
-    if (canvasElement.querySelectorAll('.wk-section--sessions .wk-button--primary').length !== 1) {
+    if (canvasElement.querySelectorAll('.wk-home__day .wk-schedule-section > .wk-schedule-section__content .wk-button--primary').length !== 1) {
       throw new Error('На главной должно быть одно главное действие');
     }
     if (!canvasElement.querySelector('.wk-resume-panel .wk-button--secondary')) throw new Error('Продолжение должно быть вторичным');
@@ -326,7 +326,8 @@ export const LimitsBeforeStart = {
 };
 
 export const ScheduleCapacityConflict = {
-  name: '1.3 · Недельный план · дата уже заполнена',
+  name: '1.3.1 · Недельный план · дата уже заполнена',
+  parameters: layout('1061-20422'),
   args: {
     initialSheet: 'schedule',
     initialState: {
@@ -406,4 +407,425 @@ export const CatalogPlaced = {
     initialState: { ...withPlan, addedSessions: { '2026-12-05': [{ id: 'one-off:catalog', key: 'balance-15', oneOff: true, reminder: '09:00' }] } },
   },
   parameters: layout('1105-21031'),
+};
+
+// Alternate dates use the same application screens and persistence model as the main flow.
+const friday = '2026-12-04';
+const saturday = '2026-12-05';
+const sunday = '2026-12-06';
+const expiredPlan = { ...withPlan, schedule: { days: [1, 3], key: 'body-20', endDate: '2026-12-02' },
+  history: [{ day: '2026-12-01', key: 'body-20', completed: 5, total: 5 }] };
+const earlierPlan = { ...withPlan, schedule: { ...withPlan.schedule, startDate: '2026-11-19' }, history: [] };
+const cancelled = day => ({ ...withPlan, cancelled: [day] });
+const moveState = (from, to) => ({ ...withPlan, hiddenSessions: ['schedule:' + from],
+  addedSessions: { [to]: [{ id: 'schedule:' + from, key: 'body-20', movedFrom: from }] } });
+const oneOffSaturday = { ...withPlan, addedSessions: { [saturday]: [{ ...extra, id: 'one-off-saturday' }] } };
+const monthAt = (day, initialState = withPlan) => ({ initialScreen: 'month', initialSelected: day, initialState });
+const manageAt = (day, initialSheet, initialState = withPlan, destination) => ({ initialSelected: day, initialSheet, initialState,
+  initialTarget: { day }, initialActionDate: destination });
+const previewPlan = (key, move) => ({ initialScreen: 'complex', initialState: withPlan, initialView: { key, source: 'catalog' },
+  ...(move ? { initialSheet: 'technique:' + move } : {}) });
+
+export const BeforePlanMonth = {
+  name: "1.5 · Месяц · До настройки",
+  args: monthAt(today, {}),
+  parameters: layout('859-25556'),
+};
+
+export const ExpiredPlanHome = {
+  name: "1.6 · Главная · период тренировок завершён",
+  args: { initialState: expiredPlan },
+  parameters: layout('1118-26757'),
+};
+
+export const ExpiredPlanMonth = {
+  name: "1.7 · Месяц · период тренировок завершён",
+  args: monthAt(today, expiredPlan),
+  parameters: layout('1118-26785'),
+};
+
+export const ExpiredPlanPastSession = {
+  name: "1.7.1 · Месяц · занятие из завершённого периода",
+  args: monthAt('2026-12-01', expiredPlan),
+  parameters: layout('1118-26832'),
+};
+
+export const HomeRemindersOff = {
+  name: "1.10 · Напоминания выключены",
+  args: { initialState: { ...withPlan, reminderMode: 'off' } },
+  parameters: layout('230-6304'),
+};
+
+export const MonthRemindersOff = {
+  name: "1.11 · Месяц · Напоминания выключены",
+  args: monthAt(today, { ...withPlan, reminderMode: 'off' }),
+  parameters: layout('859-24829'),
+};
+
+export const ReminderVariants = {
+  name: "1.3.2 · Паттерн · Варианты напоминаний",
+  args: ReminderMode.args,
+  parameters: layout('999-18521'),
+};
+
+export const PickPreview = {
+  name: "1.14 · Предпросмотр · самостоятельный подбор",
+  args: previewPlan('balance-15'),
+  parameters: layout('943-47145'),
+};
+
+export const ScheduleComplexChosen = {
+  name: "1.15 · Из подборки · Комплекс выбран",
+  args: { initialState: { ...withPlan, schedule: { days: [3, 4], key: 'balance-15' } }, initialSheet: 'schedule' },
+  parameters: layout('230-7378'),
+};
+
+export const MonthComplexChosen = {
+  name: "1.16 · Календарь · Выбранный комплекс",
+  args: monthAt(today, { ...withPlan, schedule: { days: [3, 4], key: 'balance-15' } }),
+  parameters: layout('943-47249'),
+};
+
+export const PlanSavingProgress = {
+  name: "1.8.1 · Сохраняем план",
+  args: { initialState: newPlan, initialPlanNotice: 'progress' },
+  parameters: layout('1079-20486'),
+};
+
+export const PlanSavingConfirmation = {
+  name: "1.8.2 · План составлен · подтверждение",
+  args: { initialState: newPlan, initialPlanNotice: 'success' },
+  parameters: layout('1079-20537'),
+};
+
+export const CompletedMonth = {
+  name: "2.10 · Месяц · Выполнено",
+  args: monthAt(today, doneToday),
+  parameters: layout('859-15918'),
+};
+
+export const FeedbackDetailed = {
+  name: "2.8.1 · Оценка · что было тяжело",
+  args: Result.args,
+  parameters: layout('904-16799'),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findByRole('radio', { name: 'Тяжело' })).closest('label'));
+    await canvas.findByText('Что было тяжело?');
+  },
+};
+
+export const FeedbackSaved = {
+  name: "2.8.2 · Оценка учтена",
+  args: Result.args,
+  parameters: layout('904-16843'),
+  play: async ({ canvas, userEvent }) => {
+    await FeedbackDetailed.play({ canvas, userEvent });
+    await userEvent.click(await canvas.findByRole('button', { name: 'Темп', exact: true }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Боль или дискомфорт', exact: true }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Готово', exact: true }));
+    await canvas.findByText('Оценка сохранена');
+  },
+};
+
+export const CalendarToday = {
+  name: "3.1 · Календарь · занятие сегодня",
+  args: { initialState: withPlan, initialSelected: today },
+  parameters: layout('846-13695'),
+};
+
+export const OneOffSaturday = {
+  name: "3.3 · Разовое занятие · 5 декабря",
+  args: manageAt(saturday, 'add'),
+  parameters: layout('230-3177'),
+};
+
+export const OneOffSaturdayAdded = {
+  name: "3.4 · Разовое занятие добавлено · 5 декабря",
+  args: { initialState: oneOffSaturday, initialSelected: saturday },
+  parameters: layout('230-3328'),
+};
+
+export const CancelSaturday = {
+  name: "3.5 · Отмена разового занятия · 5 декабря",
+  args: manageAt(saturday, 'confirm-cancel', oneOffSaturday),
+  parameters: layout('230-3450'),
+};
+
+export const CompletedSelectedDay = {
+  name: "3.6 · Календарь · выполненный день",
+  args: { initialState: withPlan, initialSelected: '2026-11-26' },
+  parameters: layout('846-15171'),
+};
+
+export const FreeMonthDay = {
+  name: "3.7 · Месяц · Свободный день",
+  args: monthAt(saturday),
+  parameters: layout('859-21898'),
+};
+
+export const NextMonth = {
+  name: "3.8 · Следующий месяц · январь",
+  args: monthAt('2027-01-01'),
+  parameters: layout('859-21083'),
+};
+
+export const JanuaryWeek = {
+  name: "3.9 · Первая неделя января",
+  args: { initialState: withPlan, initialSelected: '2027-01-04' },
+  parameters: layout('230-3849'),
+};
+
+export const PreviousMonth = {
+  name: "3.10 · Предыдущий месяц · ноябрь",
+  args: monthAt('2026-11-26'),
+  parameters: layout('859-22630'),
+};
+
+export const PreviousWeek = {
+  name: "3.12 · Предыдущая неделя · ноябрь",
+  args: { initialState: withPlan, initialSelected: '2026-11-26' },
+  parameters: layout('230-4718'),
+};
+
+export const CalendarNearDays = {
+  name: "3.14 · Календарь · ближайшие дни",
+  args: { initialState: withPlan, initialSelected: friday },
+  parameters: layout('230-2380'),
+};
+
+export const MissedSelectedDay = {
+  name: "3.16 · Пропущенное занятие",
+  args: { initialState: earlierPlan, initialSelected: '2026-11-26' },
+  parameters: layout('230-5469'),
+};
+
+export const MissedMonth = {
+  name: "3.17 · Месяц · Пропущенное занятие",
+  args: monthAt('2026-11-26', earlierPlan),
+  parameters: layout('859-23376'),
+};
+
+export const MoveThursdayChosen = {
+  name: "4.3 · 6 декабря выбрано · перенос с 3 декабря",
+  args: manageAt(today, 'move', withPlan, sunday),
+  parameters: layout('229-2037'),
+};
+
+export const MovedThursday = {
+  name: "4.4 · Тренировка перенесена",
+  args: { initialState: moveState(today, sunday), initialSelected: sunday },
+  parameters: layout('229-2207'),
+};
+
+export const MovedThursdayMonth = {
+  name: "4.5 · Месяц · перенос с 3 декабря",
+  args: monthAt(sunday, moveState(today, sunday)),
+  parameters: layout('859-17415'),
+};
+
+export const ThursdayCancelledMonth = {
+  name: "4.10 · Месяц · отмена 3 декабря",
+  args: monthAt(today, cancelled(today)),
+  parameters: layout('859-18146'),
+};
+
+export const MoveThursdayCalendar = {
+  name: "4.12 · Календарь · перенос занятия",
+  args: { ...monthAt(today), initialMoving: { day: today, ids: ['schedule:' + today] } },
+  parameters: layout('846-14674'),
+};
+
+export const MovedFromReminder = {
+  name: "4.5.1 · Месяц · из уведомления о переносе",
+  args: { ...monthAt(sunday, moveState(today, sunday)), initialMovedHint: { day: sunday, from: today } },
+  parameters: layout('1183-24010'),
+};
+
+export const MovedThursdayToFriday = {
+  name: "4.6.1 · Перенос на 4 декабря · два занятия",
+  args: { initialState: moveState(today, friday), initialSelected: friday },
+  parameters: layout('1264-25142'),
+};
+
+export const ManageFriday = {
+  name: "5.1 · Управление занятием",
+  args: manageAt(friday, 'manage'),
+  parameters: layout('230-497'),
+};
+
+export const MoveFriday = {
+  name: "5.2 · Перенести занятие с 4 декабря",
+  args: manageAt(friday, 'move'),
+  parameters: layout('230-654'),
+};
+
+export const MoveFridayConflict = {
+  name: "5.6 · Перенос 4 декабря · конфликт",
+  args: manageAt(friday, 'move', { ...oneOffSaturday }, saturday),
+  parameters: layout('230-825'),
+};
+
+export const MoveFridayChosen = {
+  name: "5.3 · 6 декабря выбрано · перенос с 4 декабря",
+  args: manageAt(friday, 'move', withPlan, sunday),
+  parameters: layout('230-996'),
+};
+
+export const MovedFriday = {
+  name: "5.4 · Занятие перенесено с 4 на 6 декабря",
+  args: { initialState: moveState(friday, sunday), initialSelected: sunday },
+  parameters: layout('230-1167'),
+};
+
+export const MovedFridayMonth = {
+  name: "5.5 · Месяц · перенос с 4 декабря",
+  args: monthAt(sunday, moveState(friday, sunday)),
+  parameters: layout('859-18881'),
+};
+
+export const MovedFridayToThursday = {
+  name: "5.6.1 · Перенос на 3 декабря · два занятия",
+  args: { initialState: moveState(friday, today), initialSelected: today },
+  parameters: layout('1264-25335'),
+};
+
+export const CancelFriday = {
+  name: "5.7 · Отмена занятия · 4 декабря",
+  args: manageAt(friday, 'confirm-cancel'),
+  parameters: layout('230-1564'),
+};
+
+export const CancelledFriday = {
+  name: "5.8 · 4 декабря · занятие отменено",
+  args: { initialState: cancelled(friday), initialSelected: friday },
+  parameters: layout('230-1725'),
+};
+
+export const CancelledFridayMonth = {
+  name: "5.9 · Месяц · отмена 4 декабря",
+  args: monthAt(friday, cancelled(friday)),
+  parameters: layout('859-19612'),
+};
+
+export const ManageSunday = {
+  name: "5.10 · Управление занятием · 6 декабря",
+  args: manageAt(sunday, 'manage', moveState(friday, sunday)),
+  parameters: layout('230-2446'),
+};
+
+export const CancelSunday = {
+  name: "5.11 · Подтверждение отмены",
+  args: manageAt(sunday, 'confirm-cancel', moveState(friday, sunday)),
+  parameters: layout('230-2601'),
+};
+
+export const CancelledSunday = {
+  name: "5.12 · 6 декабря · занятие отменено",
+  args: { initialSelected: sunday, initialState: { ...withPlan, cancelledSessions: { [sunday]: [{ sessionId: 'schedule:' + friday, key: 'body-20' }] }, hiddenSessions: ['schedule:' + friday] } },
+  parameters: layout('230-2762'),
+};
+
+export const CancelledSundayMonth = {
+  name: "5.13 · Месяц · отмена 6 декабря",
+  args: { ...CancelledSunday.args, initialScreen: 'month' },
+  parameters: layout('859-20345'),
+};
+
+export const CatalogWithSchedule = {
+  name: "6.1 · Explore · Есть расписание",
+  args: Explore.args,
+  parameters: layout('230-5080'),
+};
+
+export const FullBodyComplex = {
+  name: "6.2 · Занятие на всё тело · 20 мин",
+  args: previewPlan('body-20'),
+  parameters: layout('230-7120'),
+};
+
+export const SquatTechnique = {
+  name: "6.4 · Приседания с опорой руками",
+  args: previewPlan('body-20', '3132'),
+  parameters: layout('230-7308'),
+};
+
+export const WallPushTechnique = {
+  name: "6.5 · Отжимания от стены",
+  args: previewPlan('body-20', '0659'),
+  parameters: layout('230-7331'),
+};
+
+export const CalfRaiseTechnique = {
+  name: "6.6 · Подъём на носки стоя без отягощения",
+  args: previewPlan('body-20', '1373'),
+  parameters: layout('230-7896'),
+};
+
+export const CalfStretchTechnique = {
+  name: "6.7 · Растяжка икроножной мышцы с носком у стены",
+  args: previewPlan('body-20', '1407'),
+  parameters: layout('230-7355'),
+};
+
+export const LimitedComplex = {
+  name: "6.8 · Комплекс · учтите ограничения",
+  args: { ...previewPlan('body-20'), initialState: { ...withPlan, ...health } },
+  parameters: layout('230-10001'),
+};
+
+export const BalanceComplex = {
+  name: "6.9 · Подвижность и баланс · 15 мин",
+  args: previewPlan('balance-15'),
+  parameters: layout('230-7723'),
+};
+
+export const FootTechnique = {
+  name: "6.10 · Техника · Движения стопой",
+  args: previewPlan('balance-15', '1368'),
+  parameters: layout('230-7873'),
+};
+
+export const ShortBodyComplex = {
+  name: "6.11 · Занятие на всё тело · 10 мин",
+  args: previewPlan('body-10'),
+  parameters: layout('230-7918'),
+};
+
+export const ShortBalanceComplex = {
+  name: "6.12 · Подвижность и баланс · 10 мин",
+  args: previewPlan('balance-10'),
+  parameters: layout('230-8054'),
+};
+
+export const CatalogWithoutSchedule = {
+  name: "6.19.1 · Комплекс из подборки · без активного расписания",
+  args: { ...previewPlan('balance-15'), initialState: {} },
+  parameters: layout('1120-24016'),
+};
+
+export const CatalogConfirmDate = {
+  name: "6.20.2 · Подтвердить дату разового занятия",
+  args: { ...previewPlan('balance-15'), initialSheet: 'place-confirm', initialTarget: { day: sunday } },
+  parameters: layout('1266-24583'),
+};
+
+export const RestrictionsDraft = {
+  name: "9.4 · Ограничения · черновик записи",
+  args: LimitsEdit.args,
+  parameters: layout('230-9896'),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Описание ограничения' }), 'Без прыжков');
+  },
+};
+
+export const OnboardingWorkoutCard = {
+  name: "0.7 · Главная · карточка занятия и тряска кнопки",
+  args: { initialState: newPlan, initialPlanNotice: 'onboarding', initialCelebration: 'shake' },
+  parameters: layout('1424-26531'),
+};
+
+export const OnboardingSettled = {
+  name: "0.8 · Главная · всё остальное",
+  args: { initialState: newPlan, initialPlanNotice: 'onboarding', initialCelebration: 'rest' },
+  parameters: layout('1424-26571'),
 };

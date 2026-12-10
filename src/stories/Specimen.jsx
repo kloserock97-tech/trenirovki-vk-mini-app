@@ -13,7 +13,7 @@ export function Specimen({ label, note, children, surface = 'screen', width }) {
 export function Gallery({ title, description, children, columns }) {
   return <section className="wk-root wk-gallery">
     {title && <header><h2>{title}</h2>{description && <p>{description}</p>}</header>}
-    <div className="wk-gallery__grid" style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}>{children}</div>
+    <div className="wk-gallery__grid" style={columns ? { '--wk-gallery-columns': `repeat(${columns}, minmax(0, 1fr))` } : undefined}>{children}</div>
   </section>;
 }
 

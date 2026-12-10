@@ -32,6 +32,15 @@ export const ReminderRows = {
   </Gallery>,
 };
 
+export const CompactNotifications = {
+  name: 'Карточки уведомлений',
+  render: () => <Gallery columns={1}>
+    {reminderVariants.filter(([label]) => label !== 'Завтра · прочитано').map(([label, item]) => <Specimen label={label} key={label}>
+      <ReminderRow item={item} compact onClick={() => {}} />
+    </Specimen>)}
+  </Gallery>,
+};
+
 function InteractiveModes({ detailed }) {
   const [selected, setSelected] = useState('both');
   return <ReminderModeOptions selected={selected} onSelect={setSelected} detailed={detailed} />;

@@ -52,9 +52,11 @@ export const Player = {
 
 export const Feedback = {
   name: 'Результат и обратная связь',
+  parameters: { docs: { description: { story: '[Правила состояний в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=1057-19737)' } } },
   render: () => {
     const [load, setLoad] = useState('ok');
     const [reasons, setReasons] = useState(['Темп', 'Боль или дискомфорт']);
+    const [editing, setEditing] = useState(false);
     const metrics = [{ value: 20, label: 'минут' }, { value: '5/5', label: 'упражнений' }, { value: '1 из 2', label: 'за неделю' }];
     return <>
       <Gallery title="Результат" columns={3}>
@@ -70,7 +72,10 @@ export const Feedback = {
         <Specimen label="Карточка · вопрос" surface="none" width={361}><div style={{ width: '100%' }}><FeedbackCard /></div></Specimen>
         <Specimen label="Карточка · что было тяжело" note="2.8.1" surface="none" width={361}><div style={{ width: '100%' }}><FeedbackCard state="details" load="hard" reasons={reasons}
           onReason={r => setReasons(rs => rs.includes(r) ? rs.filter(x => x !== r) : [...rs, r])} /></div></Specimen>
-        <Specimen label="Карточка · учтено" note="2.8.2" surface="none" width={361}><div style={{ width: '100%' }}><FeedbackCard state="thanks" load="hard" /></div></Specimen>
+        <Specimen label="Карточка · оценка сохранена" note="2.8.2" surface="none" width={361}><div style={{ width: '100%' }}>
+          <FeedbackCard state={editing ? 'question' : 'thanks'} load={load} reasons={reasons} onLoad={value => { setLoad(value); setEditing(false); }}
+            onEdit={() => setEditing(true)} next={{ date: 'пт, 4 декабря', title: body.title, meta: body.meta }} />
+        </div></Specimen>
       </Gallery>
     </>;
   },

@@ -3,7 +3,7 @@ import { IconButton } from '../components/Button';
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { CalendarHandle, CalendarLegend, DateChip, DayDock, ModeBanner, MonthCalendar, WeekStrip } from '../components/Calendar';
-import { buildMonth, buildWeek, parse, periodTitle } from '../calendar';
+import { buildMonth, buildWeek, monthNominative, parse, periodTitle } from '../calendar';
 import { covers, plans } from '../data';
 
 const today = parse('2026-12-03');
@@ -45,18 +45,24 @@ export const Week = {
     const [dir, setDir] = useState(0);
     const days = buildWeek(planState, today, offset);
     const [selected, setSelected] = useState(null);
+    const [expanded, setExpanded] = useState(false);
+    const month = days.find(day => day.key === selected)?.date ?? days[3].date;
     return <div className="wk-root" style={{ maxWidth: 393, background: 'var(--wk-bg-screen)', paddingBottom: 24 }}>
       <WeekStrip period={periodTitle(days.map(d => d.date))} days={days} selected={selected} onSelect={d => setSelected(d.key)} direction={dir}
-        onPage={d => { setDir(d); setOffset(o => o + d); }} onExpand={() => {}}
+        onPage={d => { setDir(d); setOffset(o => o + d); }} expanded={expanded} onExpand={() => setExpanded(true)}
         showToday={offset !== 0 || (selected != null && selected !== '2026-12-03')} onToday={() => { setDir(-Math.sign(offset)); setOffset(0); setSelected(null); }} />
-      <p className="wk-caption" style={{ padding: '12px 16px' }}>Свайп влево/вправо листает недели, потяните ручку вниз — откроется месяц.</p>
+      {expanded && <>
+        <MonthCalendar title={monthNominative[month.getMonth()] + ' ' + month.getFullYear()}
+          weeks={buildMonth(planState, today, month.getFullYear(), month.getMonth())} selected={selected ?? '2026-12-03'} onSelect={day => setSelected(day.key)} />
+        <div style={{ display: 'grid', justifyItems: 'center' }}><CalendarHandle expanded onClick={() => setExpanded(false)} /></div>
+      </>}
     </div>;
   },
 };
 
 export const WeekStates = {
   name: 'Неделя · варианты',
-  render: () => <Gallery title="Календарь / Неделя" description="Ручка всегда по центру: кнопка «Сегодня» занимает правую колонку и не сдвигает композицию." columns={2}>
+  render: () => <Gallery title="Календарь / Неделя" description="Кнопка «Сегодня» появляется рядом с заголовком. Ручка остаётся по центру под датами." columns={2}>
     <Specimen label="До настройки" note="только сегодняшний день" surface="none" width={393}>
       <WeekStrip period="Ноябрь — декабрь" days={buildWeek({}, today)} />
     </Specimen>
@@ -76,14 +82,21 @@ export const Month = {
   name: 'Месяц',
   render: () => {
     const [selected, setSelected] = useState('2026-12-03');
+    const [offset, setOffset] = useState(0);
+    const [direction, setDirection] = useState(0);
+    const date = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+    const page = delta => { setDirection(delta); setOffset(value => value + delta); };
     return <div className="wk-root" style={{ maxWidth: 393, display: 'grid', gap: 12 }}>
-      <MonthCalendar title="Декабрь 2026" weeks={buildMonth(planState, today, 2026, 11)} selected={selected} onSelect={d => setSelected(d.key)} onPrev={() => {}} onNext={() => {}} />
+      <MonthCalendar title={monthNominative[date.getMonth()] + ' ' + date.getFullYear()}
+        weeks={buildMonth(planState, today, date.getFullYear(), date.getMonth())} selected={selected} direction={direction}
+        onSelect={d => setSelected(d.key)} onPrev={() => page(-1)} onNext={() => page(1)} />
     </div>;
   },
 };
 
 export const Dock = {
   name: 'Док дня · варианты',
+  parameters: { docs: { description: { story: '[Просмотр даты в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=936-2)' } } },
   render: () => <Gallery title="Календарь / Док дня" columns={2}>
     <Specimen label="Запланировано" surface="none" width={360}><DayDock variant="planned" dateLabel="Чт, 3 декабря · сегодня" title="Занятие на всё тело" caption="20 мин · 5 упражнений" image={covers.thumb} onOpen={() => {}} onStart={() => {}} onAdd={() => {}} /></Specimen>
     <Specimen label="Частично выполнено" surface="none" width={360}>

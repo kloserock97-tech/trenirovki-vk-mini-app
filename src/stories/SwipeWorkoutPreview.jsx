@@ -6,7 +6,6 @@ import { haptic } from '../motion';
 
 const snap = { type: 'spring', stiffness: 460, damping: 32, mass: 0.75, restDelta: 0.4 };
 const actionWidth = 74;
-const singleActionWidth = 92;
 const actionGap = 8;
 const cardGap = 14;
 const openThreshold = 0.48;
@@ -15,6 +14,7 @@ const actions = [
   { id: 'move', label: 'Перенести', icon: 'reminder-calendar', tilt: -16 },
   { id: 'cancel', label: 'Отменить', icon: 'trash', tilt: 12 },
 ];
+const width = cardGap + actions.length * actionWidth + (actions.length - 1) * actionGap;
 
 function SwipeAction({ action, progress, start, reduced, onAction }) {
   const reveal = useTransform(progress, [start, 1], [0, 1]);
@@ -47,10 +47,7 @@ function signalDetent(state) {
   state.canVibrate = false;
 }
 
-export function SwipeWorkoutPreview({ id, status, open, onOpenChange, onAction, children }) {
-  const visibleActions = status === 'missed' ? actions.slice(0, 1) : actions;
-  const tileWidth = visibleActions.length === 1 ? singleActionWidth : actionWidth;
-  const width = cardGap + visibleActions.length * tileWidth + (visibleActions.length - 1) * actionGap;
+export function SwipeWorkoutPreview({ id, open, onOpenChange, onAction, children }) {
   const reduced = useReducedMotion();
   const x = useMotionValue(0);
   const progress = useTransform(x, [-width, 0], [1, 0]);
@@ -70,7 +67,7 @@ export function SwipeWorkoutPreview({ id, status, open, onOpenChange, onAction, 
     }
     const animation = animate(x, target, snap);
     return () => animation.stop();
-  }, [open, width, reduced, x]);
+  }, [open, reduced, x]);
 
   function start(event) {
     suppressClick.current = false;
@@ -134,14 +131,14 @@ export function SwipeWorkoutPreview({ id, status, open, onOpenChange, onAction, 
   }
 
   return <div className="wk-swipe-preview" data-swipe-card={id} data-open={open || undefined}
-    style={{ '--swipe-tile-width': tileWidth + 'px', '--swipe-action-gap': actionGap + 'px', '--swipe-card-gap': cardGap + 'px' }}
-    data-action-count={visibleActions.length} onPointerDown={start} onPointerMove={move} onPointerUp={end}
+    style={{ '--swipe-tile-width': actionWidth + 'px', '--swipe-action-gap': actionGap + 'px', '--swipe-card-gap': cardGap + 'px' }}
+    onPointerDown={start} onPointerMove={move} onPointerUp={end}
     onPointerCancel={event => end(event, true)} onLostPointerCapture={event => {
       if (event.target === event.currentTarget) end(event, true);
     }}>
     <motion.div className="wk-swipe-preview__actions" style={{ x }} aria-hidden={!open} inert={!open}>
-      {visibleActions.map((action, index) => <SwipeAction key={action.id} action={action} progress={progress}
-        start={(cardGap + index * (tileWidth + actionGap) + tileWidth * 0.17) / width}
+      {actions.map((action, index) => <SwipeAction key={action.id} action={action} progress={progress}
+        start={(cardGap + index * (actionWidth + actionGap) + actionWidth * 0.17) / width}
         reduced={reduced} onAction={onAction} />)}
     </motion.div>
     <motion.div className="wk-swipe-preview__front"

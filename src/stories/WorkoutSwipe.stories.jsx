@@ -54,8 +54,7 @@ function Session({ row, todayView, swiped, onMenu, onMove, onDetails }) {
         : todayView ? 'Сегодня по плану' : 'Запланировано';
   const menu = !missed && !done && <IconButton icon="more" label={'Действия · ' + plan.title}
     corner="rounded" aria-haspopup="dialog" data-swipe-menu="" onClick={onMenu} />;
-  const move = missed && <Button variant="secondary" size="compact" data-swipe-front-action=""
-    inert={swiped} aria-hidden={swiped || undefined} onClick={onMove}>Перенести</Button>;
+  const move = missed && <Button variant="secondary" size="compact" onClick={onMove}>Перенести</Button>;
   const content = <SessionRow image={plan.thumb} overline={overline} title={plan.title} caption={plan.meta}
     status={row.status} onClick={!missed && !featured ? onDetails : undefined} showChevron={done}
     action={!featured ? (move || menu) : undefined} />;
@@ -141,8 +140,8 @@ function WorkoutSwipeDemo({ calendar, initialDay }) {
                   const card = <Session row={row} todayView={todayView} swiped={swiped} onMenu={() => onAction('menu')}
                     onMove={() => onAction('move')} onDetails={() => onAction('details')} />;
                   return <motion.div key={row.id} layout exit={{ opacity: 0, y: -6 }} transition={spring}>
-                    {row.status === 'done' ? card : <SwipeWorkoutPreview id={row.id} status={row.status} open={swiped}
-                      onOpenChange={setOpenId} onAction={onAction}>{card}</SwipeWorkoutPreview>}
+                    {row.status === 'planned' ? <SwipeWorkoutPreview id={row.id} open={swiped}
+                      onOpenChange={setOpenId} onAction={onAction}>{card}</SwipeWorkoutPreview> : card}
                   </motion.div>;
                 })}
               </AnimatePresence>

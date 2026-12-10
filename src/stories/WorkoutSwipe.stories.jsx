@@ -70,19 +70,19 @@ function Session({ row, todayView, swiped, onMenu, onMove, onDetails }) {
 function WorkoutSwipeDemo({ calendar, initialDay }) {
   const [rows, setRows] = useState(workouts);
   const [selectedDay, setSelectedDay] = useState(initialDay);
-  const [openId, setOpenId] = useState(null);
+  const [openSwipe, setOpenSwipe] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [nextDay, setNextDay] = useState(null);
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
-    const onKey = event => { if (event.key === 'Escape') setOpenId(null); };
+    const onKey = event => { if (event.key === 'Escape') setOpenSwipe(null); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
   function openAction(type, row) {
-    setOpenId(null);
+    setOpenSwipe(null);
     setNextDay(null);
     setDialog({ type, row });
   }
@@ -96,7 +96,7 @@ function WorkoutSwipeDemo({ calendar, initialDay }) {
   }
 
   function chooseDay(day) {
-    setOpenId(null);
+    setOpenSwipe(null);
     setSelectedDay(day.key);
   }
 
@@ -116,12 +116,12 @@ function WorkoutSwipeDemo({ calendar, initialDay }) {
     <div className="wk-root wk-app" style={{ '--wk-safe-top': insets.top + 'px', '--wk-safe-bottom': insets.bottom + 'px' }}>
       <div className="wk-app__frame wk-swipe-demo">
         <div className="wk-swipe-demo__main" inert={Boolean(dialog)} onPointerDownCapture={event => {
-          if (openId && event.target.closest('[data-swipe-card]')?.dataset.swipeCard !== openId) setOpenId(null);
+          if (openSwipe && event.target.closest('[data-swipe-card]')?.dataset.swipeCard !== openSwipe.id) setOpenSwipe(null);
         }}>
           <header className="wk-navbar wk-account__header wk-swipe-demo__topbar">
             <span /><h1>{calendar ? 'Календарь' : 'Тренировки'}</h1><span />
           </header>
-          <div className="wk-swipe-demo__scroll" onScroll={() => { if (openId) setOpenId(null); }}>
+          <div className="wk-swipe-demo__scroll" onScroll={() => { if (openSwipe) setOpenSwipe(null); }}>
             <div className="wk-swipe-demo__calendar">
               {calendar
                 ? <MonthCalendar title={monthNominative[date.getMonth()] + ' ' + date.getFullYear()} selected={selectedDay}
@@ -136,12 +136,12 @@ function WorkoutSwipeDemo({ calendar, initialDay }) {
               <AnimatePresence initial={false}>
                 {visible.map(row => {
                   const onAction = type => openAction(type, row);
-                  const swiped = openId === row.id;
-                  const card = <Session row={row} todayView={todayView} swiped={swiped} onMenu={() => onAction('menu')}
+                  const mode = openSwipe?.id === row.id ? openSwipe.mode : null;
+                  const card = <Session row={row} todayView={todayView} swiped={Boolean(mode)} onMenu={() => onAction('menu')}
                     onMove={() => onAction('move')} onDetails={() => onAction('details')} />;
                   return <motion.div key={row.id} layout exit={{ opacity: 0, y: -6 }} transition={spring}>
-                    {row.status === 'planned' ? <SwipeWorkoutPreview id={row.id} open={swiped}
-                      onOpenChange={setOpenId} onAction={onAction}>{card}</SwipeWorkoutPreview> : card}
+                    {row.status === 'planned' ? <SwipeWorkoutPreview id={row.id} mode={mode}
+                      onOpenChange={setOpenSwipe} onAction={onAction}>{card}</SwipeWorkoutPreview> : card}
                   </motion.div>;
                 })}
               </AnimatePresence>

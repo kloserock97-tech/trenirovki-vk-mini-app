@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import bridge from '@vkontakte/vk-bridge';
 import { Icon } from '../components/Icon';
 import { haptic } from '../motion';
@@ -9,14 +9,13 @@ const actionWidth = 74;
 const actionGap = 8;
 const cardGap = 14;
 const openThreshold = 0.48;
+const midpointClearance = 8;
+const midpointHysteresis = 6;
 
-const actions = [
-  { id: 'move', label: 'Перенести', icon: 'reminder-calendar', tilt: -16 },
-  { id: 'cancel', label: 'Отменить', icon: 'trash', tilt: 12 },
-];
-const width = cardGap + actions.length * actionWidth + (actions.length - 1) * actionGap;
+const moveAction = { id: 'move', label: 'Перенести', text: 'Пере\u00adнести', icon: 'reminder-calendar', tilt: -16 };
+const cancelAction = { id: 'cancel', label: 'Отменить', text: 'Отме\u00adнить', icon: 'trash', tilt: 12 };
 
-function SwipeAction({ action, progress, start, reduced, onAction }) {
+function SwipeAction({ action, progress, start, reduced, onAction, style, hidden = false }) {
   const reveal = useTransform(progress, [start, 1], [0, 1]);
   const iconOpacity = useTransform(reveal, [0, 0.4], [0, 1]);
   const iconY = useTransform(reveal, [0, 0.64, 1], [7, -2, 0]);
@@ -25,20 +24,22 @@ function SwipeAction({ action, progress, start, reduced, onAction }) {
   const labelOpacity = useTransform(reveal, [0.23, 0.8], [0, 1]);
   const labelY = useTransform(reveal, [0.23, 1], [5, 0]);
 
-  return <motion.button type="button" className="wk-swipe-preview__action" data-action={action.id}
+  return <motion.button type="button" className="wk-swipe-preview__action" data-action={action.id} style={style}
+    aria-label={action.label} aria-hidden={hidden || undefined} inert={hidden}
     whileTap={reduced ? undefined : { scale: 0.97 }} transition={snap} onClick={() => onAction(action.id)}>
     <motion.span className="wk-swipe-preview__icon" aria-hidden="true"
       style={reduced ? undefined : { opacity: iconOpacity, y: iconY, rotate: iconRotate, scale: iconScale }}>
       <Icon name={action.icon} size={20} />
     </motion.span>
-    <motion.span style={reduced ? undefined : { opacity: labelOpacity, y: labelY }}>{action.label}</motion.span>
+    <motion.span className="wk-swipe-preview__label"
+      style={reduced ? undefined : { opacity: labelOpacity, y: labelY }}>{action.text}</motion.span>
   </motion.button>;
 }
 
-function signalDetent(state) {
+function signalCancel(state) {
   if (!state.canVibrate) return;
   if (bridge.isWebView()) {
-    haptic.select('Порог раскрытия действий');
+    haptic.select('Порог отмены занятия');
   } else {
     // Storybook's preview is an iframe too. Use browser vibration outside the VK webview.
     if (navigator.userActivation?.hasBeenActive === false) return;
@@ -47,27 +48,59 @@ function signalDetent(state) {
   state.canVibrate = false;
 }
 
-export function SwipeWorkoutPreview({ id, open, onOpenChange, onAction, children }) {
+export function SwipeWorkoutPreview({ id, mode, onOpenChange, onAction, children }) {
+  const card = useRef(null);
+  const [cancelThreshold, setCancelThreshold] = useState(2 * actionWidth + actionGap + cardGap + midpointClearance);
+  const [dragArmed, setDragArmed] = useState(null);
+  const open = Boolean(mode);
+  const armed = dragArmed ?? mode === 'cancel';
+  const tileWidth = Math.min(actionWidth, (cancelThreshold - cardGap - actionGap - midpointClearance) / 2);
+  const actionsDistance = cardGap + 2 * tileWidth + actionGap;
+  const cancelDistance = cancelThreshold + 28;
+  const rest = mode === 'cancel' ? -cancelDistance : open ? -actionsDistance : 0;
   const reduced = useReducedMotion();
   const x = useMotionValue(0);
-  const progress = useTransform(x, [-width, 0], [1, 0]);
+  const expansion = useSpring(0, snap);
+  const progress = useTransform(x, [-actionsDistance, 0], [1, 0]);
   const frontActionOpacity = useTransform(progress, [0.16, 0.6], [1, 0]);
+  const gap = useTransform(expansion, [0, 1], [actionGap, 0]);
+  const moveWidth = useTransform(expansion, [0, 1], [tileWidth, 0]);
+  const moveOpacity = useTransform(expansion, [0, 0.45], [1, 0]);
+  const cancelWidth = useTransform(() => {
+    const revealed = Math.max(actionsDistance, -x.get()) - cardGap;
+    return tileWidth + (revealed - tileWidth) * Math.max(0, Math.min(1, expansion.get()));
+  });
   const drag = useRef(null);
   const suppressClick = useRef(false);
-  const snapTo = target => {
-    if (reduced) x.set(target);
-    else animate(x, target, snap);
-  };
+
+  useLayoutEffect(() => {
+    const element = card.current;
+    const screen = element.closest('.wk-swipe-demo') ?? element;
+    const measure = () => {
+      const bounds = screen.getBoundingClientRect();
+      if (!bounds.width) return;
+      setCancelThreshold(element.getBoundingClientRect().right - bounds.left - bounds.width / 2);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(screen);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
-    const target = open ? -width : 0;
+    if (reduced) expansion.jump(Number(armed));
+    else expansion.set(Number(armed));
+  }, [armed, expansion, reduced]);
+
+  useEffect(() => {
     if (reduced) {
-      x.set(target);
+      x.set(rest);
       return undefined;
     }
-    const animation = animate(x, target, snap);
+    const animation = animate(x, rest, snap);
     return () => animation.stop();
-  }, [open, reduced, x]);
+  }, [rest, reduced, x]);
 
   function start(event) {
     suppressClick.current = false;
@@ -75,7 +108,7 @@ export function SwipeWorkoutPreview({ id, open, onOpenChange, onAction, children
     if (event.pointerType === 'touch' && Math.min(event.clientX, innerWidth - event.clientX) < 20) return;
     drag.current = {
       id: event.pointerId, x: event.clientX, y: event.clientY, previousX: event.clientX,
-      at: event.timeStamp, velocity: 0, canVibrate: !open && event.pointerType !== 'mouse',
+      at: event.timeStamp, velocity: 0, armed: mode === 'cancel', canVibrate: event.pointerType !== 'mouse',
     };
   }
 
@@ -100,9 +133,18 @@ export function SwipeWorkoutPreview({ id, open, onOpenChange, onAction, children
     state.previousX = event.clientX;
     state.at = event.timeStamp;
     const position = state.base + dx;
-    const bounded = position < -width ? -width - Math.min(8, (-width - position) * 0.2) : Math.min(0, position);
+    const bounded = position < -cancelDistance
+      ? -cancelDistance - Math.min(24, (-cancelDistance - position) * 0.35)
+      : Math.min(0, position);
     x.set(bounded);
-    if (-bounded >= width * openThreshold) signalDetent(state);
+    const pastMidpoint = -bounded >= cancelThreshold - (state.armed ? midpointHysteresis : 0);
+    if (state.armed === pastMidpoint) return;
+    state.armed = pastMidpoint;
+    setDragArmed(pastMidpoint);
+    if (pastMidpoint) {
+      state.crossedCancel = true;
+      signalCancel(state);
+    }
   }
 
   function end(event, cancelled = false) {
@@ -112,13 +154,16 @@ export function SwipeWorkoutPreview({ id, open, onOpenChange, onAction, children
     if (!state.captured) return;
     const travelled = Math.abs(event.clientX - state.x);
     const flicked = travelled >= 28 && event.timeStamp - state.at < 90 && Math.abs(state.velocity) >= 0.5;
-    const next = cancelled ? open : flicked ? state.velocity < 0 : -x.get() >= width * openThreshold;
-    if (next === open) {
-      snapTo(open ? -width : 0);
-      return;
+    let next = mode;
+    if (!cancelled) {
+      const revealActions = flicked ? state.velocity < 0 : -x.get() >= actionsDistance * openThreshold;
+      next = state.armed ? 'cancel' : revealActions ? 'actions' : null;
+      if (next === 'cancel' && state.crossedCancel) signalCancel(state);
     }
-    if (next) signalDetent(state);
-    onOpenChange(next ? id : null);
+    setDragArmed(null);
+    if (next !== mode) onOpenChange(next ? { id, mode: next } : null);
+    else if (reduced) x.set(rest);
+    else animate(x, rest, snap);
   }
 
   function handleFrontClick(event) {
@@ -130,16 +175,18 @@ export function SwipeWorkoutPreview({ id, open, onOpenChange, onAction, children
     }
   }
 
-  return <div className="wk-swipe-preview" data-swipe-card={id} data-open={open || undefined}
-    style={{ '--swipe-tile-width': actionWidth + 'px', '--swipe-action-gap': actionGap + 'px', '--swipe-card-gap': cardGap + 'px' }}
+  return <div ref={card} className="wk-swipe-preview" data-swipe-card={id} data-open={open || undefined}
+    data-cancel-armed={armed || undefined} style={{ '--swipe-card-gap': cardGap + 'px' }}
     onPointerDown={start} onPointerMove={move} onPointerUp={end}
     onPointerCancel={event => end(event, true)} onLostPointerCapture={event => {
       if (event.target === event.currentTarget) end(event, true);
     }}>
-    <motion.div className="wk-swipe-preview__actions" style={{ x }} aria-hidden={!open} inert={!open}>
-      {actions.map((action, index) => <SwipeAction key={action.id} action={action} progress={progress}
-        start={(cardGap + index * (actionWidth + actionGap) + actionWidth * 0.17) / width}
-        reduced={reduced} onAction={onAction} />)}
+    <motion.div className="wk-swipe-preview__actions" style={{ x, columnGap: gap }} aria-hidden={!open} inert={!open}>
+      <SwipeAction action={moveAction} progress={progress} start={(cardGap + tileWidth * 0.17) / actionsDistance}
+        style={{ width: moveWidth, opacity: moveOpacity }} hidden={armed} reduced={reduced} onAction={onAction} />
+      <SwipeAction action={cancelAction} progress={progress}
+        start={(cardGap + tileWidth + actionGap + tileWidth * 0.17) / actionsDistance}
+        style={{ width: cancelWidth }} reduced={reduced} onAction={onAction} />
     </motion.div>
     <motion.div className="wk-swipe-preview__front"
       style={{ x, '--swipe-front-action-opacity': reduced ? Number(!open) : frontActionOpacity }}

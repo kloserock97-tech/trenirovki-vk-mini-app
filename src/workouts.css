@@ -863,7 +863,7 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-time-wheel__face::before { position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%);
   height: var(--wk-time-wheel-row); border-radius: var(--wk-radius-control); background: var(--wk-bg-surface);
   content: ''; pointer-events: none; }
-.wk-time-wheel__column { position: relative; height: calc(5 * var(--wk-time-wheel-row));
+.wk-time-wheel__column { position: relative; box-sizing: border-box; height: calc(5 * var(--wk-time-wheel-row));
   padding-block: calc(2 * var(--wk-time-wheel-row)); overflow-x: hidden; overflow-y: auto;
   scroll-snap-type: y mandatory; overscroll-behavior-y: contain; scrollbar-width: none;
   mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent);

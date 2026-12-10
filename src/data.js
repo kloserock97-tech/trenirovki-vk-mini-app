@@ -10,6 +10,7 @@ export const covers = { body: bodyCover, balance: stretchCover, alt: altCover, t
 
 /** 3D white-figure illustrations from the Figma screens. */
 const illustrations = import.meta.glob('./illustrations/[0-9]*.jpg', { eager: true, import: 'default', query: '?url' });
+const techniqueIllustrations = import.meta.glob('./illustrations/technique/*.{jpg,png}', { eager: true, import: 'default', query: '?url' });
 
 const programs = {
   body: { title: 'Занятие на всё тело', caption: 'Основные группы мышц', minutes: 20, cover: bodyCover, thumb: squatThumb,
@@ -48,8 +49,10 @@ export const plans = Object.fromEntries(Object.entries(programs).flatMap(([focus
     const moves = ids.map(id => {
       const d = details[id];
       const dose = short ? d.dose.replace('2 ×', '1 ×') : d.dose;
+      const techniquePath = './illustrations/technique/' + id;
       return { id, ...exercises[id], ...d, dose, estimate: short ? Math.max(1, Math.round(d.estimate / 2)) : d.estimate,
-        poster: illustrations['./illustrations/' + id + '.jpg'] };
+        poster: illustrations['./illustrations/' + id + '.jpg'],
+        techniquePoster: techniqueIllustrations[techniquePath + '.jpg'] ?? techniqueIllustrations[techniquePath + '.png'] };
     });
     return [key, { key, focus, title: program.title, cover: program.cover, thumb: program.thumb, minutes, moves,
       meta: minutes + ' мин · ' + exercisesLabel(moves.length) }];

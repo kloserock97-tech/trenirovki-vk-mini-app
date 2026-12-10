@@ -1540,9 +1540,7 @@ function TechniqueSheet({ app, id }) {
       <h3>{move.name}</h3>
       <p className="wk-technique__dose">{move.dose}</p>
     </div>
-    <div className="wk-technique__art">
-      <LoadingImage className="wk-technique__media" src={move.poster} alt={move.name} />
-    </div>
+    <LoadingImage className="wk-technique__media" src={move.techniquePoster ?? move.poster} alt={move.name} />
     <ol className="wk-technique__steps" role="list">{move.steps.map((step, index) => <li key={step}>
       <span className="wk-technique__step-number" aria-hidden="true">{index + 1}</span>
       <span>{step}</span>

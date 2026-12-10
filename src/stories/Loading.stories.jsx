@@ -16,7 +16,7 @@ export const ImagePlaceholders = {
     <Specimen label="Подборка тренировок" surface="white"><Shimmer style={{ width: 112, height: 136, borderRadius: 18 }} /></Specimen>
     <Specimen label="Выбор комплекса" surface="white" width={300}><Shimmer style={{ width: '100%', aspectRatio: 2, borderRadius: 18 }} /></Specimen>
     <Specimen label="Обложка комплекса" surface="white" width={300}><Shimmer style={{ width: '100%', aspectRatio: 1 }} /></Specimen>
-    <Specimen label="Техника упражнения" surface="white" width={300}><Shimmer style={{ width: '100%', maxWidth: 224, aspectRatio: 1, borderRadius: 'var(--wk-radius-button-small)' }} /></Specimen>
+    <Specimen label="Техника упражнения" surface="white" width={300}><Shimmer style={{ width: '100%', aspectRatio: '346 / 224', borderRadius: 'var(--wk-radius-button-small)' }} /></Specimen>
     <Specimen label="Ошибка загрузки иллюстрации" surface="white">
       <LoadingImage style={{ width: 180, height: 180 }} alt="Иллюстрация упражнения" />
     </Specimen>

@@ -43,7 +43,7 @@ function calendarState(rows) {
   return { ...emptyState, addedSessions, history };
 }
 
-function Session({ row, todayView, onMenu, onMove, onDetails }) {
+function Session({ row, todayView, swiped, onMenu, onMove, onDetails }) {
   const plan = plans[row.key];
   const missed = row.status === 'missed';
   const done = row.status === 'done';
@@ -54,13 +54,14 @@ function Session({ row, todayView, onMenu, onMove, onDetails }) {
         : todayView ? 'Сегодня по плану' : 'Запланировано';
   const menu = !missed && !done && <IconButton icon="more" label={'Действия · ' + plan.title}
     corner="rounded" aria-haspopup="dialog" data-swipe-menu="" onClick={onMenu} />;
-  const move = missed && <Button variant="secondary" size="compact" onClick={onMove}>Перенести</Button>;
+  const move = missed && <Button variant="secondary" size="compact" data-swipe-front-action=""
+    inert={swiped} aria-hidden={swiped || undefined} onClick={onMove}>Перенести</Button>;
   const content = <SessionRow image={plan.thumb} overline={overline} title={plan.title} caption={plan.meta}
     status={row.status} onClick={!missed && !featured ? onDetails : undefined} showChevron={done}
     action={!featured ? (move || menu) : undefined} />;
   return featured ? <article className="wk-scheduled wk-swipe-demo__featured">
     {content}
-    <div className="wk-scheduled__actions">
+    <div className="wk-scheduled__actions" data-swipe-front-action="" inert={swiped} aria-hidden={swiped || undefined}>
       <Button block size="medium" corner="rounded" onClick={onDetails}>Начать тренировку</Button>
       {menu}
     </div>
@@ -136,10 +137,11 @@ function WorkoutSwipeDemo({ calendar, initialDay }) {
               <AnimatePresence initial={false}>
                 {visible.map(row => {
                   const onAction = type => openAction(type, row);
-                  const card = <Session row={row} todayView={todayView} onMenu={() => onAction('menu')}
+                  const swiped = openId === row.id;
+                  const card = <Session row={row} todayView={todayView} swiped={swiped} onMenu={() => onAction('menu')}
                     onMove={() => onAction('move')} onDetails={() => onAction('details')} />;
                   return <motion.div key={row.id} layout exit={{ opacity: 0, y: -6 }} transition={spring}>
-                    {row.status === 'done' ? card : <SwipeWorkoutPreview id={row.id} status={row.status} open={openId === row.id}
+                    {row.status === 'done' ? card : <SwipeWorkoutPreview id={row.id} status={row.status} open={swiped}
                       onOpenChange={setOpenId} onAction={onAction}>{card}</SwipeWorkoutPreview>}
                   </motion.div>;
                 })}

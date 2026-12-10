@@ -299,7 +299,7 @@ export function ReminderSettings({ app }) {
       <h2>Когда напоминать</h2>
       <ReminderModeOptions selected={reminderMode(app.state).id}
         onSelect={id => app.setState(current => ({ ...current, reminderMode: id }))} />
-      <p className="wk-secondary-sm">«Не напоминать» отключает напоминания и о плане, и о разовых занятиях.</p>
+      <p className="wk-secondary-sm">Для всех занятий, в том числе разовых.</p>
     </section>
   </AccountPage>;
 }

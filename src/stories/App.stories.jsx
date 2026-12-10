@@ -120,7 +120,7 @@ export const MeasurementsInvalid = {
 };
 export const MeasurementsSaved = { name: '9.9 · Измерения сохранены', args: { initialScreen: 'measurements', initialState: health } };
 export const Reminders = { name: '8.1 · Уведомления · есть непрочитанные', args: { initialScreen: 'reminders', initialState: notificationExamples }, parameters: layout('230-5320') };
-export const ReminderSettings = { name: '8.2 · Настройки напоминаний', args: { initialScreen: 'reminder-settings', initialState: withPlan }, parameters: layout('230-5373') };
+export const ReminderSettings = { name: '8.2 · Настройки напоминаний', args: { initialScreen: 'reminder-settings', initialState: withPlan }, parameters: { ...layout('230-5373'), fitPhone: true } };
 export const RemindersOff = { name: '8.3 · Напоминания о плане и разовых выключены', args: { initialScreen: 'reminders', initialState: { ...doubleToday, reminderMode: 'off' } } };
 export const RemindersEmpty = { name: '8.4 · Нет ближайших напоминаний', args: { initialScreen: 'reminders' } };
 export const ReminderMode = { name: '1.12 · Шторка выбора напоминаний', args: { initialSheet: 'reminder-mode', initialState: withPlan } };

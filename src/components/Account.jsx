@@ -285,7 +285,7 @@ export function RemindersScreen({ app }) {
 
 export function ReminderModeOptions({ selected, onSelect, detailed }) {
   const id = useId();
-  return <div className={detailed ? "wk-reminder-options wk-sheet-choices" : "wk-reminder-options"} data-detailed={detailed || undefined} role="group" aria-label="Когда напоминать">
+  return <div className="wk-sheet-choices" role="radiogroup" aria-label="Когда напоминать">
     {reminderModes.map(mode => <OptionRow key={mode.id} name={id} value={mode.id} title={mode.label}
       caption={detailed ? mode.caption : undefined} mark={!detailed}
       selected={selected === mode.id} onSelect={() => onSelect(mode.id)} />)}
@@ -296,9 +296,9 @@ export function ReminderSettings({ app }) {
   return <AccountPage app={app} title="Настройки напоминаний">
     <section className="wk-reminder-settings">
       <h2>Когда напоминать</h2>
-      <p className="wk-secondary-sm">«Не напоминать» отключает напоминания и о плане, и о разовых занятиях.</p>
       <ReminderModeOptions selected={reminderMode(app.state).id}
         onSelect={id => app.setState(current => ({ ...current, reminderMode: id }))} />
+      <p className="wk-secondary-sm">«Не напоминать» отключает напоминания и о плане, и о разовых занятиях.</p>
     </section>
   </AccountPage>;
 }

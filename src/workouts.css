@@ -509,7 +509,13 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-notice { display: grid; gap: 6px; padding: 16px; border-radius: var(--wk-radius-card); background: var(--wk-bg-secondary); box-shadow: inset 0 0 0 1px var(--wk-border-divider); }
 .wk-notice h3 { display: flex; align-items: center; gap: 8px; font: var(--wk-type-row-title); }
 .wk-notice .wk-link { justify-self: start; padding-bottom: 0; }
-.wk-day-card { display: grid; gap: 12px; }
+.wk-schedule-section { display: grid; min-width: 0; align-content: start; }
+.wk-schedule-heading { margin: 0; padding-bottom: var(--wk-schedule-heading-gap); font: var(--wk-type-day-title); letter-spacing: var(--wk-tracking-title); }
+.wk-schedule-heading[data-subsection] { font: var(--wk-type-section); }
+.wk-schedule-section__content, .wk-schedule-section__actions { display: grid; gap: var(--wk-schedule-item-gap); min-width: 0; }
+.wk-schedule-section__content:not(:empty) + .wk-schedule-section__actions { margin-top: var(--wk-schedule-action-gap); }
+.wk-schedule-section__content:empty, .wk-schedule-section__actions:empty { display: none; }
+.wk-day-card { display: grid; gap: var(--wk-schedule-item-gap); }
 .wk-day-card__tag { justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--wk-bg-secondary); font: var(--wk-type-chip); font-size: 13px; }
 .wk-day-card .wk-list-row { padding-bottom: 2px; }
 .wk-scheduled-wrap { position: relative; }

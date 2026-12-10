@@ -19,7 +19,8 @@ const type = [
   ['Счётчик', '--wk-type-counter', '2/5'], ['День недели', '--wk-type-weekday', 'ЧТ'], ['Число календаря', '--wk-type-date', '3'],
 ];
 const spacing = [['Поле экрана', '--wk-space-screen'], ['Между разделами', '--wk-space-section'], ['Заголовок и контент', '--wk-space-title'],
-  ['Между чипами', '--wk-space-chips'], ['Внутри строки', '--wk-space-row'], ['Поле карточки', '--wk-space-card']];
+  ['Расписание · после заголовка', '--wk-schedule-heading-gap'], ['Расписание · между элементами', '--wk-schedule-item-gap'],
+  ['Расписание · перед действиями', '--wk-schedule-action-gap'], ['Между чипами', '--wk-space-chips'], ['Внутри строки', '--wk-space-row'], ['Поле карточки', '--wk-space-card']];
 const radii = [['Малая кнопка', '--wk-radius-button-small'], ['Средняя кнопка', '--wk-radius-button-medium'], ['Большая кнопка', '--wk-radius-button-large'],
   ['Чип', '--wk-radius-chip'], ['Контрол', '--wk-radius-control'], ['Карточка', '--wk-radius-card'], ['Шторка', '--wk-radius-sheet'], ['Пилюля', '--wk-radius-pill']];
 

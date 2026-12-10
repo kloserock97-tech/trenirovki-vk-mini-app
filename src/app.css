@@ -45,8 +45,6 @@
 .wk-section__head h2 { font: var(--wk-type-section); font-size: 22px; letter-spacing: var(--wk-tracking-title); }
 .wk-group { padding-top: 2px; padding-bottom: 2px; }
 
-.wk-section--sessions { gap: 8px; }
-.wk-section--sessions .wk-day-card__tag { justify-self: start; }
 .wk-result-next { display: grid; gap: 8px; padding: 20px; box-shadow: none; }
 .wk-result-next h2 { font: var(--wk-type-section); letter-spacing: var(--wk-tracking-title); }
 .wk-move-confirm { display: grid; gap: 8px; }

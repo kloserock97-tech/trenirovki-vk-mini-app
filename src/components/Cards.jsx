@@ -163,13 +163,26 @@ export function CollectionCard({ image, title, caption, right, onClick, action }
   </article>;
 }
 
+export function ScheduleHeading({ children, subsection = false }) {
+  return <h2 className="wk-schedule-heading" data-subsection={subsection || undefined}>{children}</h2>;
+}
+
+export function ScheduleSection({ title, subsection, actions, children }) {
+  return <section className="wk-schedule-section">
+    <ScheduleHeading subsection={subsection}>{title}</ScheduleHeading>
+    <div className="wk-schedule-section__content">{children}</div>
+    <div className="wk-schedule-section__actions">{actions}</div>
+  </section>;
+}
+
 /** Карточка / День (3.13) — content of a day picked in the week strip. */
-export function DayCard({ title, tag, caption, children }) {
+export function DayCard({ title, tag, caption, children, footer }) {
   return <motion.article className="wk-card wk-day-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={spring}>
-    <h2 className="wk-title-lg">{title}</h2>
-    {tag && <span className="wk-day-card__tag">{tag}</span>}
-    {caption && <p className="wk-secondary-sm">{caption}</p>}
-    {children}
+    <ScheduleSection title={title} actions={children}>
+      {tag && <span className="wk-day-card__tag">{tag}</span>}
+      {caption && <p className="wk-secondary-sm">{caption}</p>}
+    </ScheduleSection>
+    {footer}
   </motion.article>;
 }
 

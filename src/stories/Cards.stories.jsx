@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { Button } from '../components/Button';
-import { CancelledList, CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ScheduledCard, SessionRow, WeekSummary } from '../components/Cards';
+import { CancelledList, CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ScheduledCard, ScheduleSection, SessionRow, WeekSummary } from '../components/Cards';
 import { covers, plans } from '../data';
 
 const body = plans['body-20'];
@@ -53,6 +53,25 @@ export const Cards = {
         <WeekSummary done={0} total={2} caption="Первое — сегодня, 20 минут" />
         <WeekSummary done={1} total={2} caption="Следующее — пт, 4 декабря" />
         <WeekSummary done={2} total={2} caption="На этой неделе всё" />
+      </div>
+    </Specimen>
+  </Gallery>,
+};
+
+export const ScheduleSpacing = {
+  name: 'Расписание · заголовки и интервалы',
+  args: { title: 'Сегодня · 2 занятия' },
+  render: ({ title }) => <Gallery title="Разделы расписания" columns={1}>
+    <Specimen label="Сегодня и ближайшее занятие" surface="screen" width={361}
+      note="12 px после заголовка, 8 px между карточками, 16 px перед действиями и 24 px между разделами">
+      <div style={{ display: 'grid', gap: 'var(--wk-space-section)', width: '100%' }}>
+        <ScheduleSection title={title} actions={<Button size="medium" variant="secondary" block icon="plus">Добавить ещё занятие</Button>}>
+          <SessionRow image={body.thumb} title={body.title} caption={body.meta} />
+          <SessionRow image={plans['balance-15'].thumb} title="Подвижность и баланс" caption={plans['balance-15'].meta} />
+        </ScheduleSection>
+        <ScheduleSection title="Ближайшее занятие" subsection>
+          <SessionRow image={body.thumb} overline="Пятница, 4 декабря" title={body.title} caption={body.meta} />
+        </ScheduleSection>
       </div>
     </Specimen>
   </Gallery>,

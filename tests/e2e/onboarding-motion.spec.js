@@ -34,17 +34,18 @@ test('animates onboarding progress and retains the selected goal when going back
   await expect(page.getByRole('button', { name: 'Собрать план' }).locator('.wk-ob-wizard__check')).toBeVisible();
 });
 
-test('reveals sections in order after the calendar and starts one haptic pulse with the final workout', async ({ page }) => {
+test('reveals the workout in order and nudges it with one haptic pulse after the whole cascade', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(story('celebration'));
   await page.evaluate(() => {
     window.reveals = [];
     window.firstRevealFrame = null;
-    window.workoutHeights = [];
+    window.workoutNudge = [];
     for (const type of ['animationstart', 'animationend']) {
       document.addEventListener(type, event => {
         if (event.animationName === 'wk-plan-reveal') {
-          const name = event.target.dataset.planReveal ?? event.target.dataset.planAction;
+          const { planReveal, planWorkout, planAction } = event.target.dataset;
+          const name = planReveal ?? planWorkout ?? planAction;
           window.reveals.push(type + ':' + name);
           if (type === 'animationstart' && name === 'weekly-summary') {
             const captureFrame = () => {
@@ -58,14 +59,18 @@ test('reveals sections in order after the calendar and starts one haptic pulse w
             requestAnimationFrame(captureFrame);
           }
         } else if (event.animationName === 'wk-plan-workout') {
-          window.reveals.push(type + ':workout');
+          window.reveals.push(type + ':nudge');
           if (type === 'animationstart') {
-            const slot = event.target.closest('[data-plan-workout-slot]');
-            const captureHeight = () => {
-              window.workoutHeights.push(slot.getBoundingClientRect().height);
-              if (slot.closest('[data-celebration-stage="workout"]')) requestAnimationFrame(captureHeight);
+            const captureNudge = () => {
+              const style = getComputedStyle(event.target);
+              window.workoutNudge.push({
+                opacity: Number(style.opacity),
+                x: new DOMMatrixReadOnly(style.transform).m41,
+                height: event.target.getBoundingClientRect().height,
+              });
+              if (event.target.closest('[data-celebration-stage="workout"]')) requestAnimationFrame(captureNudge);
             };
-            requestAnimationFrame(captureHeight);
+            requestAnimationFrame(captureNudge);
           }
         }
       });
@@ -77,12 +82,10 @@ test('reveals sections in order after the calendar and starts one haptic pulse w
   await expect(page.locator('[data-plan-reveal]')).toHaveCount(0);
   await expect(stage(page, 'reveal')).toBeVisible();
   const workout = page.locator('[data-plan-workout]');
-  const slot = page.locator('[data-plan-workout-slot]');
-  await expect(workout).toBeHidden();
-  await expect(slot).toHaveCSS('height', '0px');
   await page.locator('.wk-home__scroll').dispatchEvent('pointerdown', { pointerType: 'touch' });
+  await expect(workout).toBeVisible();
   await expect(stage(page, 'reveal')).toBeVisible();
-  await expect(workout).toHaveAttribute('inert', '');
+  await expect(workout.getByRole('button', { name: 'Управлять занятием', exact: true })).toHaveCSS('border-top-left-radius', '18px');
   await expect(pulse(page)).toHaveCount(0);
   await expect(stage(page, 'workout')).toBeVisible();
   await expect(pulse(page)).toHaveCount(1);
@@ -91,20 +94,22 @@ test('reveals sections in order after the calendar and starts one haptic pulse w
 
   const trace = await page.evaluate(() => window.reveals);
   expect(trace.filter(event => event.startsWith('animationstart:'))).toEqual([
-    'animationstart:weekly-summary', 'animationstart:today', 'animationstart:add-workout',
-    'animationstart:limits', 'animationstart:links', 'animationstart:workout',
+    'animationstart:weekly-summary', 'animationstart:today', 'animationstart:workout-card',
+    'animationstart:add-workout', 'animationstart:limits', 'animationstart:links', 'animationstart:nudge',
   ]);
-  expect(trace.indexOf('animationstart:workout')).toBeGreaterThan(trace.indexOf('animationend:links'));
+  expect(trace.indexOf('animationstart:nudge')).toBeGreaterThan(trace.indexOf('animationend:links'));
+  expect(trace.indexOf('animationstart:nudge')).toBeGreaterThan(trace.indexOf('animationend:workout-card'));
   await expect(page.locator('[data-celebration-stage]')).toHaveCount(0);
   await expect(pulse(page)).toHaveCount(1);
   const frame = await page.evaluate(() => window.firstRevealFrame);
   expect(frame.opacity).toBeGreaterThan(0);
   expect(frame.opacity).toBeLessThan(0.8);
   expect(frame.y).toBeGreaterThan(4);
-  const heights = await page.evaluate(() => window.workoutHeights);
-  const expanded = await slot.evaluate(element => element.getBoundingClientRect().height);
-  expect(heights[0]).toBeLessThan(expanded * 0.25);
-  expect(heights.some(height => height > expanded * 0.25 && height < expanded * 0.75)).toBe(true);
+  const frames = await page.evaluate(() => window.workoutNudge);
+  const height = await workout.evaluate(element => element.getBoundingClientRect().height);
+  expect(frames.some(frame => frame.x < -1)).toBe(true);
+  expect(frames.some(frame => frame.x > 1)).toBe(true);
+  expect(frames.every(frame => frame.opacity === 1 && Math.abs(frame.height - height) < 1)).toBe(true);
 });
 
 test('reveals the first future workout and skips the effect for reduced motion', async ({ page }) => {
@@ -113,9 +118,10 @@ test('reveals the first future workout and skips the effect for reduced motion',
   await page.getByRole('button', { name: 'Собрать план' }).click();
   await expect(stage(page, 'reveal')).toBeVisible();
   const first = page.locator('[data-plan-reveal="first-workout"]');
-  await expect(first.locator('[data-plan-workout]')).toBeHidden();
-  await expect(pulse(page)).toHaveCount(1);
   await expect(first.locator('[data-plan-workout]')).toBeVisible();
+  await expect(stage(page, 'reveal')).toBeVisible();
+  await expect(pulse(page)).toHaveCount(0);
+  await expect(pulse(page)).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Начать тренировку', exact: true })).toHaveCount(0);
   await expect(page.locator('[data-celebration-stage]')).toHaveCount(0);
 

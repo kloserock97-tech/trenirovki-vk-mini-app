@@ -75,7 +75,7 @@ export function Home({ app, safeTop }) {
                 exit={{ opacity: 0, scale: 0.98 }} transition={spring}>
                 {blue || stage === 'settle' ? null : sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} />
                   : (hasPlan || hadCancellationToday || app.todaysSessions.length > 0) ? <TodayWithPlan app={app}
-                    planSaved={planPhase === 'docked' || planNotice === 'onboarding'} firstPlan={planNotice === 'onboarding'} stage={stage} /> : <TodayWithoutPlan app={app} />}
+                    planSaved={planPhase === 'docked' || planNotice === 'onboarding'} firstPlan={planNotice === 'onboarding'} /> : <TodayWithoutPlan app={app} />}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -144,22 +144,17 @@ function PlanReveal({ name, order, onRevealed, children }) {
   }}>{children}</div>;
 }
 
-function PlanWorkout({ stage, onFinish, flash, children }) {
-  const waiting = stage === 'reveal';
-  return <motion.div data-plan-workout-slot="" initial={false}
-    animate={{ height: waiting ? 0 : 'auto' }}
-    transition={{ duration: stage === 'workout' ? 0.52 : 0, ease: [0.24, 0.48, 0.32, 1] }}>
-    <div data-plan-workout="" data-flash={flash || undefined} inert={waiting}
-      onAnimationStart={event => {
-        if (event.target === event.currentTarget && event.animationName === 'wk-plan-workout') haptic.press('Карточка тренировки');
-      }}
-      onAnimationEnd={event => {
-        if (event.target === event.currentTarget && event.animationName === 'wk-plan-workout') onFinish();
-      }}>{children}</div>
-  </motion.div>;
+function PlanWorkout({ onFinish, flash, children }) {
+  return <div data-plan-workout="workout-card" data-flash={flash || undefined}
+    onAnimationStart={event => {
+      if (event.target === event.currentTarget && event.animationName === 'wk-plan-workout') haptic.press('Карточка тренировки');
+    }}
+    onAnimationEnd={event => {
+      if (event.target === event.currentTarget && event.animationName === 'wk-plan-workout') onFinish();
+    }}>{children}</div>;
 }
 
-function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
+function TodayWithPlan({ app, planSaved, firstPlan }) {
   const { state, today, todayKey, todaysSessions, upcoming, weekPlanned, weekDone, go, openAdd, manageSession } = app;
   const first = todaysSessions.find(session => session.status === 'planned');
   const featured = first;
@@ -178,11 +173,11 @@ function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
   const firstUpcoming = firstPlan && !todaysSessions.length && upcoming;
   const stopWorkoutAnimation = () => app.setCelebration(current => current === 'workout' ? null : current);
   const finishReveal = () => app.setCelebration(current => current === 'reveal' ? (featured || firstUpcoming ? 'workout' : null) : current);
-  const wrapWorkout = row => <PlanWorkout stage={stage} onFinish={stopWorkoutAnimation}>{row}</PlanWorkout>;
+  const wrapWorkout = row => <PlanWorkout onFinish={stopWorkoutAnimation}>{row}</PlanWorkout>;
   const todaySection = <ScheduleSection title={(oneOffOnly ? 'Расписание' : 'Сегодня') + (multiple ? ' · ' + countLabel(todaysSessions.length) : '')}
     actions={addToday}>
     {oneOffOnly && <span className="wk-day-card__tag">Сегодня · разовое занятие</span>}
-    {featured && <PlanWorkout stage={stage} flash={app.flash === featured.id} onFinish={stopWorkoutAnimation}>
+    {featured && <PlanWorkout flash={app.flash === featured.id} onFinish={stopWorkoutAnimation}>
       <ScheduledCard image={p.thumb} overline={workoutLabel(featured, today)} title={p.title} caption={p.meta}
         onOpen={() => startSession(app, featured)} onMore={() => manageSession(featured)} />
     </PlanWorkout>}

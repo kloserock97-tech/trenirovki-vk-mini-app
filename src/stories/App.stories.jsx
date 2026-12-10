@@ -858,7 +858,7 @@ export const RestrictionsDraft = {
 };
 
 export const OnboardingWorkoutCard = {
-  name: "0.7 · Главная · финальное появление карточки занятия",
+  name: "0.7 · Главная · акцент на карточке занятия",
   args: { initialState: newPlan, initialPlanNotice: 'onboarding', initialCelebration: 'workout' },
   parameters: layout('1424-26531'),
 };

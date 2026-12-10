@@ -144,7 +144,7 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
       <div className="wk-scheduled__body"><SessionContent image={image} overline={overline} title={title} caption={caption} accent /></div>
       <div className="wk-scheduled__actions">
         <Button block size="medium" corner="rounded" onClick={onOpen}>{action}</Button>
-        {onMore && <IconButton icon="more" label="Управлять занятием" onClick={onMore} />}
+        {onMore && <IconButton icon="more" label="Управлять занятием" corner="rounded" onClick={onMore} />}
       </div>
     </motion.article>
   </div>;

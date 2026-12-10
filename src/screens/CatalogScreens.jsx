@@ -19,7 +19,7 @@ export function Explore({ app }) {
         <CatalogFilter kind="duration" value={duration} onChange={setDuration} />
         <CatalogFilter kind="type" value={workoutType} onChange={setWorkoutType} />
       </div>
-      <div className="wk-card wk-group"><ListRow icon="question" title="Как выбрать комплекс" onClick={() => setSheet('collection-help')} /></div>
+      <div className="wk-card wk-group"><ListRow icon="question" title="Как выбрать комплекс" showChevron={false} onClick={() => setSheet('collection-help')} /></div>
       <section className="wk-section">
         <div className="wk-section__head wk-explore__results-header">
           <h2 aria-live="polite">{collectionCount(results.length)}</h2>

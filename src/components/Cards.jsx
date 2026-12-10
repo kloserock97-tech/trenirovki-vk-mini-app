@@ -283,11 +283,11 @@ export function ExerciseRow({ image, title, dose, state = 'default', onClick, in
 }
 
 /** Строка списка — navigation row. */
-export function ListRow({ icon, title, caption, onClick, trailing }) {
+export function ListRow({ icon, title, caption, onClick, trailing, showChevron = true }) {
   return <motion.button type="button" className="wk-list-row" onClick={onClick} whileTap={{ scale: 0.98 }} transition={spring}>
     <span className="wk-list-row__icon"><Icon name={icon} size={24} /></span>
     <span className="wk-list-row__text"><strong>{title}</strong>{caption && <span className="wk-caption">{caption}</span>}</span>
-    {trailing ?? <Icon name="chevron-right" size={20} className="wk-muted" />}
+    {trailing ?? (showChevron && <Icon name="chevron-right" size={20} className="wk-muted" />)}
   </motion.button>;
 }
 

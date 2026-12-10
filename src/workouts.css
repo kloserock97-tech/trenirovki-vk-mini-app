@@ -369,6 +369,12 @@ div.wk-setting { cursor: default; }
 .wk-setting__lead { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--wk-bg-secondary); flex: none; object-fit: cover; }
 .wk-setting__text { flex: 1; display: grid; gap: 2px; }
 .wk-setting__text strong { font: var(--wk-type-row-title); }
+.wk-add-complex { background: var(--wk-bg-secondary); border-radius: var(--wk-radius-card); padding: 12px; }
+.wk-add-complex__choices { display: grid; gap: 8px; }
+.wk-add-complex__exercises { padding: 0 12px; font: var(--wk-type-caption); color: var(--wk-text-secondary); }
+.wk-add-complex__exercises summary { padding-block: 12px; cursor: pointer; color: var(--wk-text-accent); }
+.wk-add-complex__exercises ol { margin: 0; padding: 0 0 8px 22px; }
+.wk-add-complex__exercises li + li { margin-top: 4px; }
 
 .wk-tip { display: flex; justify-content: center; }
 .wk-tip[data-align='start'] { justify-content: flex-start; }
@@ -395,8 +401,10 @@ div.wk-setting { cursor: default; }
 .wk-toast[data-tone='error'] .wk-button, .wk-toast .wk-icon-button { color: inherit; }
 .wk-toast .wk-icon-button { margin-inline-start: -9px; }
 
-.wk-action-list > .wk-action-row + .wk-action-row { border-top: 1px solid var(--wk-border-divider); }
-.wk-action-row { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 0; border: 0; border-radius: 12px; background: none; cursor: pointer; text-align: left; }
+.wk-action-list > .wk-action-row + .wk-action-row::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: var(--wk-border-divider); pointer-events: none;
+}
+.wk-action-row { position: relative; width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 0; border: 0; border-radius: 12px; background: none; cursor: pointer; text-align: left; }
 .wk-action-row__icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--wk-bg-secondary); }
 .wk-action-row__text { flex: 1; display: grid; gap: 2px; }
 .wk-action-row__text strong { font: var(--wk-type-row-title); }
@@ -649,6 +657,11 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-schedule-section__content:not(:empty) + .wk-schedule-section__actions { margin-top: var(--wk-schedule-action-gap); }
 .wk-schedule-section__content:empty, .wk-schedule-section__actions:empty { display: none; }
 .wk-day-card { display: grid; gap: var(--wk-schedule-item-gap); }
+.wk-day-schedule-hint { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--wk-bg-secondary); border-radius: var(--wk-radius-control); }
+.wk-day-schedule-hint > .wk-icon { flex: none; color: var(--wk-text-secondary); }
+.wk-day-schedule-hint > div { display: grid; gap: 2px; }
+.wk-day-schedule-hint strong { font: var(--wk-type-body); font-weight: 600; }
+
 .wk-day-card__tag { justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--wk-bg-secondary); font: var(--wk-type-chip); font-size: 13px; }
 .wk-date-comparison__dates { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 16px; border-radius: 16px; background: var(--wk-bg-secondary); }
 .wk-date-comparison__dates > div:last-child { border-inline-start: 1px solid var(--wk-border-divider); text-align: end; }

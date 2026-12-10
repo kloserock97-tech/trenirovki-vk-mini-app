@@ -188,6 +188,13 @@ function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
   </>;
 }
 
+function ScheduleDaysHint({ days }) {
+  return <div className="wk-day-schedule-hint">
+    <Icon name="calendar" size={20} />
+    <div><span className="wk-caption">Дни занятий по плану</span><strong>{daysWords(days)}</strong></div>
+  </div>;
+}
+
 function SelectedDay({ app, date }) {
   const { state, today, todayKey, setSheet, setTarget, manageSession, openAdd, upcomingTarget, setUpcomingTarget } = app;
   const destination = useRef(null);
@@ -220,8 +227,9 @@ function SelectedDay({ app, date }) {
   </>;
 
   return <>
-    {!sessions.length ? <DayCard title={setup?.title ?? title} tag={dayMonth(date) + ' · без тренировки'}
-      caption={setup?.caption ?? (canAdd ? 'Обычные дни занятий · ' + daysWords(state.schedule.days) : 'Нет занятия на этот день')}>
+    {!sessions.length ? <DayCard title={setup?.title ?? title}
+      caption={setup?.caption ?? (past ? 'В этот день занятий не было.' : 'Свободный день')}
+      footer={canAdd && <ScheduleDaysHint days={state.schedule.days} />}>
       {!past && <Button variant={setup ? 'primary' : 'secondary'} block onClick={() => openAdd(day)}>{setup?.label ?? 'Добавить занятие'}</Button>}
     </DayCard> : <div className={moved ? 'wk-card wk-date-comparison' : undefined}>
     <ScheduleSection title={title} actions={selectedActions}>
@@ -270,7 +278,7 @@ export function MonthLayer({ app }) {
   const singleProgress = resumeWorkout(single?.entry);
   const hasPlan = hasScheduleOn(state.schedule, todayKey);
   const mayAdd = hasPlan && sel >= todayKey && sessions.length < DAY_LIMIT;
-  const setup = !hasPlan && !sessions.some(session => session.status === 'missed') ? needsSchedule(state) : null;
+  const setup = !hasPlan && sel >= todayKey ? needsSchedule(state) : null;
   const cancelled = cancelledItems.length > 0;
   const placeKey = moving?.placeKey;
   const page = d => {
@@ -330,9 +338,11 @@ export function MonthLayer({ app }) {
           {moving.count > 0 && <p className="wk-move-warning">На этот день уже запланировано {countLabel(moving.count)}.</p>}
           {placeKey ? <Button block onClick={() => confirmPlaceDay(moving.to)}>Добавить на {moving.to === todayKey ? 'сегодня' : dayMonth(parse(moving.to))}</Button>
             : <Button block onClick={() => moveSessions(moving, moving.to)}>Перенести на {dayMonth(parse(moving.to))}</Button>}
-        </div> : <div className="wk-month-layer__sessions"><DayDock dayKey={sel} variant={first?.status ?? 'free'} dateLabel={shortDate(selDate) + (sel === todayKey ? ' · сегодня' : '')}
-          title={setup?.title ?? 'Свободный день'}
-          caption={setup?.caption ?? (cancelled ? 'Остальные занятия остаются в расписании' : hasPlan && sel >= todayKey ? 'Можно добавить разовое занятие' : 'На этот день занятий нет')}
+        </div> : <div className="wk-month-layer__sessions"><DayDock dayKey={sel} variant={first?.status ?? 'free'}
+          dateLabel={!first && sel < todayKey ? undefined : shortDate(selDate) + (sel === todayKey ? ' · сегодня' : '')}
+          title={setup?.title ?? (sel < todayKey ? dayMonth(selDate) : 'Свободный день')}
+          caption={setup?.caption ?? (cancelled ? 'Остальные занятия остаются в расписании' : sel < todayKey ? 'В этот день занятий не было.' : 'Можно добавить разовое занятие')}
+          detail={!first && hasPlan && sel < todayKey ? <ScheduleDaysHint days={state.schedule.days} /> : undefined}
           onStart={singleCanStart ? () => startSession(app, single) : undefined}
           onResume={singleProgress ? () => app.resumeRun({ ...single.entry, sessionId: single.id }) : undefined}
           onMove={singleMissed ? () => app.manageSession(first) : undefined}
@@ -343,7 +353,7 @@ export function MonthLayer({ app }) {
                 ? <MonthSessionActions app={app} session={session} compactPlayback={multiple} /> : undefined} />)}
           </div>}
         </DayDock>
-          {mayAdd && <Button size="medium" variant={first ? 'secondary' : 'primary'} block iconAfter="plus" onClick={() => openAdd(sel)}>
+          {mayAdd && <Button size="medium" variant={first || sel > todayKey ? 'secondary' : 'primary'} block iconAfter="plus" onClick={() => openAdd(sel)}>
             {first ? 'Добавить ещё занятие' : 'Добавить занятие'}
           </Button>}
           <CancelledBlock app={app} day={sel} items={cancelledItems} />

@@ -134,11 +134,34 @@ test('marks notifications as read and saves the reminder mode', async ({ page })
 test('adds a short workout to a planned day', async ({ page }) => {
   await page.goto(story('add-today'));
   const add = page.getByRole('dialog', { name: 'Ещё одно занятие' });
-  await add.getByRole('button', { name: '10 минут', exact: true }).click();
+  await add.getByRole('button', { name: '13:00', exact: true }).click();
+  await add.getByRole('button', { name: /Выбрать комплекс/ }).click();
+  const picker = page.getByRole('dialog', { name: 'Выберите комплекс' });
+  await picker.getByRole('radio', { name: /Подвижность и баланс.*10 мин/ }).press('Space');
+  await picker.getByText('Упражнения в выбранном комплексе').click();
+  await expect(picker.getByRole('listitem')).toHaveCount(3);
+  await picker.getByRole('button', { name: 'Выбрать комплекс', exact: true }).click();
+  await expect(add.getByRole('button', { name: '13:00', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await add.getByRole('button', { name: 'Добавить на сегодня' }).click();
   await expect(add).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Сегодня · 2 занятия' })).toBeVisible();
   await expect(page.getByText('10 мин · 3 упражнения', { exact: true })).toBeVisible();
+});
+
+test('uses a secondary action for a future free day and shows a single date on a past free day', async ({ page }) => {
+  await page.goto(story('free-month-day'));
+  const month = page.getByRole('dialog', { name: 'Календарь на месяц' });
+  const add = month.getByRole('button', { name: 'Добавить занятие', exact: true });
+  await expect(add).toHaveClass(/wk-button--secondary/);
+  await add.click();
+  const sheet = page.getByRole('dialog', { name: /Занятие на/ });
+  await expect(sheet.getByRole('button', { name: /Выбрать комплекс/ })).toBeVisible();
+
+  await page.goto(story('past-free-month-day'));
+  const card = month.locator('.wk-day-dock');
+  await expect(card.getByText('25 ноября', { exact: true })).toHaveCount(1);
+  await expect(card.getByText('Дни занятий по плану')).toBeVisible();
+  await expect(month.getByRole('button', { name: 'Добавить занятие', exact: true })).toHaveCount(0);
 });
 
 test('validates measurements and persists a decimal value', async ({ page }) => {

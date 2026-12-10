@@ -15,7 +15,7 @@ import { ReminderModeOptions } from './components/ReminderModeOptions';
 import { Screen, ScreenHeader } from './components/Screen';
 import { ActionRow, ChoiceChip, ConfirmDialog, DateOption, OptionRow, ScheduleTip, SessionSummary, SettingRow, Sheet, SheetFooter, WeekdayToggle } from './components/Sheet';
 import { addDays, addSession, buildWeek, DAY_LIMIT, dismissCancellation, findUpcomingSession, hasScheduleOn, iso, parse,
-  recordCancellation, removeSession, restoreCancellation, scheduleChange, sessionsOn, undoDismissedCancellation, weekday, weekdayAccusative, weekdayFull, weekdayTitle } from './calendar';
+  recordCancellation, removeSession, restoreCancellation, scheduleChange, sessionsOn, undoDismissedCancellation, weekday, weekdayFull, weekdayTitle } from './calendar';
 import { scheduleChoices, sorts } from './catalog';
 import { focuses, plans, pluralize, stepsFor } from './data';
 import { haptic } from './motion';
@@ -32,7 +32,7 @@ import { canScheduleWorkoutAt, earliestWorkoutTime } from './workoutTiming';
 
 export { emptyState } from './state';
 
-const isOneOffSheet = sheet => sheet === 'add' || sheet === 'place' || sheet === 'place-confirm';
+const isOneOffSheet = sheet => sheet === 'add' || sheet === 'add-pick' || sheet === 'place' || sheet === 'place-confirm';
 
 const pickerArt = { 'body-20': scheduleArt.body, 'body-10': scheduleArt.short, 'balance-15': scheduleArt.balance, 'balance-10': scheduleArt.balance };
 const lazyScreen = (load, name) => lazy(() => load().then(screens => ({ default: screens[name] })));
@@ -97,6 +97,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   const [stack, setStack] = useState(() => {
     if (initialScreen === 'welcome' || (showWelcome && !state.welcomed && !state.schedule && !state.history.length)) return ['welcome'];
     if (initialScreen === 'saved') return ['home', 'explore', 'saved'];
+    if (initialScreen === 'edit-measurements') return ['home', 'measurements', initialScreen];
     return initialScreen === 'home' || initialScreen === 'month' ? ['home'] : ['home', initialScreen];
   });
   const [dir, setDir] = useState(0);
@@ -462,7 +463,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       if (sheet === 'start-limits') setPendingRun(null);
       const backToManage = sheet === 'move' && moveParent.current &&
         !selectSessions(target?.day ?? todayKey, target?.ids).some(session => session.status === 'missed');
-      const parent = backToManage ? 'manage' : { replace: 'manage', 'reminder-mode': 'schedule' }[sheet];
+      const parent = backToManage ? 'manage' : { replace: 'manage', 'reminder-mode': 'schedule', 'add-pick': 'add' }[sheet];
       if (sheet === 'schedule') draft.current = null;
       setSheet(parent ?? null);
       return;
@@ -493,7 +494,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
           {screen === 'welcome' && <Welcome key="welcome" app={app} initial={initialOnboarding} />}
           {screen === 'schedule-picker' && <SchedulePicker key="schedule-picker" app={app} />}
           {Deferred && ((screen !== 'player' && screen !== 'result') || run) &&
-            <DeferredScreen key={screen} app={app}><Deferred app={app} /></DeferredScreen>}
+            <DeferredScreen key={screen} app={app} component={Deferred} />}
         </AnimatePresence>
         <AnimatePresence>{expanded && screen === 'home' && <MonthLayer key="month" app={app} />}</AnimatePresence>
         <AnimatePresence>
@@ -504,7 +505,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
           {sheet === 'place' && <PlaceSheet key="place" app={app} />}
           {sheet === 'place-confirm' && <PlaceDateConfirm key="place-confirm" app={app} />}
           {sheet === 'confirm-cancel' && <CancelDialog key="confirm-cancel" app={app} />}
-          {sheet === 'add' && <AddSessionSheet key="add" app={app} />}
+          {(sheet === 'add' || sheet === 'add-pick') && <AddSessionSheet key="add" app={app} />}
           {sheet === 'sort' && <SortSheet key="sort" app={app} />}
           {sheet === 'collection-help' && <Sheet key="collection-help" title="Как выбрать комплекс" onClose={() => setSheet(null)} divider={false}
             footer={<SheetFooter primary="К подборкам" onPrimary={() => setSheet(null)} />}>
@@ -657,39 +658,42 @@ function SortSheet({ app }) {
 }
 
 function AddSessionSheet({ app }) {
-  const { state, today, todayKey, selected, target, setSheet, commitExtra } = app;
+  const { state, today, todayKey, selected, target, sheet, setSheet, commitExtra } = app;
   const day = target?.day ?? selected ?? todayKey;
   const date = parse(day);
   const now = day === todayKey;
   const existing = sessionsOn(state, date, today);
   const current = existing[0] && plans[existing[0].key];
-  const [focus, setFocus] = useState(now && current?.focus === 'body' ? 'balance' : app.plan.focus);
-  const [short, setShort] = useState(false);
+  const [key, setKey] = useState(() => now && current?.focus === 'body' ? 'balance-15' : app.plan.key);
+  const [picked, setPicked] = useState(key);
   const timing = useWorkoutTiming(day, reminderMode(state).id === 'off');
-  const full = scheduleChoices.find(item => item.focus === focus);
-  const plan = short ? plans[focus + '-10'] : full;
-  const repeat = now && current;
-  const options = focuses.map(item => repeat
-    ? { ...item, caption: item.id === current.focus ? 'Повторить ещё раз' : item.id === 'balance' ? 'Мягко разгрузит после силового' : item.caption }
-    : item);
-  if (now && current?.focus === 'body') options.reverse();
+  const choicesId = useId();
+  const plan = plans[key];
+  const choosing = sheet === 'add-pick';
   const close = () => setSheet(null);
+  const returnToAdd = () => setSheet('add');
+  const openPicker = () => { setPicked(key); setSheet('add-pick'); };
+  const confirmPick = () => { setKey(picked); returnToAdd(); };
   const title = now ? (current ? 'Ещё одно занятие' : 'Занятие на сегодня') : 'Занятие на ' + dayMonth(date);
-  return <Sheet title={title} onClose={close} divider={false}
-    footer={<SheetFooter primary={'Добавить на ' + (now ? 'сегодня' : dayMonth(date))}
-      disabled={existing.length >= DAY_LIMIT || !timing.valid} onPrimary={() => commitExtra(day, plan.key, timing)} />}>
-      <div className="wk-sheet-section">
-        <h3>{now ? 'Что добавим на сегодня?' : 'Что потренируем?'}</h3>
-        <p className="wk-secondary-sm">{current ? 'Уже есть: ' + existing.map(item => plans[item.key].title + ' · ' + plans[item.key].minutes + ' мин').join(', ')
-          : now ? 'Разовое занятие на сегодня' : 'Только ' + weekdayAccusative[weekday(date)] + ' — недельный план не изменится'}</p>
+  return <Sheet title={choosing ? 'Выберите комплекс' : title} onClose={close} onBack={choosing ? returnToAdd : undefined} divider={false}
+    footer={choosing
+      ? <SheetFooter primary="Выбрать комплекс" divider={false} onPrimary={confirmPick} />
+      : <SheetFooter primary={'Добавить на ' + (now ? 'сегодня' : dayMonth(date))} divider={false}
+        disabled={existing.length >= DAY_LIMIT || !timing.valid} onPrimary={() => commitExtra(day, key, timing)} />}>
+    {choosing ? <>
+      <div className="wk-add-complex__choices" role="radiogroup" aria-label="Комплекс для разового занятия">
+        {scheduleChoices.map(item => <ComplexPickCard key={item.key} name={choicesId} value={item.key} title={item.title} image={item.thumb}
+          meta={item.meta} selected={item.key === picked} onSelect={() => { haptic.select(); setPicked(item.key); }} />)}
       </div>
-      <SheetChoices label="Направление тренировки" mark={false} options={options} selected={focus} onSelect={setFocus} />
-      <div className="wk-sheet-section"><h3>Сколько есть времени?</h3></div>
-      <div className="wk-segmented" role="group" aria-label="Длительность">
-        <button type="button" aria-pressed={short} onClick={() => { haptic.select(); setShort(true); }}>10 минут</button>
-        <button type="button" aria-pressed={!short} onClick={() => { haptic.select(); setShort(false); }}>{full.minutes} минут</button>
-      </div>
+      <details className="wk-add-complex__exercises" key={picked}>
+        <summary>Упражнения в выбранном комплексе</summary>
+        <ol>{plans[picked].moves.map(move => <li key={move.id}>{move.name}</li>)}</ol>
+      </details>
+    </> : <>
+      <SettingRow className="wk-add-complex" label="Выбрать комплекс" value={plan.title + ' · ' + plan.minutes + ' мин'}
+        image={plan.thumb} divider={false} onClick={openPicker} />
       <WorkoutTimeFields timing={timing} />
+    </>}
   </Sheet>;
 }
 

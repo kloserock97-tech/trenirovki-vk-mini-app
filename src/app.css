@@ -5,6 +5,7 @@
 .wk-screen { position: absolute; inset: 0; overflow: hidden; overflow: clip; padding-bottom: calc(var(--wk-safe-bottom, 0px) + 24px);
   background: var(--wk-bg-screen); will-change: transform; }
 .wk-screen__content { padding: 16px var(--wk-space-screen) 0; display: grid; gap: var(--wk-space-section); }
+.wk-deferred-screen { position: absolute; inset: 0; }
 
 /* The head reserves a stable scroll viewport. Only the visible calendar can reflow. */
 .wk-screen--home {
@@ -186,16 +187,55 @@
 .wk-account__textarea, .wk-account__examples { gap: 8px; }
 .wk-account__textarea textarea, .wk-account__field { background: var(--wk-bg-secondary); border: 0; border-radius: 16px; }
 .wk-account__textarea textarea { resize: vertical; min-height: 150px; padding: 12px; color: inherit; font: inherit; }
-.wk-account__measurements { display: grid; gap: 12px; }
-.wk-account__measurements dl { margin: 0; display: grid; gap: 12px; }
-.wk-account__measurements dl > div { min-height: 30px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.wk-account__measurements dd { margin: 0; font: var(--wk-type-hint); color: var(--wk-text-secondary); }
-.wk-account__field { display: grid; gap: 4px; padding: 10px 12px; }
-.wk-account__field input { width: 100%; min-width: 0; padding: 0; background: none; border: 0; font: inherit; color: inherit; }
-.wk-account__field input::placeholder { color: var(--wk-text-primary); opacity: 1; }
+.wk-measurement-summary { display: grid; gap: 20px; }
+.wk-measurement-empty { display: grid; gap: 8px; padding: 20px; }
+.wk-measurement-empty h2 { font: var(--wk-type-day-title); }
+.wk-measurement-empty__icon {
+  display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 4px;
+  border-radius: 16px; color: var(--wk-text-accent); background: var(--wk-accent-soft);
+}
+.wk-account__measurements { display: grid; gap: 8px; }
+.wk-account__measurements dl { margin: 0; padding: 0 16px; }
+.wk-account__measurements dl > div {
+  min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.wk-account__measurements dl > div + div { border-top: 1px solid var(--wk-border-divider); }
+.wk-account__measurements dd { margin: 0; font: var(--wk-type-action); font-variant-numeric: tabular-nums; }
+.wk-account__measurements dd span { color: var(--wk-text-secondary); font: var(--wk-type-caption); }
+.wk-measurement-form { gap: 16px; }
+.wk-account__field {
+  min-height: 60px; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 12px 16px; background: var(--wk-bg-surface);
+}
+.wk-account__field-label { font: var(--wk-type-action); }
+.wk-account__field-entry {
+  display: flex; align-items: baseline; gap: 6px; color: var(--wk-text-secondary); font: var(--wk-type-caption);
+}
+.wk-account__field input {
+  width: 6ch; min-width: 0; padding: 4px 0; background: none; border: 0; text-align: right;
+  font: var(--wk-type-action); font-variant-numeric: tabular-nums; color: var(--wk-text-primary); outline: 0;
+}
+.wk-account__field input::placeholder { color: var(--wk-text-secondary); opacity: 1; }
 .wk-account__field-group { display: grid; gap: 4px; }
-.wk-account__field[data-invalid] { box-shadow: inset 0 0 0 1px var(--wk-action-destructive); }
-.wk-account__field-error { color: var(--wk-status-missed-text); font: var(--wk-type-caption); }
+.wk-account__field:focus-within { box-shadow: inset 0 0 0 2px var(--wk-accent); }
+.wk-account__field[data-invalid] { box-shadow: inset 0 0 0 2px var(--wk-action-destructive); }
+.wk-account__field-error { color: var(--wk-status-missed-text); font: var(--wk-type-caption); padding-inline: 12px; }
+.wk-measurement-optional { gap: 0; }
+.wk-measurement-optional__button {
+  display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 60px;
+  padding: 12px 16px; border: 0; border-radius: 16px; color: inherit; background: var(--wk-bg-secondary);
+  cursor: pointer; text-align: left;
+}
+.wk-measurement-optional__button > span { display: grid; gap: 2px; }
+.wk-measurement-optional__button strong { font: var(--wk-type-action); }
+.wk-measurement-optional__button small { color: var(--wk-text-secondary); font: var(--wk-type-caption); }
+.wk-measurement-optional__button > svg { flex: none; transition: transform .22s ease-out; }
+.wk-measurement-optional__button[aria-expanded='true'] > svg { transform: rotate(180deg); }
+.wk-measurement-optional__fields { display: grid; gap: 8px; overflow: hidden; }
+.wk-measurement-optional__fields > :first-child { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .wk-measurement-optional__button > svg { transition: none; }
+}
 
 .wk-notifications { display: grid; gap: 8px; }
 .wk-notifications .wk-section__head { margin-bottom: 4px; }

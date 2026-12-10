@@ -37,7 +37,7 @@ export function useBackNavigation(enabled, canGoBack, onBack) {
   }, [enabled, canGoBack]);
 }
 
-const focusable = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]';
+const focusable = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]';
 
 export function useModalFocus(ref, active, onClose) {
   const close = useRef(onClose);

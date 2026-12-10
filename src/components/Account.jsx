@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Button, IconButton } from './Button';
 import { EmptyList, ListRow } from './Cards';
 import { Icon } from './Icon';
@@ -115,25 +116,37 @@ export function LimitEditor({ app }) {
   </AccountPage>;
 }
 
-const measurements = [
-  { title: 'Рост и вес', fields: [['height', 'Рост', 'см'], ['weight', 'Вес', 'кг']] },
-  { title: 'Обхваты', fields: [['chest', 'Грудь', 'см'], ['waist', 'Талия', 'см'], ['hips', 'Бёдра', 'см']] },
+const basicMeasurements = [['height', 'Рост', 'см'], ['weight', 'Вес', 'кг']];
+const circumferenceMeasurements = [['chest', 'Грудь', 'см'], ['waist', 'Талия', 'см'], ['hips', 'Бёдра', 'см']];
+const measurementGroups = [
+  { title: 'Рост и вес', fields: basicMeasurements },
+  { title: 'Обхваты', fields: circumferenceMeasurements },
 ];
 
 export function MeasurementsScreen({ app }) {
   const current = app.state.measurements ?? {};
-  const hasValues = Object.values(current).some(Boolean);
-  return <AccountPage app={app} title="Измерения тела">
-    {hasValues ? measurements.map(group => <section key={group.title} className="wk-account__measurements">
-      <h2>{group.title}</h2>
-      <dl>{group.fields.map(([id, name, unit]) => <div key={id}><dt>{name}</dt>
-        <dd>{current[id] ? current[id] + ' ' + unit : 'Не указано'}</dd></div>)}</dl>
-    </section>) : <AccountNotice title="Пока нет измерений">
-      <p className="wk-secondary-sm">Можно добавить рост, вес и обхваты. Заполняйте только те поля, которые вам нужны.</p>
-    </AccountNotice>}
-    <Button block variant={hasValues ? 'secondary' : 'primary'} onClick={() => app.go('edit-measurements')}>
-      {hasValues ? 'Изменить измерения' : 'Добавить измерения'}
-    </Button>
+  const reducedMotion = useReducedMotion();
+  const groups = measurementGroups.map(({ title, fields }) => ({
+    title, fields: fields.filter(([id]) => current[id]),
+  })).filter(({ fields }) => fields.length);
+  const hasValues = groups.length > 0;
+  const action = <Button block variant={hasValues ? 'secondary' : 'primary'} onClick={() => app.go('edit-measurements')}>
+    {hasValues ? 'Изменить измерения' : 'Добавить измерения'}
+  </Button>;
+
+  return <AccountPage app={app} title="Измерения тела" footer={<div className="wk-account__footer">{action}</div>}>
+    <motion.div className="wk-measurement-summary" initial={reducedMotion ? false : { y: 8, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }} transition={{ duration: .22 }}>
+      {hasValues ? groups.map(({ title, fields }) => <section key={title} className="wk-account__measurements">
+        <h2>{title}</h2>
+        <dl className="wk-card">{fields.map(([id, name, unit]) => <div key={id}><dt>{name}</dt>
+          <dd>{String(current[id]).replace('.', ',')} <span>{unit}</span></dd></div>)}</dl>
+      </section>) : <div className="wk-card wk-measurement-empty">
+        <span className="wk-measurement-empty__icon"><Icon name="profile-list" size={26} /></span>
+        <h2>Пока нет измерений</h2>
+        <p className="wk-secondary-sm">Запишите рост, вес или обхваты. Можно начать с одного измерения.</p>
+      </div>}
+    </motion.div>
   </AccountPage>;
 }
 
@@ -143,37 +156,72 @@ function validMeasurement(value) {
 
 export function MeasurementsEditor({ app }) {
   const initial = app.state.measurements ?? {};
-  const [values, setValues] = useState(initial);
+  const [values, setValues] = useState(() => Object.fromEntries(
+    measurementGroups.flatMap(({ fields }) => fields.map(([id]) => [id, String(initial[id] ?? '')])),
+  ));
+  const [showCircumferences, setShowCircumferences] = useState(() => circumferenceMeasurements.some(([id]) => initial[id]));
+  const reducedMotion = useReducedMotion();
   const formId = useId();
+  const optionalId = formId + '-circumferences';
   const normalized = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, value.trim()]));
   const valid = Object.values(normalized).every(validMeasurement);
-  const changed = Object.entries(normalized).some(([id, value]) => value !== (initial[id] ?? ''));
+  const changed = Object.entries(normalized).some(([id, value]) => value !== String(initial[id] ?? ''));
   const save = event => {
     event.preventDefault();
     if (!valid || !changed) return;
-    const clean = Object.fromEntries(Object.entries(normalized).filter(([, value]) => value));
-    app.setState(current => ({ ...current, measurements: clean }));
+    app.setState(current => {
+      const next = { ...current.measurements };
+      for (const [id, value] of Object.entries(normalized)) {
+        if (value) next[id] = value;
+        else delete next[id];
+      }
+      return { ...current, measurements: next };
+    });
     app.back();
+    app.notify('Измерения сохранены', undefined, 'success');
+  };
+  const renderField = ([id, name, unit]) => {
+    const invalid = !validMeasurement(normalized[id]);
+    const errorId = formId + '-' + id + '-error';
+    return <div className="wk-account__field-group" key={id}>
+      <label className="wk-account__field" data-invalid={invalid || undefined}>
+        <span className="wk-account__field-label">{name}</span>
+        <span className="wk-account__field-entry">
+          <input aria-label={name + ', ' + unit} inputMode="decimal" placeholder="—" value={values[id]} maxLength={6}
+            aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined}
+            onChange={event => setValues(current => ({ ...current, [id]: event.target.value }))} />
+          <span aria-hidden="true">{unit}</span>
+        </span>
+      </label>
+      {invalid && <p id={errorId} className="wk-account__field-error">Введите число больше нуля, до двух знаков после запятой.</p>}
+    </div>;
   };
   return <AccountPage app={app} title="Измерения тела"
     footer={<div className="wk-account__footer"><Button block type="submit" form={formId} disabled={!valid || !changed}>Сохранить измерения</Button></div>}>
-    <form id={formId} onSubmit={save} className="wk-account__form">
-      {measurements.map(group => <section className="wk-account__measurements" key={group.title}>
-        <h2>{group.title}</h2>
-        {group.fields.map(([id, name, unit]) => {
-          const invalid = !validMeasurement(normalized[id]);
-          const errorId = formId + '-' + id + '-error';
-          return <div className="wk-account__field-group" key={id}>
-            <label className="wk-account__field" data-invalid={invalid || undefined}>
-              <span className="wk-caption">{name}, {unit}</span>
-              <input inputMode="decimal" placeholder="Не указано" value={values[id] ?? ''} maxLength={6}
-                aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined}
-                onChange={event => setValues(current => ({ ...current, [id]: event.target.value }))} />
-            </label>
-            {invalid && <p id={errorId} className="wk-account__field-error">Введите число больше нуля, до двух знаков после запятой.</p>}
-          </div>;
-        })}
-      </section>)}
+    <form id={formId} onSubmit={save} className="wk-account__form wk-measurement-form">
+      <p className="wk-secondary-sm">Заполните только те поля, которые хотите сохранить.</p>
+      <section className="wk-account__measurements">
+        <h2>Рост и вес</h2>
+        {basicMeasurements.map(renderField)}
+      </section>
+      <section className="wk-account__measurements wk-measurement-optional">
+        <button type="button" className="wk-measurement-optional__button" aria-expanded={showCircumferences}
+          aria-controls={optionalId} onClick={() => setShowCircumferences(open => !open)}>
+          <span><strong>Обхваты</strong><small>Грудь, талия и бёдра</small></span>
+          <Icon name="chevron-down" />
+        </button>
+        <div id={optionalId}>
+          <AnimatePresence initial={false}>
+            {showCircumferences && <motion.div className="wk-measurement-optional__fields"
+              initial={reducedMotion ? false : { height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: reducedMotion ? 0 : .22, ease: 'easeOut' }}>
+              {circumferenceMeasurements.map(renderField)}
+            </motion.div>}
+          </AnimatePresence>
+        </div>
+      </section>
     </form>
   </AccountPage>;
 }

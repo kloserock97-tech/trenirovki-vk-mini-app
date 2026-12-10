@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, useIsPresent, useMotionValue, useTransform } from 'motion/react';
 import { Icon } from './Icon';
 import { LoadingImage } from './LoadingImage';
@@ -49,6 +49,10 @@ export function Sheet({ open = true, title, onClose, onBack, footer, children, i
   const titleId = useId();
   const present = useIsPresent();
   useModalFocus(ref, present && open && !inline, onClose);
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (present && open && dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+  }, [title, present, open]);
   const controls = useDragControls();
   const y = useMotionValue(0);
   const scrim = useTransform(y, [0, 420], [1, 0]);
@@ -125,19 +129,20 @@ export function Toggle({ checked, onChange, label }) {
  * leading: icon | cover   trailing: chevron | toggle
  */
 export function SettingRow({ label, value, icon = 'calendar', image, leading = image ? 'cover' : 'icon', trailing = 'chevron',
-  checked, onToggle, onClick, divider = true }) {
+  checked, onToggle, onClick, divider = true, className }) {
+  const classes = ['wk-setting', className].filter(Boolean).join(' ');
   const content = <>
     {leading === 'cover' ? <LoadingImage className="wk-setting__lead wk-setting__lead--cover" src={image} />
       : <span className="wk-setting__lead"><Icon name={icon} size={22} /></span>}
     <span className="wk-setting__text"><span className="wk-caption">{label}</span><strong>{value}</strong></span>
   </>;
-  if (trailing === 'none') return <div className="wk-setting" data-divider={divider || undefined}>{content}</div>;
+  if (trailing === 'none') return <div className={classes} data-divider={divider || undefined}>{content}</div>;
   if (trailing === 'chevron') {
-    return <button type="button" className="wk-setting" data-divider={divider || undefined} onClick={onClick}>
+    return <button type="button" className={classes} data-divider={divider || undefined} onClick={onClick}>
       {content}<Icon name="chevron-right" size={20} className="wk-muted" />
     </button>;
   }
-  return <div className="wk-setting" data-divider={divider || undefined}>
+  return <div className={classes} data-divider={divider || undefined}>
     {onClick ? <button type="button" className="wk-setting__option" onClick={onClick}>{content}</button> : content}
     <Toggle checked={checked} onChange={onToggle} label={label} />
   </div>;

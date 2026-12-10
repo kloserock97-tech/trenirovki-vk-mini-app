@@ -190,7 +190,7 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
 }
 
 /** Календарь / Док дня — selected-day card under the month. Content cross-fades when the day changes. */
-export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onResume, onMove, setupLabel, onSetup, children }) {
+export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, detail, image, onOpen, onStart, onResume, onMove, setupLabel, onSetup, children }) {
   const primary = onMove ?? onResume ?? onStart;
   const primaryLabel = onMove ? 'Перенести занятие' : onResume ? 'Продолжить тренировку' : 'Начать тренировку';
   return <motion.article className="wk-day-dock" data-variant={variant}
@@ -200,9 +200,10 @@ export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption
         {children ?? (image ? <SessionRow image={image} overline={dateLabel} title={title} caption={caption} status={variant} onClick={onOpen} />
           : <div className="wk-day-dock__row">
             <span className="wk-day-dock__thumb wk-day-dock__thumb--empty"><Icon name="calendar" size={22} /></span>
-            <div className="wk-day-dock__text"><span className="wk-caption">{dateLabel}</span><strong>{title}</strong>
+            <div className="wk-day-dock__text">{dateLabel && <span className="wk-caption">{dateLabel}</span>}<strong>{title}</strong>
               {caption && <span className="wk-caption">{caption}</span>}</div>
           </div>)}
+        {detail}
         {primary && <Button size="medium" block onClick={primary}>{primaryLabel}</Button>}
         {onSetup && <Button size="medium" variant={children ? 'secondary' : 'primary'} block onClick={onSetup}>{setupLabel}</Button>}
       </CalendarPage>

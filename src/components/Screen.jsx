@@ -6,8 +6,9 @@ import { IconButton } from './Button';
 export function Screen({ app, className, onBack, animateEntry = true, children }) {
   const controls = useDragControls();
   const inert = !useIsPresent() || Boolean(app.sheet || app.expanded);
-  return <motion.main className={'wk-screen ' + className} inert={inert} aria-hidden={inert || undefined} custom={app.dir} variants={pageVariants}
-    initial={animateEntry ? 'enter' : false} animate="center" exit="exit"
+  const routeAnimation = app.inDeferredScreen ? { initial: false }
+    : { custom: app.dir, variants: pageVariants, initial: animateEntry ? 'enter' : false, animate: 'center', exit: 'exit' };
+  return <motion.main className={'wk-screen ' + className} inert={inert} aria-hidden={inert || undefined} {...routeAnimation}
     transition={pageSpring} drag={onBack ? 'x' : false} dragListener={false} dragControls={controls} dragConstraints={{ left: 0, right: 0 }}
     dragElastic={{ left: 0, right: 0.9 }} dragMomentum={false}
     onDragEnd={(_, info) => { if (info.offset.x > 100 || info.velocity.x > 600) { haptic.tap(); onBack(); } }}

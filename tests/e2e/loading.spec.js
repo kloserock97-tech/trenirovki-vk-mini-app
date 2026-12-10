@@ -20,6 +20,8 @@ test('shows a matching shimmer on a slow screen, respects reduced motion, and op
     const skeleton = page.locator('.wk-screen-skeleton[data-route="profile"]');
     const row = skeleton.locator('.wk-shimmer').first();
     const sweep = () => row.evaluate(element => getComputedStyle(element, '::after').animationName);
+    await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible();
+    await expect(row).toHaveCount(0);
     await expect(row).toBeVisible();
     await expect(page.getByRole('status')).toHaveText('Загружаем экран…');
     await expect(skeleton).toHaveAttribute('aria-hidden', 'true');

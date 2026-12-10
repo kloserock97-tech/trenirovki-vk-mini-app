@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Shimmer } from '../components/LoadingImage';
 import { Screen, ScreenHeader } from '../components/Screen';
 import './screenLoading.css';
 
-const titles = {
+export const deferredScreenTitles = {
   profile: 'Профиль',
   limits: 'Физические ограничения',
   'edit-limit': 'Ограничение',
   measurements: 'Измерения тела',
   'edit-measurements': 'Измерения тела',
+  complex: 'Комплекс',
+  player: 'Тренировка',
   reminders: 'Уведомления',
   'reminder-settings': 'Настройки напоминаний',
   explore: 'Подборки тренировок',
@@ -103,18 +105,30 @@ function SkeletonContent({ route }) {
   }
 }
 
+const SHIMMER_DELAY = 400;
+
 export function ScreenLoading({ app, route, preview = false }) {
   const [visible, setVisible] = useState(preview);
+  const container = useRef(null);
   useEffect(() => {
     if (preview) return undefined;
-    const timer = setTimeout(() => setVisible(true), 150);
-    return () => clearTimeout(timer);
+    let frame = 0;
+    const reveal = () => {
+      const screen = container.current?.closest('.wk-deferred-screen');
+      if (screen && Math.abs(screen.getBoundingClientRect().left - screen.parentElement.getBoundingClientRect().left) > 1) {
+        frame = requestAnimationFrame(reveal);
+        return;
+      }
+      setVisible(true);
+    };
+    const timer = setTimeout(reveal, SHIMMER_DELAY);
+    return () => { clearTimeout(timer); cancelAnimationFrame(frame); };
   }, [preview]);
 
   return <Screen app={app} className="wk-screen--account" onBack={app.back} animateEntry={false}>
-    <ScreenHeader title={titles[route]} onBack={app.back} />
-    <p className="wk-sr-only" role="status" data-deferred-status={!preview || undefined}>Загружаем экран…</p>
-    <div className="wk-screen-skeleton" data-route={route} aria-hidden="true">
+    <ScreenHeader title={deferredScreenTitles[route]} onBack={app.back} />
+    <p className="wk-sr-only" role="status" data-deferred-status={!preview || undefined}>{visible && 'Загружаем экран…'}</p>
+    <div ref={container} className="wk-screen-skeleton" data-route={route} aria-hidden="true">
       {visible && <SkeletonContent route={route} />}
     </div>
   </Screen>;

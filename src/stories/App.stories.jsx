@@ -127,6 +127,20 @@ export const MeasurementsInvalid = {
     if (input.getAttribute('aria-describedby') !== error.id || !save.disabled) throw new Error('Ошибка измерения не связана с полем или сохранение доступно.');
   },
 };
+export const MeasurementsAddFlow = {
+  name: '9.8 · Добавление измерений · весь сценарий',
+  args: MeasurementsEmpty.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Добавить измерения' }));
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Вес, кг' }), '64,5');
+    await userEvent.click(canvas.getByRole('button', { name: /Обхваты/ }));
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Талия, см' }), '72');
+    await userEvent.click(canvas.getByRole('button', { name: 'Сохранить измерения' }));
+    await canvas.findByText('Измерения сохранены');
+    await canvas.findByText(/64,5/);
+    await canvas.findByText('Талия');
+  },
+};
 export const MeasurementsSaved = { name: '9.9 · Измерения сохранены', args: { initialScreen: 'measurements', initialState: health }, parameters: layout('230-10191') };
 export const Reminders = { name: '8.1 · Уведомления · есть непрочитанные', args: { initialScreen: 'reminders', initialState: notificationExamples }, parameters: layout('230-5320') };
 export const ReminderSettings = { name: '8.2 · Настройки напоминаний', args: { initialScreen: 'reminder-settings', initialState: withPlan }, parameters: { ...layout('230-5373'), fitPhone: true } };
@@ -151,6 +165,11 @@ export const ExerciseElastic = { name: 'Плеер на компактном э�
 };
 
 export const AddToday = { name: '1.18 · Ещё одно занятие на сегодня', args: { initialState: withPlan, initialSheet: 'add' }, parameters: layout('997-17653') };
+export const AddWorkoutPicker = {
+  name: '1.18 · Выбор комплекса для разового занятия',
+  args: { ...AddToday.args, initialSheet: 'add-pick' },
+};
+
 export const DoubleToday = { name: '1.19 · Два занятия сегодня', args: { initialState: doubleToday }, parameters: layout('998-17994') };
 export const TodayStillInProgress = {
   name: 'Сегодня · одно занятие выполнено, второе ещё в плане',
@@ -568,6 +587,21 @@ export const CompletedSelectedDay = {
   name: "3.6 · Календарь · выполненный день",
   args: { initialState: withPlan, initialSelected: '2026-11-26' },
   parameters: layout('846-15171'),
+};
+
+export const PastFreeDay = {
+  name: '3.6 · Прошлая дата без занятий',
+  args: { initialState: withPlan, initialSelected: '2026-11-25' },
+};
+
+export const PastPartialDay = {
+  name: '3.6 · Прошлая дата · занятие не завершено',
+  args: { initialState: withPlan, initialSelected: '2026-11-27' },
+};
+
+export const PastFreeMonthDay = {
+  name: '3.7 · Месяц · прошлая дата без занятий',
+  args: monthAt('2026-11-25'),
 };
 
 export const FreeMonthDay = {

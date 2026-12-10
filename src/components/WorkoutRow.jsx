@@ -8,6 +8,7 @@ import { dayMonth, relDate, shortDate } from '../scheduleText';
 export function workoutLabel(session, today) {
   const date = parse(session.day);
   const now = iso(today) === session.day;
+  const p = plans[session.key];
   const at = session.time ? ' · в ' + session.time : '';
   if (session.status === 'done') return 'Выполнено · ' + (now ? 'сегодня' : shortDate(date).toLowerCase());
   if (session.status === 'partial') return 'Выполнено ' + session.entry.completed + ' из ' + p.moves.length + ' · ' + (now ? 'сегодня' : dayMonth(date));

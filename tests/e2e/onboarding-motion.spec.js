@@ -39,12 +39,34 @@ test('reveals sections in order after the calendar and starts one haptic pulse w
   await page.goto(story('celebration'));
   await page.evaluate(() => {
     window.reveals = [];
+    window.firstRevealFrame = null;
+    window.workoutHeights = [];
     for (const type of ['animationstart', 'animationend']) {
       document.addEventListener(type, event => {
         if (event.animationName === 'wk-plan-reveal') {
-          window.reveals.push(type + ':' + event.target.dataset.planReveal);
+          const name = event.target.dataset.planReveal ?? event.target.dataset.planAction;
+          window.reveals.push(type + ':' + name);
+          if (type === 'animationstart' && name === 'weekly-summary') {
+            const captureFrame = () => {
+              const animation = event.target.getAnimations().find(item => item.animationName === 'wk-plan-reveal');
+              const progress = animation?.effect.getComputedTiming().progress;
+              if (progress != null && progress >= 0.22 && progress <= 0.4) {
+                const style = getComputedStyle(event.target);
+                window.firstRevealFrame = { opacity: Number(style.opacity), y: new DOMMatrixReadOnly(style.transform).m42 };
+              } else if (progress != null && progress < 0.22) requestAnimationFrame(captureFrame);
+            };
+            requestAnimationFrame(captureFrame);
+          }
         } else if (event.animationName === 'wk-plan-workout') {
           window.reveals.push(type + ':workout');
+          if (type === 'animationstart') {
+            const slot = event.target.closest('[data-plan-workout-slot]');
+            const captureHeight = () => {
+              window.workoutHeights.push(slot.getBoundingClientRect().height);
+              if (slot.closest('[data-celebration-stage="workout"]')) requestAnimationFrame(captureHeight);
+            };
+            requestAnimationFrame(captureHeight);
+          }
         }
       });
     }
@@ -55,7 +77,11 @@ test('reveals sections in order after the calendar and starts one haptic pulse w
   await expect(page.locator('[data-plan-reveal]')).toHaveCount(0);
   await expect(stage(page, 'reveal')).toBeVisible();
   const workout = page.locator('[data-plan-workout]');
+  const slot = page.locator('[data-plan-workout-slot]');
   await expect(workout).toBeHidden();
+  await expect(slot).toHaveCSS('height', '0px');
+  await page.locator('.wk-home__scroll').dispatchEvent('pointerdown', { pointerType: 'touch' });
+  await expect(stage(page, 'reveal')).toBeVisible();
   await expect(workout).toHaveAttribute('inert', '');
   await expect(pulse(page)).toHaveCount(0);
   await expect(stage(page, 'workout')).toBeVisible();
@@ -65,11 +91,20 @@ test('reveals sections in order after the calendar and starts one haptic pulse w
 
   const trace = await page.evaluate(() => window.reveals);
   expect(trace.filter(event => event.startsWith('animationstart:'))).toEqual([
-    'animationstart:weekly-summary', 'animationstart:today', 'animationstart:limits', 'animationstart:links', 'animationstart:workout',
+    'animationstart:weekly-summary', 'animationstart:today', 'animationstart:add-workout',
+    'animationstart:limits', 'animationstart:links', 'animationstart:workout',
   ]);
   expect(trace.indexOf('animationstart:workout')).toBeGreaterThan(trace.indexOf('animationend:links'));
   await expect(page.locator('[data-celebration-stage]')).toHaveCount(0);
   await expect(pulse(page)).toHaveCount(1);
+  const frame = await page.evaluate(() => window.firstRevealFrame);
+  expect(frame.opacity).toBeGreaterThan(0);
+  expect(frame.opacity).toBeLessThan(0.8);
+  expect(frame.y).toBeGreaterThan(4);
+  const heights = await page.evaluate(() => window.workoutHeights);
+  const expanded = await slot.evaluate(element => element.getBoundingClientRect().height);
+  expect(heights[0]).toBeLessThan(expanded * 0.25);
+  expect(heights.some(height => height > expanded * 0.25 && height < expanded * 0.75)).toBe(true);
 });
 
 test('reveals the first future workout and skips the effect for reduced motion', async ({ page }) => {

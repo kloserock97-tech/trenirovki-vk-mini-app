@@ -112,6 +112,18 @@ export const Celebration = {
   render: args => <OnboardingPreview {...args} />,
 };
 
+export const AfterCalendar = {
+  name: '0.6 · Появление блоков после календаря',
+  parameters: fullPreview('1424-26491'),
+  args: {
+    ...previewArgs,
+    initialState: { schedule: { days: [3, 5], key: 'body-20' }, welcomed: true },
+    initialPlanNotice: 'onboarding',
+    initialCelebration: 'blue',
+  },
+  render: args => <OnboardingPreview {...args} />,
+};
+
 export const LaterWorkout = {
   name: '0.6 · Первая тренировка позже',
   parameters: fullPreview('1424-26491'),

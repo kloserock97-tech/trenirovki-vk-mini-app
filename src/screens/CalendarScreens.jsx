@@ -50,7 +50,7 @@ export function Home({ app, safeTop }) {
   const skipCelebration = () => { if (stage) setCelebration(null); };
   return <Screen app={app} className="wk-screen--home" animateEntry={!blue}>
     <HomeHeader app={app} selected={sel} safeTop={safeTop} scrollRef={scrollRef} reducedMotion={reduceMotion}
-      celebrating={blue} onPointerDownCapture={skipCelebration}>
+      celebrating={blue} onClickCapture={skipCelebration}>
       <AnimatePresence>{blue && <motion.div className="wk-home__note" initial={{ height: 0, opacity: 0 }}
         animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0, paddingBlock: 0 }}
         transition={{ duration: 0.28, ease: [0.22, 0.61, 0.36, 1] }}>
@@ -60,7 +60,7 @@ export function Home({ app, safeTop }) {
     </HomeHeader>
     <AnimatePresence>{blue && <FallingConfetti key="confetti" />}</AnimatePresence>
     <LayoutGroup id={noticeId}>
-      <div className="wk-home__main" data-celebration-stage={stage || undefined} onPointerDownCapture={skipCelebration}>
+      <div className="wk-home__main" data-celebration-stage={stage || undefined} onClickCapture={skipCelebration}>
         <p className="wk-sr-only" role="status" aria-atomic="true">{stage ? 'План составлен' : !planPhase ? '' : planPhase === 'progress' ? 'Сохраняем план…' : 'План составлен'}</p>
         <PullToRefresh className="wk-home__scroll" onRefresh={app.refresh} scrollRef={scrollRef}>
           <div className="wk-screen__content wk-home__content">
@@ -145,13 +145,18 @@ function PlanReveal({ name, order, onRevealed, children }) {
 }
 
 function PlanWorkout({ stage, onFinish, flash, children }) {
-  return <div data-plan-workout="" data-flash={flash || undefined} inert={stage === 'reveal'}
-    onAnimationStart={event => {
-      if (event.target === event.currentTarget && event.animationName === 'wk-plan-workout') haptic.press('Карточка тренировки');
-    }}
-    onAnimationEnd={event => {
-      if (event.target === event.currentTarget && event.animationName === 'wk-plan-workout') onFinish();
-    }}>{children}</div>;
+  const waiting = stage === 'reveal';
+  return <motion.div data-plan-workout-slot="" initial={false}
+    animate={{ height: waiting ? 0 : 'auto' }}
+    transition={{ duration: stage === 'workout' ? 0.52 : 0, ease: [0.24, 0.48, 0.32, 1] }}>
+    <div data-plan-workout="" data-flash={flash || undefined} inert={waiting}
+      onAnimationStart={event => {
+        if (event.target === event.currentTarget && event.animationName === 'wk-plan-workout') haptic.press('Карточка тренировки');
+      }}
+      onAnimationEnd={event => {
+        if (event.target === event.currentTarget && event.animationName === 'wk-plan-workout') onFinish();
+      }}>{children}</div>
+  </motion.div>;
 }
 
 function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
@@ -161,9 +166,11 @@ function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
   const primaryResume = featured ? null : todaysSessions.find(session => resumeWorkout(session.entry));
   const cancelledItems = cancelledSessionsOn(state, todayKey);
   const canAdd = hasScheduleOn(state.schedule, todayKey);
-  const addToday = (todaysSessions.length < DAY_LIMIT || !canAdd) && <Button variant="secondary" size="medium" corner="rounded" block iconAfter={canAdd ? 'plus' : undefined} onClick={() => openAdd(todayKey)}>
-    {canAdd ? 'Добавить тренировку' : needsSchedule(state).label}
-  </Button>;
+  const addToday = (todaysSessions.length < DAY_LIMIT || !canAdd) && <div data-plan-action="add-workout">
+    <Button variant="secondary" size="medium" corner="rounded" block iconAfter={canAdd ? 'plus' : undefined} onClick={() => openAdd(todayKey)}>
+      {canAdd ? 'Добавить тренировку' : needsSchedule(state).label}
+    </Button>
+  </div>;
   const p = first && plans[first.key];
   const multiple = todaysSessions.length > 1;
   const completedToday = todaysSessions.length > 0 && todaysSessions.every(session => session.status === 'done');

@@ -198,22 +198,26 @@
 }
 @keyframes wk-flutter { from { transform: rotateX(0deg) scaleX(1); } to { transform: rotateX(80deg) scaleX(.6); } }
 
-.wk-home__main[data-celebration-stage='reveal'] [data-plan-reveal] {
-  animation: wk-plan-reveal .29s var(--wk-ease) calc(var(--wk-plan-order) * .18s) both;
+.wk-home__main[data-celebration-stage='reveal'] :is([data-plan-reveal], [data-plan-action]) {
+  --wk-plan-reveal-delay: 0s;
+  animation: wk-plan-reveal .42s cubic-bezier(.24, .28, .32, 1)
+    calc(var(--wk-plan-order) * .24s + var(--wk-plan-reveal-delay)) both;
+}
+.wk-home__main[data-celebration-stage='reveal'] [data-plan-action] { --wk-plan-reveal-delay: .13s; }
+.wk-home__main:is([data-celebration-stage='reveal'], [data-celebration-stage='workout']) [data-plan-workout-slot] {
+  overflow: hidden; overflow: clip; overflow-clip-margin: 4px;
 }
 .wk-home__main[data-celebration-stage='reveal'] [data-plan-workout] { visibility: hidden; }
 .wk-home__main[data-celebration-stage='workout'] [data-plan-workout] {
-  transform-origin: center 70%;
-  animation: wk-plan-workout .58s var(--wk-ease) both;
+  animation: wk-plan-workout .65s cubic-bezier(.24, .28, .32, 1) both;
 }
 @keyframes wk-plan-reveal {
-  from { visibility: hidden; opacity: 0; transform: translateY(10px); }
+  from { visibility: hidden; opacity: 0; transform: translateY(22px); }
   to { visibility: visible; opacity: 1; transform: translateY(0); }
 }
 @keyframes wk-plan-workout {
-  0% { opacity: 0; transform: translateY(14px) scale(.97); }
-  62% { opacity: 1; transform: translateY(-2px) scale(1.02); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

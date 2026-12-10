@@ -670,8 +670,6 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-date-comparison__dates dd { margin: 4px 0 0; }
 .wk-date-comparison .wk-session-stack { background: var(--wk-bg-secondary); }
 .wk-day-card .wk-list-row { padding-bottom: 2px; }
-.wk-scheduled-wrap { position: relative; }
-.wk-scheduled__hint { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); display: grid; justify-items: center; gap: 4px; font: var(--wk-type-counter); color: var(--wk-text-secondary); }
 .wk-scheduled { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .wk-week-summary__ring { position: relative; width: 52px; height: 52px; display: grid; place-items: center; flex: none; }
 .wk-week-summary__progress { position: absolute; inset: 0; }

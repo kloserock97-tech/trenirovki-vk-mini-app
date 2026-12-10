@@ -31,7 +31,7 @@ export const Cards = {
     <Specimen label="Карточка / Старт плана" surface="none" width={361}>
       <PlanStartCard title="Выберите дни для тренировок" onSetup={() => {}} />
     </Specimen>
-    <Specimen label="Карточка / Запланированное занятие" note="свайп влево или долгое нажатие — перенос и отмена" surface="none" width={361}>
+    <Specimen label="Карточка / Запланированное занятие" note="Долгое нажатие открывает управление занятием" surface="none" width={361}>
       <ScheduledCard image={body.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onOpen={() => {}} onMore={() => {}} />
     </Specimen>
     <Specimen label="Уведомление / План составлен" surface="none" width={361}>

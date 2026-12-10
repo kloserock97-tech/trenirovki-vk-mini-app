@@ -9,7 +9,7 @@ import { HomeHeader } from '../components/HomeHeader';
 import { Icon } from '../components/Icon';
 import { PullToRefresh } from '../components/PullToRefresh';
 import { Screen } from '../components/Screen';
-import { SessionMenu, WorkoutRow, workoutLabel } from '../components/WorkoutRow';
+import { SessionMenu, WorkoutRow, WorkoutSwipeSession, workoutLabel } from '../components/WorkoutRow';
 import { buildMonth, cancelledSessionsOn, DAY_LIMIT, hasScheduleOn, iso, monthNominative, parse, sessionsOn, weekday } from '../calendar';
 import { plans } from '../data';
 import { haptic, spring } from '../motion';
@@ -177,14 +177,18 @@ function TodayWithPlan({ app, planSaved, firstPlan }) {
   const todaySection = <ScheduleSection title={(oneOffOnly ? 'Расписание' : 'Сегодня') + (multiple ? ' · ' + countLabel(todaysSessions.length) : '')}
     actions={addToday}>
     {oneOffOnly && <span className="wk-day-card__tag">Сегодня · разовое занятие</span>}
-    {featured && <PlanWorkout flash={app.flash === featured.id} onFinish={stopWorkoutAnimation}>
-      <ScheduledCard image={p.thumb} overline={workoutLabel(featured, today)} title={p.title} caption={p.meta}
-        onOpen={() => startSession(app, featured)} onMore={() => manageSession(featured)} />
-    </PlanWorkout>}
+    <AnimatePresence initial={false}>{featured && <motion.div key={featured.id} exit={{ opacity: 0, y: -6 }} transition={spring}>
+      <PlanWorkout flash={app.flash === featured.id} onFinish={stopWorkoutAnimation}>
+        <WorkoutSwipeSession app={app} session={featured} scope="featured">{swiped =>
+          <ScheduledCard image={p.thumb} overline={workoutLabel(featured, today)} title={p.title} caption={p.meta}
+            swiped={swiped} onOpen={() => startSession(app, featured)} onMore={() => manageSession(featured)} />}
+        </WorkoutSwipeSession>
+      </PlanWorkout>
+    </motion.div>}</AnimatePresence>
     <div className="wk-session-stack">
-      {todaysSessions.filter(session => session !== featured).map(session => <WorkoutRow key={session.id} app={app} session={session}
+      <AnimatePresence initial={false}>{todaysSessions.filter(session => session !== featured).map(session => <WorkoutRow key={session.id} app={app} session={session} swipeScope="today"
         resumeVariant={session === primaryResume ? 'primary' : 'secondary'}
-        action={session.status === 'planned' ? <SessionMenu session={session} onClick={() => manageSession(session)} /> : undefined} />)}
+        action={session.status === 'planned' ? <SessionMenu session={session} onClick={() => manageSession(session)} /> : undefined} />)}</AnimatePresence>
     </div>
     {!todaysSessions.length && <p className="wk-secondary-sm">Сегодня без тренировки</p>}
   </ScheduleSection>;
@@ -265,11 +269,11 @@ function SelectedDay({ app, date }) {
       </>}
       {single?.oneOff && scheduled.length > 0 && <span className="wk-day-card__tag">{dayMonth(date)} · разовое занятие</span>}
       <div className="wk-session-stack">
-        {sessions.map(session => <WorkoutRow key={session.id} ref={session.id === upcomingTarget ? destination : undefined}
-          app={app} session={session} resumeVariant={single ? 'primary' : 'secondary'}
+        <AnimatePresence initial={false}>{sessions.map(session => <WorkoutRow key={session.id} ref={session.id === upcomingTarget ? destination : undefined}
+          app={app} session={session} swipeScope="week" resumeVariant={single ? 'primary' : 'secondary'}
           action={session.status === 'planned' ? <SessionMenu session={session} onClick={() => manageSession(session)} /> : undefined}
           onMove={session.status === 'missed' ? () => manageSession(session) : undefined}
-          moveVariant={single ? 'primary' : 'secondary'} />)}
+          moveVariant={single ? 'primary' : 'secondary'} />)}</AnimatePresence>
       </div>
       {moved && <p className="wk-caption">Всего {sessions.reduce((sum, session) => sum + plans[session.key].minutes, 0)} минут</p>}
     </ScheduleSection></div>}
@@ -371,9 +375,9 @@ export function MonthLayer({ app }) {
           onMove={singleMissed ? () => app.manageSession(first) : undefined}
           setupLabel={setup?.label} onSetup={setup ? () => openAdd(sel) : undefined}>
           {first && <div className="wk-session-stack">
-            {sessions.map(session => <WorkoutRow key={session.id} app={app} session={session} resume={false}
+            <AnimatePresence initial={false}>{sessions.map(session => <WorkoutRow key={session.id} app={app} session={session} swipeScope="month" resume={false}
               action={session.status === 'planned' || multiple && (session.status === 'missed' || resumeWorkout(session.entry))
-                ? <MonthSessionActions app={app} session={session} compactPlayback={multiple} /> : undefined} />)}
+                ? <MonthSessionActions app={app} session={session} compactPlayback={multiple} /> : undefined} />)}</AnimatePresence>
           </div>}
         </DayDock>
           {mayAdd && <Button size="medium" variant={first || sel > todayKey ? 'secondary' : 'primary'} block iconAfter="plus" onClick={() => openAdd(sel)}>

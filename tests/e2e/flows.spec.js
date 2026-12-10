@@ -65,6 +65,43 @@ test('moves a scheduled session, undoes the move, and restores a cancellation', 
   await expect(page.getByRole('button', { name: 'Начать тренировку', exact: true })).toBeVisible();
 });
 
+test('uses the full swipe in the app and restores the original session with Undo', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
+  await page.addInitScript(key => {
+    const weekday = (new Date().getDay() + 6) % 7;
+    localStorage.setItem(key, JSON.stringify({ schedule: { days: [weekday], key: 'body-20' } }));
+  }, storageKey);
+  await page.goto('/');
+  const workout = page.locator('[data-swipe-card^="featured:"]');
+  await expect(workout).toBeVisible();
+  const { x, y, reveal, commit } = await workout.evaluate(card => {
+    const row = card.getBoundingClientRect();
+    const frame = card.closest('.wk-app__frame').getBoundingClientRect();
+    return { x: row.left + row.width * 0.85, y: row.top + row.height * 0.35,
+      reveal: row.right - frame.left - frame.width / 2 - 15,
+      commit: row.right - frame.left - frame.width / 3 + 10 };
+  });
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - reveal, y, { steps: 10 });
+  await page.mouse.up();
+  await workout.getByRole('button', { name: 'Перенести', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - commit, y, { steps: 14 });
+  const toast = page.locator('.wk-toast').filter({ hasText: /Занятие.*отменено/ });
+  await expect(toast).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await toast.getByRole('button', { name: 'Вернуть', exact: true }).click();
+  await expect(workout).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Начать тренировку', exact: true })).toBeVisible();
+});
+
 test('filters the catalog and saves a complex through lazy screens', async ({ page }) => {
   await page.goto(story('explore'));
   await expect(page.locator('.wk-collection-card')).toHaveCount(4);

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { animate, motion, useIsPresent, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import bridge from '@vkontakte/vk-bridge';
-import { Icon } from '../components/Icon';
+import { Icon } from './Icon';
 import { haptic } from '../motion';
+import './workoutSwipe.css';
 
 const snap = { type: 'spring', stiffness: 460, damping: 32, mass: 0.75, restDelta: 0.4 };
 const actionWidth = 74;
@@ -15,6 +16,13 @@ const moveFadeEnd = 0.45;
 
 const moveAction = { id: 'move', label: 'Перенести', text: 'Пере\u00adнести', icon: 'reminder-calendar', tilt: -16 };
 const cancelAction = { id: 'cancel', label: 'Отменить', text: 'Отме\u00adнить', icon: 'trash', tilt: 12 };
+
+function swipeThresholds(card, screen = card.closest('.wk-app__frame') ?? card) {
+  const bounds = screen.getBoundingClientRect();
+  if (!bounds.width) return null;
+  const right = card.getBoundingClientRect().right - bounds.left;
+  return { expand: right - bounds.width / 2, commit: right - bounds.width / 3 };
+}
 
 function SwipeAction({ action, progress, start, reduced, onAction, style, hidden = false }) {
   const reveal = useTransform(progress, [start, 1], [0, 1]);
@@ -39,17 +47,12 @@ function SwipeAction({ action, progress, start, reduced, onAction, style, hidden
 
 function signalCancel(state) {
   if (!state.canVibrate) return;
-  if (bridge.isWebView()) {
-    haptic.select('Порог отмены занятия');
-  } else {
-    // Storybook's preview is an iframe too. Use browser vibration outside the VK webview.
-    if (navigator.userActivation?.hasBeenActive === false) return;
-    navigator.vibrate?.(8);
-  }
+  if (!bridge.isWebView() && navigator.userActivation?.hasBeenActive === false) return;
+  haptic.select('Порог отмены занятия');
   state.canVibrate = false;
 }
 
-export function SwipeWorkoutPreview({ id, mode, onOpenChange, onAction, onSwipeCancel, children }) {
+export function WorkoutSwipe({ id, mode, onOpenChange, onAction, onSwipeCancel, children }) {
   const card = useRef(null);
   const present = useIsPresent();
   const [thresholds, setThresholds] = useState({ expand: 178, commit: 240 });
@@ -77,12 +80,10 @@ export function SwipeWorkoutPreview({ id, mode, onOpenChange, onAction, onSwipeC
 
   useLayoutEffect(() => {
     const element = card.current;
-    const screen = element.closest('.wk-swipe-demo') ?? element;
+    const screen = element.closest('.wk-app__frame') ?? element;
     const measure = () => {
-      const bounds = screen.getBoundingClientRect();
-      if (!bounds.width) return;
-      const right = element.getBoundingClientRect().right - bounds.left;
-      setThresholds({ expand: right - bounds.width / 2, commit: right - bounds.width / 3 });
+      const next = swipeThresholds(element, screen);
+      if (next) setThresholds(next);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -111,8 +112,10 @@ export function SwipeWorkoutPreview({ id, mode, onOpenChange, onAction, onSwipeC
     suppressClick.current = false;
     if (!present || !event.isPrimary || event.button !== 0 || event.target.closest('[data-swipe-menu], [data-action]')) return;
     if (event.pointerType === 'touch' && Math.min(event.clientX, innerWidth - event.clientX) < 20) return;
+    const limits = swipeThresholds(event.currentTarget) ?? thresholds;
+    setThresholds(limits);
     drag.current = {
-      id: event.pointerId, x: event.clientX, y: event.clientY, previousX: event.clientX,
+      id: event.pointerId, x: event.clientX, y: event.clientY, previousX: event.clientX, limits,
       at: event.timeStamp, velocity: 0, armed: mode === 'cancel', canVibrate: event.pointerType !== 'mouse',
     };
   }
@@ -140,7 +143,7 @@ export function SwipeWorkoutPreview({ id, mode, onOpenChange, onAction, onSwipeC
     state.at = event.timeStamp;
     const distance = Math.min(state.exitDistance, Math.max(0, -(state.base + dx)));
     x.set(-distance);
-    const pastMidpoint = distance >= thresholds.expand - (state.armed ? midpointHysteresis : 0);
+    const pastMidpoint = distance >= state.limits.expand - (state.armed ? midpointHysteresis : 0);
     if (state.armed !== pastMidpoint) {
       state.armed = pastMidpoint;
       setDragArmed(pastMidpoint);
@@ -149,7 +152,7 @@ export function SwipeWorkoutPreview({ id, mode, onOpenChange, onAction, onSwipeC
         signalCancel(state);
       }
     }
-    if (distance < thresholds.commit) return;
+    if (distance < state.limits.commit) return;
 
     drag.current = null;
     if (!reduced) animate(x, -state.exitDistance, snap);

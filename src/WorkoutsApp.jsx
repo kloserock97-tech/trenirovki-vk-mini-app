@@ -120,11 +120,13 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     setVisibleSheet(isOneOffSheet(next) && !hasScheduleOn(state.schedule, todayKey) ? 'schedule' : next);
   }
   const [toast, setToast] = useState(null);
+  const [workoutSwipe, setWorkoutSwipe] = useState(null);
   const [selected, setSelectedRaw] = useState(() => initialSelected ?? (initialScreen === 'month' ? todayKey : null));
   const [weekOffset, setWeekOffset] = useState(() => initialSelected ? weeksBetween(parse(initialSelected), today) : 0);
   const [weekDir, setWeekDir] = useState(0);
   const [monthOffset, setMonthOffset] = useState(() => (initialMonthYear - today.getFullYear()) * 12 + initialMonth - 1 - today.getMonth());
   const [monthDir, setMonthDir] = useState(0);
+  useEffect(() => { setWorkoutSwipe(null); }, [screen, sheet, expanded, selected, weekOffset, monthOffset]);
   const [moving, setMoving] = useState(initialMoving);
   const [movedHint, setMovedHint] = useState(initialMovedHint);
   useEffect(() => {
@@ -298,7 +300,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       ],
     }));
   }
-  function cancelSession(day, id) {
+  function cancelSession(day, id, { withHaptic = true } = {}) {
     const before = state;
     const session = selectSessions(day, id ? [id] : null)[0];
     if (!session) return;
@@ -307,7 +309,8 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       return;
     }
     setState(s => withScheduleUpdate(recordCancellation(removeSession(s, session), session), 'cancelled', day, null, todayKey, session));
-    setSheet(null); haptic.warning();
+    setSheet(null);
+    if (withHaptic) haptic.warning();
     notify('Занятие ' + dayMonth(parse(day)) + ' отменено', { label: 'Вернуть', run: () => undoSchedule(before, [session]) });
   }
   function restoreCancelled(day, id) {
@@ -468,6 +471,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       setSheet(parent ?? null);
       return;
     }
+    if (workoutSwipe) { setWorkoutSwipe(null); return; }
     if (moving && !moving.placeKey) { setMoving(null); return; }
     if (expanded) { closeMonth(); return; }
     if (screen === 'player') { setSheet('pause'); return; }
@@ -476,19 +480,27 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     if (screen === 'schedule-picker') setSheet('schedule');
   }
 
-  useBackNavigation(stored, Boolean(sheet || expanded || (screen !== 'home' && stack.length > 1)), goBackInApp);
+  useBackNavigation(stored, Boolean(sheet || workoutSwipe || expanded || (screen !== 'home' && stack.length > 1)), goBackInApp);
 
   const app = { state, setState, today, todayKey, plan, week, todaysSessions, upcoming, weekPlanned, weekDone, go, back, home, sheet, setSheet, moveParent, notify,
     selected, setSelected, weekOffset, setWeekOffset, weekDir, setWeekDir, monthOffset, setMonthOffset, monthDir, setMonthDir, moving, setMoving,
     target, setTarget, view, run, setRun, startRun, resumeRun, finishRun, openComplex, chooseScheduleComplex, returnToComplex, openMonth, closeMonth,
     manageSession, selectSessions, cancelSession, restoreCancelled, deleteCancelled, replaceComplex, pickPlaceDay, confirmPlaceDay, flash, moveSessions, openAdd, commitExtra, toggleSaved, showWeekDay,
+    workoutSwipe, setWorkoutSwipe,
     duration, setDuration, workoutType, setWorkoutType, sort, setSort, showUpcomingSession, upcomingTarget, setUpcomingTarget,
     mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, readAllReminders, showCalendarDay, movedHint, setMovedHint, planNotice, setPlanNotice, celebration, setCelebration,
     initialActionDate };
 
   return <MotionConfig reducedMotion="user">
     <div className="wk-root wk-app" data-wide={wide || undefined} style={style}>
-      <div className="wk-app__frame">
+      <div className="wk-app__frame" onPointerDownCapture={event => {
+        if (workoutSwipe && event.target.closest('[data-swipe-card]')?.dataset.swipeCard !== workoutSwipe.id) setWorkoutSwipe(null);
+      }} onScrollCapture={() => { if (workoutSwipe) setWorkoutSwipe(null); }} onKeyDownCapture={event => {
+        if (workoutSwipe && event.key === 'Escape') {
+          event.stopPropagation();
+          setWorkoutSwipe(null);
+        }
+      }}>
         <AnimatePresence initial={false} custom={dir}>
           {screen === 'home' && <Home key="home" app={app} safeTop={Number.isFinite(insets?.top) ? insets.top : 0} />}
           {screen === 'welcome' && <Welcome key="welcome" app={app} initial={initialOnboarding} />}

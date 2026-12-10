@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Button, IconButton } from '../components/Button';
 import { MonthCalendar, WeekStrip } from '../components/Calendar';
-import { SessionRow, WeekSummary } from '../components/Cards';
+import { ScheduledCard, SessionRow, WeekSummary } from '../components/Cards';
 import { Toast } from '../components/Popup';
 import { ActionRow, ConfirmDialog, DateOption, SessionSummary, Sheet, SheetFooter } from '../components/Sheet';
+import { WorkoutSwipe } from '../components/WorkoutSwipe';
 import { addDays, buildMonth, buildWeek, DAY_LIMIT, iso, monthNominative, parse, periodTitle, weekday, weekdayTitle } from '../calendar';
 import { plans } from '../data';
 import { haptic, spring } from '../motion';
 import { dayMonth, shortDate } from '../scheduleText';
 import { emptyState } from '../state';
 import { phoneDecorator } from './Specimen';
-import { SwipeWorkoutPreview } from './SwipeWorkoutPreview';
 import '../app.css';
 import './workoutSwipe.css';
 
@@ -52,19 +52,13 @@ function Session({ row, todayView, swiped, onMenu, onMove, onDetails }) {
     : done ? 'Выполнено'
       : row.time ? 'Сегодня · в ' + row.time
         : todayView ? 'Сегодня по плану' : 'Запланировано';
+  if (featured) return <ScheduledCard image={plan.thumb} overline={overline} title={plan.title}
+    caption={plan.meta} onOpen={onDetails} onMore={onMenu} swiped={swiped} />;
   const menu = !missed && !done && <IconButton icon="more" label={'Действия · ' + plan.title}
     corner="rounded" aria-haspopup="dialog" data-swipe-menu="" onClick={onMenu} />;
   const move = missed && <Button variant="secondary" size="compact" onClick={onMove}>Перенести</Button>;
-  const content = <SessionRow image={plan.thumb} overline={overline} title={plan.title} caption={plan.meta}
-    status={row.status} onClick={!missed && !featured ? onDetails : undefined} showChevron={done}
-    action={!featured ? (move || menu) : undefined} />;
-  return featured ? <article className="wk-scheduled wk-swipe-demo__featured">
-    {content}
-    <div className="wk-scheduled__actions" data-swipe-front-action="" inert={swiped} aria-hidden={swiped || undefined}>
-      <Button block size="medium" corner="rounded" onClick={onDetails}>Начать тренировку</Button>
-      {menu}
-    </div>
-  </article> : content;
+  return <SessionRow image={plan.thumb} overline={overline} title={plan.title} caption={plan.meta}
+    status={row.status} onClick={missed ? undefined : onDetails} showChevron={done} action={move || menu} />;
 }
 
 function WorkoutSwipeDemo({ calendar, initialDay }) {
@@ -144,8 +138,8 @@ function WorkoutSwipeDemo({ calendar, initialDay }) {
                   const card = <Session row={row} todayView={todayView} swiped={Boolean(mode)} onMenu={() => onAction('menu')}
                     onMove={() => onAction('move')} onDetails={() => onAction('details')} />;
                   return <motion.div key={row.id} layout exit={{ opacity: 0, y: -6 }} transition={spring}>
-                    {row.status === 'planned' ? <SwipeWorkoutPreview id={row.id} mode={mode}
-                      onOpenChange={setOpenSwipe} onAction={onAction} onSwipeCancel={() => cancelRow(row, null)}>{card}</SwipeWorkoutPreview> : card}
+                    {row.status === 'planned' ? <WorkoutSwipe id={row.id} mode={mode}
+                      onOpenChange={setOpenSwipe} onAction={onAction} onSwipeCancel={() => cancelRow(row, null)}>{card}</WorkoutSwipe> : card}
                   </motion.div>;
                 })}
               </AnimatePresence>

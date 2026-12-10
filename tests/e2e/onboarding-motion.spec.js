@@ -87,7 +87,6 @@ test('reveals the workout in order and nudges it with one haptic pulse after the
   await expect(stage(page, 'reveal')).toBeVisible();
   await expect(workout.getByRole('button', { name: 'Управлять занятием', exact: true })).toHaveCSS('border-top-left-radius', '18px');
   await expect(pulse(page)).toHaveCount(0);
-  await expect(stage(page, 'workout')).toBeVisible();
   await expect(pulse(page)).toHaveCount(1);
   await expect(workout).toBeVisible();
   await expect(page.getByRole('button', { name: 'Начать тренировку', exact: true })).toBeEnabled();

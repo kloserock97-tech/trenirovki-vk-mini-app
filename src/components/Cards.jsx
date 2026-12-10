@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Icon, WorkoutKindIcon } from './Icon';
 import { Button, IconButton } from './Button';
 import { LoadingImage } from './LoadingImage';
@@ -125,29 +125,28 @@ export function NoticeCard({ icon = 'info', title, children, action, onAction })
 }
 
 /** Первое запланированное занятие сегодня, с главным действием и управлением. */
-export function ScheduledCard({ image, overline, title, caption, action = 'Начать тренировку', onOpen, onMore }) {
-  const x = useMotionValue(0);
-  const hint = useTransform(x, [-90, -20, 0], [1, 0.2, 0]);
+export function ScheduledCard({ image, overline, title, caption, action = 'Начать тренировку', onOpen, onMore, swiped }) {
   const timer = useRef(null);
+  const pointer = useRef(null);
   const longPressed = useRef(false);
-  const clear = () => { clearTimeout(timer.current); timer.current = null; };
-  useEffect(() => () => clearTimeout(timer.current), []);
-  return <div className="wk-scheduled-wrap">
-    {onMore && <motion.span className="wk-scheduled__hint" style={{ opacity: hint }} aria-hidden="true"><Icon name="more" size={22} />Действия</motion.span>}
-    <motion.article className="wk-scheduled" style={{ x }}
-      drag={onMore ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0.45, right: 0.05 }} dragDirectionLock
-      onDragEnd={(_, info) => { if (info.offset.x < -80 || info.velocity.x < -600) { haptic.press(); onMore?.(); } }}
-      onPointerDown={() => { longPressed.current = false; if (onMore) timer.current = setTimeout(() => { longPressed.current = true; haptic.press(); onMore(); }, 550); }}
-      onPointerUp={clear} onPointerLeave={clear} onPointerCancel={clear} onDragStart={clear}
-      onClickCapture={event => { if (longPressed.current) { event.stopPropagation(); longPressed.current = false; } }}
-      transition={spring}>
-      <div className="wk-scheduled__body"><SessionContent image={image} overline={overline} title={title} caption={caption} accent /></div>
-      <div className="wk-scheduled__actions">
-        <Button block size="medium" corner="rounded" onClick={onOpen}>{action}</Button>
-        {onMore && <IconButton icon="more" label="Управлять занятием" corner="rounded" onClick={onMore} />}
-      </div>
-    </motion.article>
-  </div>;
+  const clear = () => { clearTimeout(timer.current); pointer.current = null; };
+  useEffect(() => clear, []);
+  return <article className="wk-scheduled" onPointerDown={event => {
+    longPressed.current = false;
+    if (!onMore || swiped || !event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+    pointer.current = { x: event.clientX, y: event.clientY };
+    timer.current = setTimeout(() => { longPressed.current = true; haptic.press(); onMore(); }, 550);
+  }} onPointerMove={event => {
+    const start = pointer.current;
+    if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) clear();
+  }} onPointerUp={clear} onPointerLeave={clear} onPointerCancel={clear}
+    onClickCapture={event => { if (longPressed.current) { event.stopPropagation(); longPressed.current = false; } }}>
+    <div className="wk-scheduled__body"><SessionContent image={image} overline={overline} title={title} caption={caption} accent /></div>
+    <div className="wk-scheduled__actions" data-swipe-front-action="" inert={Boolean(swiped)} aria-hidden={swiped || undefined}>
+      <Button block size="medium" corner="rounded" onClick={onOpen}>{action}</Button>
+      {onMore && <IconButton icon="more" label="Управлять занятием" corner="rounded" data-swipe-menu="" onClick={onMore} />}
+    </div>
+  </article>;
 }
 
 export function CollectionCard({ image, title, caption, onClick, action }) {

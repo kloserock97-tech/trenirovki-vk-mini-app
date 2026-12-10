@@ -2,12 +2,14 @@ import { useId, useState } from 'react';
 import { Button, IconButton } from './Button';
 import { EmptyList, ListRow } from './Cards';
 import { Icon } from './Icon';
-import { OptionRow, ChoiceChip } from './Sheet';
+import { ChoiceChip } from './Sheet';
+import { ReminderModeOptions } from './ReminderModeOptions';
 import { Screen, ScreenHeader } from './Screen';
 import { ElasticScroll } from './ElasticScroll';
 import { cancelledSessionsOn, DAY_LIMIT, formatWeekdayDay, monthGenitive, parse, sessionsOn, weekdayTitle } from '../calendar';
 import { plans } from '../data';
-import { reminderMode, reminderModes } from '../reminders';
+import { reminderMode } from '../reminders';
+export { ReminderModeOptions } from './ReminderModeOptions';
 
 function AccountPage({ app, title, action, footer, children }) {
   return <Screen app={app} className="wk-screen--account" onBack={app.back}>
@@ -282,15 +284,6 @@ export function RemindersScreen({ app }) {
       </section>}
     </>}
   </AccountPage>;
-}
-
-export function ReminderModeOptions({ selected, onSelect, detailed }) {
-  const id = useId();
-  return <div className="wk-sheet-choices" role="radiogroup" aria-label="Когда напоминать">
-    {reminderModes.map(mode => <OptionRow key={mode.id} name={id} value={mode.id} title={mode.label}
-      caption={detailed ? mode.caption : undefined} mark={!detailed}
-      selected={selected === mode.id} onSelect={() => onSelect(mode.id)} />)}
-  </div>;
 }
 
 export function ReminderSettings({ app }) {

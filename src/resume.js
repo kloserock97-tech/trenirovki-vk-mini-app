@@ -35,7 +35,3 @@ export function resumeWorkout(entry) {
     timedStarted: Boolean(preserveStep && saved.timedStarted),
   };
 }
-
-export function nextWorkIndex(steps, completed, after, completedSides = []) {
-  return steps.findIndex((step, index) => index > after && !completed.includes(step.move.id) && !completedSides.includes(index));
-}

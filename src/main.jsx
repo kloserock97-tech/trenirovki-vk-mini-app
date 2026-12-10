@@ -21,21 +21,31 @@ function App() {
     const viewport = window.visualViewport;
     if (!viewport) return;
     const root = document.getElementById('root');
+    let frame = 0;
+    let appliedHeight;
+    let appliedTop;
     const fit = () => {
-      if (viewport.scale === 1) {
-        root.style.setProperty('--wk-viewport-height', viewport.height + 'px');
-        root.style.setProperty('--wk-viewport-top', viewport.offsetTop + 'px');
-      } else {
-        root.style.removeProperty('--wk-viewport-height');
-        root.style.removeProperty('--wk-viewport-top');
+      frame = 0;
+      const unzoomed = viewport.scale === 1;
+      const height = unzoomed ? viewport.height + 'px' : '';
+      const top = unzoomed ? viewport.offsetTop + 'px' : '';
+      if (height !== appliedHeight) {
+        root.style.setProperty('--wk-viewport-height', height);
+        appliedHeight = height;
+      }
+      if (top !== appliedTop) {
+        root.style.setProperty('--wk-viewport-top', top);
+        appliedTop = top;
       }
     };
+    const requestFit = () => { if (!frame) frame = requestAnimationFrame(fit); };
     fit();
-    viewport.addEventListener('resize', fit);
-    viewport.addEventListener('scroll', fit);
+    viewport.addEventListener('resize', requestFit);
+    viewport.addEventListener('scroll', requestFit);
     return () => {
-      viewport.removeEventListener('resize', fit);
-      viewport.removeEventListener('scroll', fit);
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', requestFit);
+      viewport.removeEventListener('scroll', requestFit);
     };
   }, []);
 

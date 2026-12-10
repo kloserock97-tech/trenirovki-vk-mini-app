@@ -62,15 +62,35 @@ export function plannedSessions(state, date) {
   return visible.map(session => state.swapped?.[session.id] ? { ...session, key: state.swapped[session.id] } : session);
 }
 
+// State updates replace the history array, so all calendar and reminder views can share the index.
+const historyByDate = new WeakMap();
+
+function entriesOn(history, day) {
+  if (!history?.length) return [];
+  let index = historyByDate.get(history);
+  if (!index) {
+    index = new Map();
+    for (const entry of history) {
+      if (!(entry.completed > 0 || entry.checkpoint)) continue;
+      const entries = index.get(entry.day);
+      if (entries) entries.push(entry);
+      else index.set(entry.day, [entry]);
+    }
+    historyByDate.set(history, index);
+  }
+  return index.get(day) ?? [];
+}
+
 export function sessionsOn(state, date, today) {
   const day = iso(date);
-  const entries = state.history?.filter(entry => entry.day === day && (entry.completed > 0 || entry.checkpoint)) ?? [];
+  const entries = entriesOn(state.history, day);
+  const pending = day < iso(today) ? 'missed' : 'planned';
   const matched = new Set();
   const sessions = plannedSessions(state, date).map(session => {
     const entry = entries.find(item => item.sessionId === session.id) ??
       entries.find(item => !item.sessionId && !matched.has(item) && item.key === session.key);
     if (entry) matched.add(entry);
-    return { ...session, day, entry, status: entry ? historyStatus(entry) : day < iso(today) ? 'missed' : 'planned' };
+    return { ...session, day, entry, status: entry ? historyStatus(entry) : pending };
   });
   for (const entry of entries) {
     if (matched.has(entry)) continue;
@@ -83,6 +103,13 @@ export function sessionsOn(state, date, today) {
 function historyStatus(entry) {
   if (entry.completed >= entry.total) return 'done';
   return 'partial';
+}
+
+export function findUpcomingSession(state, today) {
+  for (let offset = 1; offset <= 14; offset++) {
+    const session = sessionsOn(state, addDays(today, offset), today).find(item => item.status === 'planned');
+    if (session) return session;
+  }
 }
 
 export const plannedOn = (state, date) => plannedSessions(state, date)[0]?.key ?? null;

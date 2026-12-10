@@ -4,8 +4,8 @@ import { LoadingImage, Shimmer } from './LoadingImage';
 import { Button, IconButton } from './Button';
 import { haptic, pop, spring, tapSmall } from '../motion';
 
-export const clock = s => Math.floor(Math.max(0, s) / 60) + ':' + String(Math.max(0, Math.floor(s)) % 60).padStart(2, '0');
-export const clock2 = s => String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0') + ':' + String(Math.max(0, Math.floor(s)) % 60).padStart(2, '0');
+import { clock } from '../workoutProgress';
+export { clock, clock2 } from '../workoutProgress';
 
 /** Плеер / Сегмент — state: done | current | upcoming. The fill grows on a spring. */
 export function ProgressSegment({ state = 'upcoming', value = 0 }) {

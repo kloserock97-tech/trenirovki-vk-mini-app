@@ -6,3 +6,5 @@ build.zip
 *.log
 .env*
 vk-hosting-token*
+playwright-report/
+test-results/

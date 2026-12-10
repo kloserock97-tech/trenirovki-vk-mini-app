@@ -4,7 +4,7 @@ import { Button } from './Button';
 import { AnimatedCheck, Icon } from './Icon';
 import { Logo } from './Logo';
 import { OptionRow, WeekdayToggle } from './Sheet';
-import { ReminderModeOptions } from './Account';
+import { ReminderModeOptions } from './ReminderModeOptions';
 import { covers, plans } from '../data';
 import { weekday, weekdayAccusative, weekdayFull, weekdayShort, weekdayTitle } from '../calendar';
 import { scheduleArt } from '../scheduleArt';

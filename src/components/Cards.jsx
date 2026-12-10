@@ -128,7 +128,7 @@ export function NoticeCard({ icon = 'info', title, children, action, onAction })
 }
 
 /** Первое запланированное занятие сегодня, с главным действием и управлением. */
-export function ScheduledCard({ image, overline, title, caption, action = 'Начать тренировку', onOpen, onMore }) {
+export function ScheduledCard({ image, overline, title, caption, action = 'Начать тренировку', onOpen, onMore, nudge }) {
   const x = useMotionValue(0);
   const hint = useTransform(x, [-90, -20, 0], [1, 0.2, 0]);
   const timer = useRef(null);
@@ -146,7 +146,7 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
       transition={spring}>
       <div className="wk-scheduled__body"><SessionContent image={image} overline={overline} title={title} caption={caption} accent /></div>
       <div className="wk-scheduled__actions">
-        <Button block onClick={onOpen}>{action}</Button>
+        <Button block data-nudge={nudge || undefined} onClick={onOpen}>{action}</Button>
         {onMore && <IconButton icon="more" label="Управлять занятием" size={52} onClick={onMore} />}
       </div>
     </motion.article>

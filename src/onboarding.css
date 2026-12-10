@@ -1,0 +1,211 @@
+/* ── Onboarding ─────────────────────────────────────────────────────────────
+   Steps 0–4. Depth comes from the 3D renders and real shadows, not from glows or grain.
+   Labels are sentence case; the bottom bar follows «Нижняя панель действий / Wizard».
+   ────────────────────────────────────────────────────────────────────────── */
+
+.wk-ob { container-type: inline-size; position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--wk-bg-screen);
+  padding-top: var(--wk-safe-top, 0px); }
+.wk-ob__viewport { flex: 1; position: relative; overflow: hidden; }
+.wk-ob__page { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.wk-ob__page::-webkit-scrollbar { display: none; }
+.wk-ob__footer { flex: none; position: relative; z-index: 2; }
+.wk-ob__footer[data-kind='hero'] { padding: 8px var(--wk-space-screen) calc(var(--wk-safe-bottom, 0px) + 8px); }
+.wk-ob-hero__actions { display: grid; gap: 4px; }
+
+/* Bottom bar = «Нижняя панель действий / Wizard»: progress across the width, then «Назад» and the primary action */
+.wk-ob-wizard { background: var(--wk-bg-screen); padding-bottom: var(--wk-safe-bottom, 0px); }
+.wk-ob-wizard__progress { display: flex; gap: 2px; height: 6px; }
+.wk-ob-wizard__progress > span { flex: 1; overflow: hidden; background: var(--wk-bg-secondary); }
+.wk-ob-wizard__progress > span:first-child { border-radius: 0 3px 3px 0; }
+.wk-ob-wizard__progress > span:last-child { border-radius: 3px 0 0 3px; }
+.wk-ob-wizard__progress i { display: block; height: 100%; border-radius: 3px; background: var(--wk-accent); transform-origin: left; }
+.wk-ob-wizard__bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; }
+.wk-ob-wizard__bar > .wk-button--tertiary { min-height: 44px; padding: 0 12px; margin-left: -12px; font-size: 15px; }
+.wk-ob-wizard__next { min-width: 151px; overflow: hidden; }
+.wk-ob-wizard__next .wk-button__label { display: inline-grid; }
+.wk-ob-wizard__next .wk-button__label > span { grid-area: 1 / 1; white-space: nowrap; }
+
+/* ── Step 0: hero ─────────────────────────────────────────────────────────── */
+.wk-ob-hero { box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column; gap: 20px; padding: 8px 0 4px; }
+/* The stack takes all the free height above the text; the cards sit in its middle */
+.wk-ob-stage { flex: 1; min-height: 340px; display: grid; place-items: center; }
+.wk-ob-stack { position: relative; width: 360px; max-width: 100%; height: 380px; touch-action: pan-y; }
+.wk-ob-stack__deck, .wk-ob-stack__chips { position: absolute; inset: 0; }
+.wk-ob-stack__chips { pointer-events: none; z-index: 5; }
+
+.wk-ob-card { position: absolute; left: 50%; top: 24px; width: 220px; height: 296px; margin-left: -110px; border-radius: 32px; overflow: hidden;
+  background: #dfe3dc; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-y;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 10px 20px -8px rgba(16, 24, 40, .16), 0 30px 60px -24px rgba(16, 24, 40, .38); }
+.wk-ob-card__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.wk-ob-card__label { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; gap: 2px; padding: 10px 12px; border-radius: 22px;
+  background: rgba(255, 255, 255, .94); box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+.wk-ob-card__label strong { font: var(--wk-type-row-title); font-size: 15px; letter-spacing: -0.01em; color: var(--wk-text-primary); }
+.wk-ob-card__label span { font: var(--wk-type-caption); font-size: 13px; color: var(--wk-text-secondary); }
+
+/* The ring passes behind the cards at the top and in front of them at the bottom */
+.wk-ob-ring { position: absolute; left: 0; width: 100%; height: 120px; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; }
+.wk-ob-ring--back { top: 222px; z-index: 0; stroke: rgba(0, 119, 255, .28); stroke-width: 2; }
+.wk-ob-ring--front { top: 222px; z-index: 4; stroke: url(#wk-ob-ring); stroke-width: 3; }
+
+/* Floating chips */
+.wk-ob-chip { position: absolute; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border-radius: 999px;
+  background: var(--wk-bg-surface); color: var(--wk-text-primary); font: var(--wk-type-chip); white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .08), 0 12px 28px -8px rgba(16, 24, 40, .22); }
+.wk-ob-chip--time { left: 4px; top: 214px; color: var(--wk-text-accent); font-weight: 600; }
+.wk-ob-chip--day { right: 0; top: 54px; padding: 6px 14px 6px 6px; }
+.wk-ob-chip--day strong { font-weight: 600; }
+.wk-ob-chip__day { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--wk-accent-gradient); }
+.wk-ob-chip__day > span { width: 17px; height: 17px; background: #fff; mask-size: contain; mask-repeat: no-repeat; mask-position: center;
+  -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; }
+.wk-ob-roll { display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.wk-ob-roll > span { grid-area: 1 / 1; }
+
+.wk-ob-hero__text { display: grid; gap: 10px; padding: 0 var(--wk-space-screen); }
+.wk-ob-hero__text h1 { margin: 0; font: var(--wk-type-display); font-size: 32px; line-height: 38px; letter-spacing: -0.03em; }
+.wk-ob-line { display: block; overflow: hidden; padding-bottom: 2px; }
+.wk-ob-line > span { display: block; }
+.wk-ob-hero__text p { margin: 0; font: var(--wk-type-body); color: var(--wk-text-secondary); text-wrap: pretty; }
+
+/* ── Steps 1–3 ────────────────────────────────────────────────────────────── */
+.wk-ob-step { display: grid; align-content: start; gap: 22px; padding: 24px var(--wk-space-screen); }
+.wk-ob-step__intro { display: grid; gap: 6px; }
+.wk-ob-step__intro h1 { margin: 0; font: var(--wk-type-card-title); letter-spacing: -0.03em; text-wrap: balance; }
+.wk-ob-step__intro p { margin: 0; font: var(--wk-type-hint); color: var(--wk-text-secondary); }
+
+/* Goals: the selected card gets a check badge */
+.wk-ob-goals { gap: 8px; }
+.wk-ob-goal { position: relative; border-radius: 18px; }
+.wk-ob-goal .wk-option { padding-right: 52px; }
+.wk-ob-goals .wk-option__image { width: 56px; height: 56px; }
+.wk-ob-goal__check { position: absolute; right: 16px; top: 50%; margin-top: -12px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--wk-accent); color: #fff; pointer-events: none; }
+
+/* Fields: sentence-case headings, not tracked caps */
+.wk-ob-field { display: grid; gap: 10px; }
+.wk-ob-field h2 { margin: 0; font: var(--wk-type-row-title); font-size: 17px; letter-spacing: -0.01em; }
+.wk-ob-field h2 span { font-weight: 400; color: var(--wk-text-secondary); }
+.wk-ob-field__hint { margin-top: -2px; font: var(--wk-type-caption); color: var(--wk-text-secondary); }
+
+/* Segmented control with a sliding thumb (same look as «Переключатель / Track») */
+.wk-ob-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 24px; background: var(--wk-bg-secondary); }
+.wk-ob-seg button { position: relative; min-height: 44px; border: 0; border-radius: 20px; background: transparent; cursor: pointer;
+  font: var(--wk-type-row-title); color: var(--wk-text-secondary); transition: color .2s; }
+.wk-ob-seg button[aria-pressed='true'] { color: var(--wk-text-primary); }
+.wk-ob-seg button > span:last-child { position: relative; }
+.wk-ob-seg__thumb { position: absolute; inset: 0; border-radius: 20px; background: var(--wk-bg-surface);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .08), 0 4px 12px rgba(16, 24, 40, .08); }
+
+/* Commitment sentence: the values roll when they change */
+.wk-ob-commitment { margin: 0; padding: 16px 18px; border-radius: 20px; background: var(--wk-bg-surface); box-shadow: var(--wk-shadow-card);
+  font: var(--wk-type-body); font-size: 20px; line-height: 28px; letter-spacing: -0.02em; color: var(--wk-text-primary); }
+.wk-ob-token { display: inline-grid; overflow: hidden; vertical-align: bottom; color: var(--wk-text-accent); font-weight: 600; }
+.wk-ob-token > span { grid-area: 1 / 1; }
+
+/* Notification preview */
+.wk-ob-notice-slot { min-height: 82px; }
+.wk-ob-notice { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px 12px 12px; border-radius: 20px; background: var(--wk-bg-surface);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 12px 28px -10px rgba(16, 24, 40, .2); }
+.wk-ob-notice--off { align-items: center; gap: 12px; background: var(--wk-bg-secondary); box-shadow: none; color: var(--wk-text-secondary); font: var(--wk-type-hint); }
+.wk-ob-notice__text { flex: 1; display: grid; gap: 1px; }
+.wk-ob-notice__meta { display: flex; justify-content: space-between; font: var(--wk-type-caption); font-size: 13px; color: var(--wk-text-secondary); }
+.wk-ob-notice__text strong { font: var(--wk-type-action); font-size: 14px; }
+.wk-ob-notice__text > span:last-child { font: var(--wk-type-caption); color: var(--wk-text-secondary); }
+
+/* ── Step 4: assembling the plan ──────────────────────────────────────────── */
+.wk-ob-step.wk-ob-final { min-height: 100%; align-content: center; }
+.wk-ob-building { display: flex; flex-direction: column; align-items: center; gap: 20px; padding-bottom: 40px; text-align: center; }
+.wk-ob-building h1 { margin: 0; font: var(--wk-type-card-title); letter-spacing: -0.03em; }
+.wk-ob-building ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.wk-ob-building li { display: flex; align-items: center; gap: 12px; font: var(--wk-type-hint); color: var(--wk-text-secondary); transition: color .2s; }
+.wk-ob-building li[data-done] { color: var(--wk-text-primary); }
+.wk-ob-building__mark { width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: var(--wk-bg-secondary); color: #fff; transition: background-color .2s; }
+.wk-ob-building li[data-done] .wk-ob-building__mark { background: var(--wk-status-done); }
+.wk-ob-building .wk-spinner { width: 14px; height: 14px; }
+
+/* ── Celebration on the home screen ───────────────────────────────────────────
+   The calendar header turns blue like the «План» card, the plan's days light up one by one,
+   confetti falls from the top, then the workout card and the rest come in. */
+@property --chip-fg { syntax: '<color>'; inherits: true; initial-value: #0d0d0d; }
+@property --chip-sub { syntax: '<color>'; inherits: true; initial-value: #4d4d53; }
+@property --chip-mark { syntax: '<color>'; inherits: true; initial-value: #0d0d0d; }
+
+.wk-home__head > :not(.wk-home__burst) { position: relative; z-index: 1; }
+.wk-home__burst { position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
+  background: linear-gradient(180deg, #0a7cff 0%, #0066e0 100%); }
+.wk-home__head { transition: color .5s, box-shadow .5s; }
+.wk-home__head[data-celebrate] { color: #fff; box-shadow: 0 10px 28px rgba(0, 80, 200, .22); }
+.wk-home__head[data-celebrate] :is(h1, h2) { color: #fff; }
+.wk-home__head :is(h1, h2) { transition: color .5s; }
+.wk-home__head[data-celebrate] .wk-topbar .wk-icon-button--plain { color: #fff; }
+.wk-home__head[data-celebrate] .wk-calendar-handle__bar { background: rgba(255, 255, 255, .55); }
+.wk-home__head[data-celebrate] .wk-date-chip { --chip-fg: #fff; --chip-sub: rgba(255, 255, 255, .78); --chip-mark: #fff; }
+.wk-home__head[data-celebrate] .wk-date-chip[data-accent='today-selected'] { --chip-fg: var(--wk-accent); --chip-sub: var(--wk-accent); --chip-mark: var(--wk-accent); }
+.wk-home__head[data-celebrate] .wk-date-chip__highlight[data-kind='today-selected'] { background: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .28); }
+.wk-home__head[data-celebrate] .wk-date-chip[data-status='planned'],
+.wk-home__head[data-celebrate] .wk-date-chip[data-status='double'] { --chip-bg: transparent; animation: wk-lit .7s var(--wk-ease) both; }
+.wk-home__head[data-celebrate] .wk-week__days > :nth-child(1) { animation-delay: .35s !important; }
+.wk-home__head[data-celebrate] .wk-week__days > :nth-child(2) { animation-delay: .45s !important; }
+.wk-home__head[data-celebrate] .wk-week__days > :nth-child(3) { animation-delay: .55s !important; }
+.wk-home__head[data-celebrate] .wk-week__days > :nth-child(4) { animation-delay: .65s !important; }
+.wk-home__head[data-celebrate] .wk-week__days > :nth-child(5) { animation-delay: .75s !important; }
+.wk-home__head[data-celebrate] .wk-week__days > :nth-child(6) { animation-delay: .85s !important; }
+.wk-home__head[data-celebrate] .wk-week__days > :nth-child(7) { animation-delay: .95s !important; }
+@keyframes wk-lit {
+  0% { background-color: rgba(255, 255, 255, 0); transform: scale(.82); --chip-fg: #fff; --chip-sub: rgba(255, 255, 255, .78); --chip-mark: #fff; box-shadow: 0 0 0 0 rgba(255, 255, 255, .7); }
+  55% { transform: scale(1.14); box-shadow: 0 0 0 9px rgba(255, 255, 255, 0); }
+  100% { background-color: #fff; transform: scale(1); --chip-fg: var(--wk-accent); --chip-sub: var(--wk-accent); --chip-mark: var(--wk-accent); box-shadow: 0 6px 16px rgba(0, 40, 130, .25); }
+}
+
+/* Banner inside the blue header */
+.wk-home__note { display: flex; align-items: center; gap: 10px; margin: 0 16px; padding: 2px 0 6px; overflow: hidden; font: var(--wk-type-row-title); }
+.wk-home__note > span:last-child { display: grid; }
+.wk-home__note small { font: var(--wk-type-caption); opacity: .8; }
+.wk-home__note-check { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--wk-accent); }
+
+/* Falling confetti: covers the screen, never blocks taps */
+.wk-confetti { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+.wk-confetti > i { position: absolute; top: -24px; display: block; opacity: 0; animation: wk-fall linear both; }
+.wk-confetti > i > b { display: block; animation: wk-flutter ease-in-out infinite alternate both; }
+@keyframes wk-fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--sway), 900px, 0) rotate(var(--spin)); }
+}
+@keyframes wk-flutter { from { transform: rotateX(0deg) scaleX(1); } to { transform: rotateX(80deg) scaleX(.6); } }
+
+/* «Начать тренировку» after the shake: a soft ring so the eye stays on it */
+.wk-scheduled__actions [data-nudge] { animation: wk-workout-nudge .65s var(--wk-ease) both; }
+@keyframes wk-workout-nudge {
+  0%, 100% { translate: 0; }
+  20%, 55% { translate: -6px; }
+  36%, 72% { translate: 6px; }
+}
+.wk-home__main[data-celebration-stage='card'] .wk-home__day,
+.wk-home__main[data-celebration-stage='rest'] .wk-home__day > :not(.wk-schedule-section) {
+  animation: wk-celebration-in .35s var(--wk-ease) both;
+}
+@keyframes wk-celebration-in {
+  from { opacity: 0; translate: 0 16px; }
+  to { opacity: 1; translate: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-confetti { display: none; }
+  .wk-home__head[data-celebrate] .wk-date-chip[data-status='planned'] { animation-duration: .01s; }
+}
+.wk-ob-building li:not([data-done]) .wk-ob-building__mark { color: var(--wk-accent); }
+.wk-ob-building li:not([data-done]) .wk-spinner { border-color: rgba(0, 119, 255, .18); border-top-color: currentColor; }
+
+@container (max-width: 380px) {
+  .wk-ob-stage { min-height: 280px; }
+  .wk-ob-stack { height: 280px; }
+  .wk-ob-card { top: 12px; width: 162px; height: 225px; margin-left: -81px; }
+  .wk-ob-card__label { padding: 6px 8px; border-radius: 16px; }
+  .wk-ob-ring--back, .wk-ob-ring--front { top: 162px; }
+  .wk-ob-chip--time { top: 170px; }
+  .wk-ob-chip--day { top: 38px; }
+}
+@container (max-width: 363px) {
+  .wk-ob-field .wk-weekdays { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+}

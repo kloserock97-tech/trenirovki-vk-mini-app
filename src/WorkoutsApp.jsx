@@ -3,6 +3,7 @@ import { AnimatePresence, LayoutGroup, MotionConfig, motion, useIsPresent, useRe
 import bridge from '@vkontakte/vk-bridge';
 import './workouts.css';
 import './app.css';
+import './onboarding.css';
 import { Button, IconButton } from './components/Button';
 import { Icon } from './components/Icon';
 import { CalendarHandle, CalendarToday, DayDock, ModeBanner, MonthCalendar, WeekStrip } from './components/Calendar';
@@ -12,7 +13,8 @@ import { FeedbackCard, ResultCard } from './components/Feedback';
 import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, RepsCounter, TimerRing, TipRow, clock2 } from './components/Player';
 import { LoadingImage } from './components/LoadingImage';
 import { Screen, ScreenHeader } from './components/Screen';
-import welcomeArt from './assets/welcome.png';
+import { Onboarding } from './components/Onboarding';
+import { FallingConfetti, celebrationHaptics } from './components/Celebration';
 import pickerBodyArt from './assets/schedule-body.png';
 import pickerBalanceArt from './assets/schedule-balance.png';
 import pickerShortArt from './assets/schedule-short.png';
@@ -112,7 +114,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     setNow(new Date());
   }, [stored, setState]);
   const [stack, setStack] = useState(() => {
-    if (initialScreen === 'welcome' || (showWelcome && !state.welcomed)) return ['welcome'];
+    if (initialScreen === 'welcome' || (showWelcome && !state.welcomed && !state.schedule && !state.history.length)) return ['welcome'];
     if (initialScreen === 'saved') return ['home', 'explore', 'saved'];
     return initialScreen === 'home' || initialScreen === 'month' ? ['home'] : ['home', initialScreen];
   });
@@ -121,8 +123,12 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   const AccountScreen = accountScreens[screen];
   const [expanded, setExpanded] = useState(initialScreen === 'month');
   const [planNotice, setPlanNotice] = useState(initialPlanNotice);
+  const [celebration, setCelebration] = useState(null);
   useEffect(() => {
-    if (screen !== 'home' || expanded) setPlanNotice(null);
+    if (screen !== 'home' || expanded) {
+      setPlanNotice(null);
+      setCelebration(null);
+    }
   }, [screen, expanded]);
   const [initialMonthYear, initialMonth] = initialSelected?.split('-').map(Number) ?? [today.getFullYear(), today.getMonth() + 1];
   const [sheet, setVisibleSheet] = useState(() => isOneOffSheet(initialSheet) && !hasScheduleOn(state.schedule, todayKey) ? 'schedule' : initialSheet);
@@ -458,7 +464,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     target, setTarget, view, run, setRun, startRun, resumeRun, finishRun, openComplex, chooseScheduleComplex, returnToComplex, openMonth, closeMonth,
     manageSession, selectSessions, cancelSession, restoreCancelled, deleteCancelled, replaceComplex, placeComplex, pickPlaceDay, flash, moveSessions, openAdd, commitExtra, toggleSaved, showWeekDay,
     duration, setDuration, workoutType, setWorkoutType, sort, setSort,
-    mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, readAllReminders, showCalendarDay, movedHint, setMovedHint, planNotice, setPlanNotice };
+    mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, readAllReminders, showCalendarDay, movedHint, setMovedHint, planNotice, setPlanNotice, celebration, setCelebration };
 
   return <MotionConfig reducedMotion="user">
     <div className="wk-root wk-app" data-wide={wide || undefined} style={style}>
@@ -527,21 +533,26 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
 
 
 function Welcome({ app }) {
-  const start = () => {
-    app.setState(current => ({ ...current, welcomed: true }));
-    app.go('home');
+  const reduced = useReducedMotion();
+  const save = ({ days, key, mode }) => {
+    if (scheduleChange(app.state, { days, key }, app.today).conflicts.length) return false;
+    const plan = plans[key];
+    app.setState(current => ({
+      ...scheduleChange(current, { days, key }, app.today).next,
+      welcomed: true, focus: plan.focus, minutes: plan.minutes, reminderMode: mode,
+    }));
+    if (reduced) app.setPlanNotice('docked');
+    else {
+      app.setPlanNotice('onboarding');
+      app.setCelebration('blue');
+    }
+    return true;
   };
-  return <Screen app={app} className="wk-screen--welcome">
-    <ElasticScroll className="wk-screen__scroll" contentClassName="wk-welcome__content">
-      <div className="wk-welcome__intro">
-        <h1>Тренировки дома</h1>
-        <p className="wk-secondary">Выберите удобные дни недели или начните с разовой тренировки.</p>
-        <ul className="wk-welcome__benefits"><li>10–20 минут</li><li>Без инвентаря</li><li>Дома</li></ul>
-      </div>
-      <LoadingImage className="wk-welcome__image" src={welcomeArt} />
-    </ElasticScroll>
-    <div className="wk-sticky-cta wk-sticky-cta--plain"><Button block onClick={start}>К тренировкам</Button></div>
-  </Screen>;
+  const skip = () => {
+    app.setState(current => ({ ...current, welcomed: true }));
+    app.home();
+  };
+  return <Onboarding today={app.today} onSave={save} onDone={app.home} onSkip={skip} />;
 }
 
 function Toast({ toast, onClose }) {
@@ -569,18 +580,38 @@ function TopBar({ app }) {
 /** Home: one white panel for the header and the week; tapping a day keeps you here and shows that day. */
 function Home({ app }) {
   const { state, today, todayKey, week, weekOffset, setWeekOffset, weekDir, setWeekDir, selected, setSelected, openMonth } = app;
-  const { planNotice, setPlanNotice } = app;
+  const { planNotice, setPlanNotice, celebration, setCelebration } = app;
   const reduceMotion = useReducedMotion();
   const noticeId = useId();
-  const planPhase = app.expanded || !state.schedule || !planNotice ? null : reduceMotion ? 'docked' : planNotice;
+  const planPhase = app.expanded || !state.schedule || !planNotice || planNotice === 'onboarding' ? null : reduceMotion ? 'docked' : planNotice;
   const advancePlanNotice = () => setPlanNotice(current => current === planPhase ? (current === 'progress' ? 'success' : 'docked') : current);
   const hasPlan = hasScheduleOn(state.schedule, todayKey);
   const hadCancellationToday = Boolean(cancelledOn(state, todayKey));
   const sel = week.some(day => day.key === selected) ? selected : week.find(day => day.today)?.key ?? week[weekday(today)].key;
   const showToday = Boolean(selected) || weekOffset !== 0;
+  const stage = reduceMotion ? null : celebration;
+  const blue = stage === 'blue';
+  const showExtras = !stage || stage === 'rest';
+  const firstToday = app.todaysSessions.some(session => session.status === 'planned');
+  const litDays = state.schedule?.days;
+  useEffect(() => {
+    if (!stage) return;
+    const setNext = { blue: ['card', 2300], card: [firstToday ? 'shake' : 'rest', 1000], shake: ['rest', 1000], rest: [null, 600] };
+    const [next, delay] = setNext[stage];
+    const clearHaptics = celebrationHaptics(stage, litDays);
+    const timer = setTimeout(() => setCelebration(next), delay);
+    return () => { clearTimeout(timer); clearHaptics(); };
+  }, [stage, firstToday, litDays, setCelebration]);
+  const skipCelebration = () => { if (stage) setCelebration(null); };
   return <Screen app={app} className="wk-screen--home">
-    <div className="wk-home__head">
+    <div className="wk-home__head" data-celebrate={blue || undefined} onPointerDownCapture={skipCelebration}>
+      <motion.div className="wk-home__burst" aria-hidden="true" initial={false} animate={{ opacity: blue ? 1 : 0 }} />
       <TopBar app={app} />
+      <AnimatePresence>{blue && <motion.div className="wk-home__note" initial={{ height: 0, opacity: 0 }}
+        animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring}>
+        <span className="wk-home__note-check"><Icon name="check" size={16} /></span>
+        <span><strong>План готов</strong><small>{perWeek(state.schedule.days.length)}</small></span>
+      </motion.div>}</AnimatePresence>
       <WeekStrip period={periodTitle(week.map(d => d.date))} days={week} selected={sel} direction={weekDir} expanded={app.expanded}
         onSelect={day => setSelected(day.key)} onExpand={() => openMonth(sel)}
         onPage={d => {
@@ -591,9 +622,10 @@ function Home({ app }) {
         }}
         showToday={showToday} onToday={() => { setWeekDir(-Math.sign(weekOffset)); setWeekOffset(0); setSelected(todayKey); }} />
     </div>
+    {stage && <FallingConfetti />}
     <LayoutGroup id={noticeId}>
-      <div className="wk-home__main">
-        <p className="wk-sr-only" role="status" aria-atomic="true">{!planPhase ? '' : planPhase === 'progress' ? 'Сохраняем план…' : 'План составлен'}</p>
+      <div className="wk-home__main" data-celebration-stage={stage || undefined} onPointerDownCapture={skipCelebration}>
+        <p className="wk-sr-only" role="status" aria-atomic="true">{stage ? 'План составлен' : !planPhase ? '' : planPhase === 'progress' ? 'Сохраняем план…' : 'План составлен'}</p>
         <PullToRefresh className="wk-home__scroll" onRefresh={app.refresh}>
           <div className="wk-screen__content wk-home__content">
             {planPhase === 'docked' && <motion.div className="wk-home__notice" initial={reduceMotion ? false : { height: 0 }}
@@ -605,8 +637,8 @@ function Home({ app }) {
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div key={sel === todayKey ? 'today' : sel} className="wk-home__day" initial={{ opacity: 0, x: weekDir >= 0 ? 24 : -24 }} animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, scale: 0.98 }} transition={spring}>
-                {sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} />
-                  : (hasPlan || hadCancellationToday || app.todaysSessions.length > 0) ? <TodayWithPlan app={app} planSaved={planPhase === 'docked'} /> : <TodayWithoutPlan app={app} />}
+                {blue ? null : sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} />
+                  : (hasPlan || hadCancellationToday || app.todaysSessions.length > 0) ? <TodayWithPlan app={app} planSaved={planPhase === 'docked' || (showExtras && planNotice === 'onboarding')} showExtras={showExtras} stage={stage} /> : <TodayWithoutPlan app={app} />}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -693,14 +725,14 @@ function CancelledBlock({ app, day, items = cancelledSessionsOn(app.state, day) 
   })} />;
 }
 
-function UpcomingSection({ app }) {
+function UpcomingSection({ app, title = 'Ближайшее занятие' }) {
   if (!app.upcoming) return null;
-  return <ScheduleSection title="Ближайшее занятие" subsection>
+  return <ScheduleSection title={title} subsection>
     <WorkoutRow app={app} session={app.upcoming} />
   </ScheduleSection>;
 }
 
-function TodayWithPlan({ app, planSaved }) {
+function TodayWithPlan({ app, planSaved, showExtras, stage }) {
   const { state, today, todayKey, todaysSessions, upcoming, weekPlanned, weekDone, go, openAdd, manageSession } = app;
   const first = todaysSessions.find(session => session.status === 'planned');
   const featured = first;
@@ -717,13 +749,14 @@ function TodayWithPlan({ app, planSaved }) {
     caption={multiple ? 'Сегодня ' + countLabel(todaysSessions.length) + ' · ' + todaysSessions.reduce((sum, session) => sum + plans[session.key].minutes, 0) + ' минут'
       : p ? (weekDone ? 'Следующее' : 'Первое') + ' — сегодня, ' + p.minutes + ' минут'
       : upcoming ? 'Следующее — ' + relDate(parse(upcoming.day), today).toLowerCase() : 'На этой неделе всё'} />;
+  if (!showExtras && !featured) return <UpcomingSection app={app} title="Первая тренировка" />;
   return <>
-    {!oneOffOnly && summary}
-    <ScheduleSection title={(oneOffOnly ? 'Расписание' : 'Сегодня') + (multiple ? ' · ' + countLabel(todaysSessions.length) : '')} actions={addToday}>
+    {showExtras && !oneOffOnly && summary}
+    <ScheduleSection title={(oneOffOnly ? 'Расписание' : 'Сегодня') + (multiple ? ' · ' + countLabel(todaysSessions.length) : '')} actions={showExtras && addToday}>
       {oneOffOnly && <span className="wk-day-card__tag">Сегодня · разовое занятие</span>}
       {featured && <div data-flash={app.flash === featured.id || undefined}>
         <ScheduledCard image={p.thumb} overline={workoutLabel(featured, today)} title={p.title} caption={p.meta}
-          onOpen={() => startSession(app, featured)} onMore={() => manageSession(featured)} />
+          nudge={stage === 'shake'} onOpen={() => startSession(app, featured)} onMore={() => manageSession(featured)} />
       </div>}
       <div className="wk-session-stack">
         {todaysSessions.filter(session => session !== featured).map(session => <WorkoutRow key={session.id} app={app} session={session}
@@ -732,13 +765,13 @@ function TodayWithPlan({ app, planSaved }) {
       </div>
       {!todaysSessions.length && <p className="wk-secondary-sm">Сегодня без тренировки</p>}
     </ScheduleSection>
-    <CancelledBlock app={app} day={todayKey} items={cancelledItems} />
+    {showExtras && <CancelledBlock app={app} day={todayKey} items={cancelledItems} />}
     {planSaved && state.limits !== '' && <NoticeCard title={state.limits ? 'У вас указаны физические ограничения' : 'Уточните физические ограничения'}
       action={state.limits ? 'Посмотреть ограничения' : 'Уточнить ограничения'} onAction={() => go('limits')}>
       {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
     </NoticeCard>}
-    <UpcomingSection app={app} />
-    <HomeLinks app={app} compact={oneOffOnly} />
+    {showExtras && <UpcomingSection app={app} />}
+    {showExtras && <HomeLinks app={app} compact={oneOffOnly} />}
   </>;
 }
 

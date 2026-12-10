@@ -199,8 +199,7 @@ button.wk-notification__body { cursor: pointer; }
 .wk-reminder-settings .wk-option:has(> .wk-radio) { padding-block: 12px; }
 
 .wk-screen--welcome { display: flex; flex-direction: column; overflow: hidden; padding: var(--wk-safe-top, 0px) 0 0; }
-.wk-welcome__content { display: grid; align-content: start; gap: 24px; padding: 24px var(--wk-space-screen) 16px; }
-.wk-welcome__intro, .wk-schedule-picker__intro { display: grid; gap: 8px; }
+.wk-schedule-picker__intro { display: grid; gap: 8px; }
 .wk-welcome__intro h1 { font: var(--wk-type-card-title); font-size: 34px; line-height: 40px; letter-spacing: var(--wk-tracking-title); }
 .wk-welcome__benefits { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
 .wk-welcome__benefits li { background: var(--wk-bg-secondary); border-radius: var(--wk-radius-pill); padding: 7px 12px; font: var(--wk-type-chip); }

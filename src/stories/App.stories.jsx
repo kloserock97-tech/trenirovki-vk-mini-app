@@ -41,7 +41,7 @@ const layout = node => ({
   docs: { description: { story: '[Экран в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=' + node + ')' } },
 });
 
-export const Welcome = { name: '1.1 · Первый вход', args: { initialScreen: 'welcome' }, parameters: layout('225-46') };
+export const Welcome = { name: 'Первый вход', args: { initialScreen: 'welcome' }, parameters: { ...layout('1402-25907'), fitPhone: true } };
 export const FirstVisit = { name: '1.2 · Главная до настройки', args: { initialState: {} } };
 export const Schedule = { name: '1.3 · Расписание · выбран сегодняшний день', args: { initialState: {}, initialSheet: 'schedule' } };
 export const Today = { name: '1.4 · Сегодня и завтра', args: { initialState: withPlan }, parameters: layout('229-362') };

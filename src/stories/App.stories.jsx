@@ -80,7 +80,11 @@ export const CalfRaises = { name: '2.6 · Подъём на носки', args: {
 }, parameters: layout('858-15874') };
 export const Timer = { name: '2.7 · Упражнение на время', args: { initialState: withPlan, initialScreen: 'player', initialRun: { ...run, step: 4, left: 14, elapsed: 1025, completed: ['1689', '3132', '0659', '1373'] } } };
 export const Pause = { name: '2.18 · Пауза', args: { initialState: withPlan, initialScreen: 'player', initialSheet: 'pause', initialRun: { ...run, step: 4, left: 14, elapsed: 1025, completed: ['1689', '3132', '0659', '1373'] } } };
-export const PlayerLoading = { name: '2.13 · Тренировка загружается', args: { initialState: withPlan, initialScreen: 'player', initialRun: run, mediaState: 'loading' } };
+export const PlayerLoading = {
+  name: '2.13 · Загрузка иллюстрации упражнения',
+  args: { initialState: withPlan, initialScreen: 'player', initialRun: run, mediaState: 'loading' },
+  parameters: layout('229-1488'),
+};
 export const PlayerError = { name: '2.12 · Тренировка не загрузилась', args: { initialState: withPlan, initialScreen: 'player', initialRun: run, mediaState: 'error' } };
 export const Result = { name: '2.8 · Результат и оценка', args: { initialState: doneToday, initialScreen: 'result', initialRun: finished(['1689', '3132', '0659', '1373', '1407']) } };
 export const TodayDone = { name: '2.9 · Занятие выполнено', args: { initialState: doneToday } };

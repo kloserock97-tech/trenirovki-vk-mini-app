@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useDragControls, useIsPresent, useMotionValue, useTransform } from 'motion/react';
 import { Icon } from './Icon';
+import { LoadingImage } from './LoadingImage';
 import { ElasticScroll } from './ElasticScroll';
 import { Button, IconButton } from './Button';
 import { haptic, pop, sheetSpring, spring, tapSmall } from '../motion';
@@ -89,7 +90,7 @@ export function ConfirmDialog({ title, children, onConfirm, onCancel, confirm = 
 export function OptionRow({ title, caption, selected = false, onSelect, name, value, image, mark = true }) {
   return <label className="wk-option" data-selected={selected || undefined}>
     <input type="radio" className="wk-sr-only" name={name} value={value} checked={selected} onChange={onSelect} />
-    {image && <img className="wk-option__image" src={image} alt="" />}
+    {image && <LoadingImage className="wk-option__image" src={image} />}
     <span className="wk-option__text"><strong>{title}</strong>{caption && <span>{caption}</span>}</span>
     {mark && <span className="wk-radio" aria-hidden="true" />}
   </label>;
@@ -117,7 +118,7 @@ export function Toggle({ checked, onChange, label }) {
 export function SettingRow({ label, value, icon = 'calendar', image, leading = image ? 'cover' : 'icon', trailing = 'chevron',
   checked, onToggle, onClick, divider = true }) {
   const content = <>
-    {leading === 'cover' ? <img className="wk-setting__lead wk-setting__lead--cover" src={image} alt="" />
+    {leading === 'cover' ? <LoadingImage className="wk-setting__lead wk-setting__lead--cover" src={image} />
       : <span className="wk-setting__lead"><Icon name={icon} size={22} /></span>}
     <span className="wk-setting__text"><span className="wk-caption">{label}</span><strong>{value}</strong></span>
   </>;
@@ -173,7 +174,7 @@ export function ActionRow({ icon, title, caption, destructive = false, onClick }
 /** Шторка v2 / Занятие — summary of the session the sheet acts on. */
 export function SessionSummary({ image, overline = 'Занятие дня', title, caption }) {
   return <div className="wk-session-summary">
-    <img src={image} alt="" />
+    <LoadingImage className="wk-session-summary__image" src={image} />
     <span><span className="wk-caption">{overline}</span><strong>{title}</strong><span className="wk-caption">{caption}</span></span>
   </div>;
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react';
 import { Icon } from './Icon';
 import { Button, IconButton } from './Button';
+import { LoadingImage } from './LoadingImage';
 import workoutGlyph from '../assets/calendar/workout.svg';
 import balanceGlyph from '../assets/calendar/balance.svg';
 import { weekdayTitle } from '../calendar';
@@ -10,7 +11,8 @@ import { haptic, pop, spring } from '../motion';
 /** Карточка / Старт плана — the cover itself shows what to do: an example week. */
 export function PlanStartCard({ image, tag = 'Для новичков', title, description, exampleDays = [0, 2, 4], setupLabel = 'Составить расписание', onSetup }) {
   return <motion.article className="wk-plan-start" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
-    <div className="wk-plan-start__cover" style={{ backgroundImage: `url(${image})` }}>
+    <div className="wk-plan-start__cover">
+      <LoadingImage className="wk-plan-start__image" src={image} />
       {tag && <span className="wk-tag"><Icon name="sparkles" size={16} />{tag}</span>}
       <ol className="wk-plan-start__week" aria-label={'Пример недели: ' + exampleDays.map(d => weekdayTitle[d]).join(', ')}>
         {weekdayTitle.map((d, i) => <li key={d} data-on={exampleDays.includes(i) || undefined}>
@@ -34,7 +36,7 @@ export function PlanStartCard({ image, tag = 'Для новичков', title, d
 function SessionContent({ image, overline, title, caption, accent, status }) {
   return <>
     <span className="wk-session-thumb">
-      <img src={image} alt="" draggable={false} />
+      <LoadingImage src={image} />
       {(status === 'done' || status === 'partial') && <span className="wk-session-thumb__status" data-status={status} aria-hidden="true">
         <Icon name={status === 'done' ? 'check' : 'minus'} size={13} stroke={2.4} />
       </span>}
@@ -67,7 +69,7 @@ export function CancelledList({ items }) {
     <AnimatePresence initial={false}>
       {items.map(item => <motion.div key={item.id} className="wk-cancelled__row" layout transition={spring}
         exit={{ opacity: 0, height: 0 }}>
-        <span className="wk-cancelled__thumb"><img src={item.image} alt="" draggable={false} /></span>
+        <LoadingImage className="wk-cancelled__thumb" src={item.image} loading="lazy" />
         <span className="wk-cancelled__text"><strong>{item.title}</strong><span className="wk-caption">{item.caption}</span></span>
         {item.onRestore && <Button size="compact" variant="secondary" disabled={item.restoreDisabled}
           aria-label={'Вернуть занятие: ' + item.title} onClick={item.onRestore}>Вернуть</Button>}
@@ -154,8 +156,8 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
 export function CollectionCard({ image, title, caption, right, onClick, action }) {
   return <article className="wk-collection-card">
     <motion.button type="button" className="wk-collection-card__main" data-right={right || undefined} onClick={onClick} whileTap={{ scale: 0.98 }}>
-      <img src={image} alt="" draggable={false} />
-      <span><strong>{title}</strong><span className="wk-caption">{caption}</span></span>
+      <LoadingImage className="wk-collection-card__image" src={image} loading="lazy" />
+      <span className="wk-collection-card__text"><strong>{title}</strong><span className="wk-caption">{caption}</span></span>
     </motion.button>
     {action}
   </article>;
@@ -178,7 +180,7 @@ export function ComplexPickCard({ image, title, meta, selected = false, onSelect
     return <article className="wk-complex-pick wk-complex-pick--poster" data-selected={selected || undefined}>
       <label>
         {radio}
-        <span className="wk-complex-pick__poster"><img src={image} alt="" />
+        <span className="wk-complex-pick__poster"><LoadingImage className="wk-complex-pick__image" src={image} loading="lazy" />
           <span className="wk-complex-pick__duration"><Icon name="clock" size={16} />{minutes} мин</span>
           <span className="wk-complex-pick__radio" aria-hidden="true">{selected && <Icon name="check" size={18} />}</span>
         </span>
@@ -189,7 +191,7 @@ export function ComplexPickCard({ image, title, meta, selected = false, onSelect
   }
   return <label className="wk-complex-pick" data-selected={selected || undefined}>
     {radio}
-    <img src={image} alt="" />
+    <LoadingImage className="wk-complex-pick__image" src={image} />
     <span className="wk-complex-pick__text"><strong>{title}</strong><span className="wk-caption">{meta}</span></span>
     <span className="wk-radio" aria-hidden="true" />
   </label>;
@@ -224,7 +226,7 @@ export function CoverTag({ icon, children }) {
 /** Комплекс / Обложка (2.1) — illustration hero with date, title and chips. Like and share sit on the right. */
 export function ComplexCover({ image, overline, title, tags = [], children, onBack, onShare, liked = false, onLike, imageStyle }) {
   return <header className="wk-cover">
-    <motion.img className="wk-cover__image" src={image} alt="" style={imageStyle} draggable={false} />
+    <LoadingImage className="wk-cover__image" src={image} style={imageStyle} />
     <div className="wk-cover__bar">
       {onBack ? <IconButton icon="arrow-left" label="Назад" variant="frost" onClick={onBack} /> : <span />}
       <span className="wk-cover__actions">
@@ -247,7 +249,7 @@ export function ComplexCover({ image, overline, title, tags = [], children, onBa
 export function ExerciseRow({ image, title, dose, state = 'default', onClick, index = 0 }) {
   return <motion.button type="button" className="wk-exercise-row" data-state={state} onClick={onClick}
     initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.05 * index }} whileTap={{ scale: 0.98 }}>
-    <span className="wk-exercise-row__thumb"><img src={image} alt="" />{state === 'done' && <span><Icon name="check" size={18} stroke={2.4} /></span>}</span>
+    <span className="wk-exercise-row__thumb"><LoadingImage src={image} loading="lazy" />{state === 'done' && <span className="wk-exercise-row__check"><Icon name="check" size={18} stroke={2.4} /></span>}</span>
     <span className="wk-exercise-row__text"><strong>{title}</strong><span className="wk-secondary-sm">{dose}</span></span>
     <span className="wk-exercise-row__info" aria-hidden="true"><Icon name="info" size={20} /></span>
   </motion.button>;

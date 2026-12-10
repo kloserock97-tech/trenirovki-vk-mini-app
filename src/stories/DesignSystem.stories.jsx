@@ -3,7 +3,7 @@ import { Icon, iconNames } from '../components/Icon';
 
 const colors = [
   ['Текст', [['Основной', '--wk-text-primary'], ['Вторичный', '--wk-text-secondary'], ['Третичный', '--wk-text-tertiary'], ['Акцент', '--wk-text-accent'], ['Заголовок карточки', '--wk-text-card-title']]],
-  ['Фон', [['Экран', '--wk-bg-screen'], ['Поверхность', '--wk-bg-surface'], ['Вторичный', '--wk-bg-secondary'], ['Инверсный', '--wk-bg-inverse'], ['Подложка изображения', '--wk-bg-image'], ['Календарь · занятие', '--wk-calendar-planned']]],
+  ['Фон', [['Экран', '--wk-bg-screen'], ['Поверхность', '--wk-bg-surface'], ['Вторичный', '--wk-bg-secondary'], ['Инверсный', '--wk-bg-inverse'], ['Подложка изображения', '--wk-bg-image'], ['Скелетон', '--wk-skeleton-bg'], ['Календарь · занятие', '--wk-calendar-planned']]],
   ['Акцент', [['Основной (VK)', '--wk-accent'], ['Мягкий', '--wk-accent-soft'], ['Градиент · сегодня', '--wk-accent-gradient']]],
   ['Действия', [['Основное', '--wk-action-primary'], ['Основное · наведение', '--wk-action-primary-hover'], ['Удаление или отмена', '--wk-action-destructive']]],
   ['Границы', [['Разделитель', '--wk-border-divider'], ['Контур', '--wk-border-outline'], ['Карточка · разделитель', '--wk-card-divider']]],

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
-import { ExerciseProgress, NextCard, PlayerHeader, PlayerMedia, PlayerNav, PlayerSkeleton, ProgressSegment, RepsCounter, TimerRing, TipRow } from '../components/Player';
+import { ExerciseProgress, NextCard, PlayerHeader, PlayerMedia, PlayerNav, ProgressSegment, RepsCounter, TimerRing, TipRow } from '../components/Player';
 import { FeedbackCard, LoadChoice, ResultCard } from '../components/Feedback';
 import { plans } from '../data';
 
@@ -41,11 +41,10 @@ export const Player = {
         <Specimen label="Плеер / Навигация" note="повторы" surface="white" width={361}><div style={{ width: '100%' }}><PlayerNav action="Готово" onPrev={() => {}} onNext={() => {}} /></div></Specimen>
         <Specimen label="Плеер / Навигация" note="таймер идёт" surface="white" width={361}><div style={{ width: '100%' }}><PlayerNav action="Пауза" variant="dark" onPrev={() => {}} onNext={() => {}} /></div></Specimen>
       </Gallery>
-      <Gallery title="Медиа" columns={4}>
+      <Gallery title="Медиа" columns={3}>
         <Specimen label="Готово" note="фигура «дышит»" surface="none" width={240}><PlayerMedia image={body.moves[0].poster} /></Specimen>
         <Specimen label="Загрузка" surface="none" width={240}><PlayerMedia state="loading" /></Specimen>
         <Specimen label="Ошибка" surface="none" width={240}><PlayerMedia state="error" onRetry={() => {}} /></Specimen>
-        <Specimen label="Плеер / Лист · скелетон" surface="white" width={240}><div style={{ width: '100%' }}><PlayerSkeleton /></div></Specimen>
       </Gallery>
     </>;
   },

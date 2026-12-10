@@ -8,7 +8,8 @@ import { Icon } from './components/Icon';
 import { CalendarHandle, CalendarToday, DayDock, ModeBanner, MonthCalendar, WeekStrip } from './components/Calendar';
 import { CancelledList, CollectionCard, ComplexCover, ComplexPickCard, DayCard, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ResumePanel, ScheduledCard, SessionRow, WeekSummary } from './components/Cards';
 import { FeedbackCard, ResultCard } from './components/Feedback';
-import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, PlayerSkeleton, RepsCounter, TimerRing, TipRow, clock2 } from './components/Player';
+import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, RepsCounter, TimerRing, TipRow, clock2 } from './components/Player';
+import { LoadingImage } from './components/LoadingImage';
 import { Screen, ScreenHeader } from './components/Screen';
 import welcomeArt from './assets/welcome.png';
 import pickerBodyArt from './assets/schedule-body.png';
@@ -515,7 +516,7 @@ function Welcome({ app }) {
         <p className="wk-secondary">Выберите удобные дни недели или начните с разовой тренировки.</p>
         <ul className="wk-welcome__benefits"><li>10–20 минут</li><li>Без инвентаря</li><li>Дома</li></ul>
       </div>
-      <img className="wk-welcome__image" src={welcomeArt} alt="" />
+      <LoadingImage className="wk-welcome__image" src={welcomeArt} />
     </ElasticScroll>
     <div className="wk-sticky-cta wk-sticky-cta--plain"><Button block onClick={start}>К тренировкам</Button></div>
   </Screen>;
@@ -947,6 +948,8 @@ function Player({ app }) {
   const left = run.left ?? (resting ? REST : move.seconds ?? 0);
   const poster = shown.move.poster;
   const media = previewState ?? (failedPoster === poster ? 'error' : loadedPoster === poster ? 'ready' : 'loading');
+  const loading = media === 'loading';
+  const mediaError = media === 'error';
   const halted = run.paused || Boolean(sheet) || media !== 'ready';
   const retry = () => {
     setPreviewState(undefined);
@@ -980,15 +983,16 @@ function Player({ app }) {
   const upcoming = nextStep;
   const nextLabel = upcoming && upcoming.move.id === shown.move.id ? 'Затем' : 'Далее';
 
-  return <Screen app={app} className={'wk-screen--player' + (media === 'ready' ? '' : ' wk-screen--player-unavailable')}>
-    {(media === 'ready' || media === 'loading' && !previewState) && <div className="wk-player__artwork" hidden={media !== 'ready'}>
+  return <Screen app={app} className={'wk-screen--player' + (mediaError ? ' wk-screen--player-unavailable' : '')}>
+    {(media === 'ready' || loading && !previewState) && <div className="wk-player__artwork" hidden={loading}>
       <PlayerMedia image={poster} playing={!halted} alt={shown.move.name} onLoad={() => setLoadedPoster(poster)} onError={() => setFailedPoster(poster)} />
     </div>}
-    <PlayerHeader title={media !== 'ready' ? p.title : resting ? 'Отдых' : `Упражнение ${step.index + 1} из ${p.moves.length}`}
-      subtitle={media !== 'ready' ? planSubtitle : subtitle}
-      total={p.moves.length} current={segment} value={value} completed={p.moves.flatMap((move, index) => run.completed.includes(move.id) ? [index] : [])} onClose={media === 'ready' ? () => setSheet('pause') : closeUnavailable}
-      onMore={media === 'ready' ? () => setSheet('pause') : undefined} closeLabel={media !== 'ready' ? 'Закрыть' : undefined} />
-    <ElasticScroll className="wk-player__scroll wk-screen__scroll" contentClassName="wk-player__scroll-content" data-loading={media === 'loading' || undefined}>
+    <PlayerHeader title={mediaError ? p.title : resting ? 'Отдых' : `Упражнение ${step.index + 1} из ${p.moves.length}`}
+      subtitle={mediaError ? planSubtitle : subtitle}
+      total={p.moves.length} current={segment} value={value} completed={p.moves.flatMap((move, index) => run.completed.includes(move.id) ? [index] : [])}
+      onClose={mediaError ? closeUnavailable : () => setSheet('pause')}
+      onMore={mediaError ? undefined : () => setSheet('pause')} closeLabel={mediaError ? 'Закрыть' : undefined} />
+    <ElasticScroll className="wk-player__scroll wk-screen__scroll" contentClassName="wk-player__scroll-content">
         <motion.div className="wk-player__stage" drag={media === 'ready' ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.5} dragDirectionLock
           onDragStart={() => { dragged.current = true; }}
           onDragEnd={(_, info) => {
@@ -1003,7 +1007,7 @@ function Player({ app }) {
           {upcoming && !resting && media === 'ready' && <NextCard label={nextLabel} image={upcoming.move.poster}
             title={upcoming.move.id === shown.move.id ? upcoming.side : upcoming.move.name} dose={upcoming.move.dose} />}
         </motion.div>
-        {media === 'loading' ? <PlayerSkeleton /> : media === 'error'
+        {mediaError
           ? <section className="wk-player__sheet wk-player__error-details"><h2 className="wk-player__name">{p.title}</h2><p className="wk-secondary-sm">{planSubtitle}</p></section>
           : <section className="wk-player__sheet">
           <AnimatePresence mode="wait" initial={false}>
@@ -1033,14 +1037,14 @@ function Player({ app }) {
           </AnimatePresence>
         </section>}
     </ElasticScroll>
-    {media === 'error' && <div className="wk-player__footer wk-player__error-actions">
+    {mediaError && <div className="wk-player__footer wk-player__error-actions">
       <Button block onClick={retry}>Повторить</Button>
       <Button block variant="secondary" onClick={closeUnavailable}>Вернуться к комплексу</Button>
     </div>}
-    {media === 'ready' && <div className="wk-player__footer">
+    {!mediaError && <div className="wk-player__footer">
       <PlayerNav action={resting ? 'Начать сейчас' : timed ? (run.paused ? 'Продолжить' : 'Пауза') : lastMove && !nextStep ? 'Завершить' : 'Готово'}
         variant={!resting && timed && !run.paused ? 'dark' : 'primary'}
-        onAction={resting ? startNow : timed ? () => setRun(r => ({ ...r, paused: !r.paused })) : complete}
+        disabled={loading} onAction={resting ? startNow : timed ? () => setRun(r => ({ ...r, paused: !r.paused })) : complete}
         onPrev={run.step > 0 || resting ? () => go(resting ? run.step : run.step - 1) : undefined}
         onNext={resting ? startNow : nextStep ? () => go(nextIndex) : skip} />
     </div>}
@@ -1535,7 +1539,7 @@ function TechniqueSheet({ app, id }) {
   const move = Object.values(plans).flatMap(p => p.moves).find(m => m.id === id);
   return <Sheet title="Техника упражнения" scrimClassName="wk-technique__scrim" onClose={() => setSheet(null)} footer={<SheetFooter primary="Понятно" onPrimary={() => setSheet(null)} />}>
     <div className="wk-technique__heading"><h3>{move.name}</h3><p className="wk-secondary-sm">{move.dose}</p></div>
-    <img className="wk-technique__media" src={move.poster} alt={move.name} />
+    <LoadingImage className="wk-technique__media" src={move.poster} alt={move.name} />
     <ol className="wk-technique__steps">{move.steps.map((s, i) => <motion.li key={s} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ ...spring, delay: 0.1 + i * 0.05 }}>{s}</motion.li>)}</ol>
   </Sheet>;
 }

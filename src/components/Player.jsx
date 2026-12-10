@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Icon } from './Icon';
+import { LoadingImage, Shimmer } from './LoadingImage';
 import { Button, IconButton } from './Button';
 import { haptic, pop, spring, tapSmall } from '../motion';
 
@@ -44,7 +45,7 @@ export function NextCard({ label = 'Далее', image, title, dose }) {
   return <AnimatePresence mode="popLayout" initial={false}>
     <motion.div key={title + label} className="wk-next-card" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -10, scale: 0.97 }} transition={spring}>
-      {image && <img src={image} alt="" />}
+      {image && <LoadingImage className="wk-next-card__image" src={image} />}
       <span className="wk-next-card__text"><span className="wk-caption">{label}</span><strong>{title}</strong></span>
       {dose && <span className="wk-next-card__dose">{dose}</span>}
     </motion.div>
@@ -92,11 +93,11 @@ export function TimerRing({ seconds, total, caption, size = 128 }) {
 }
 
 /** Плеер / Навигация — ← main action →. */
-export function PlayerNav({ action, onAction, variant = 'primary', onPrev, onNext }) {
+export function PlayerNav({ action, onAction, variant = 'primary', onPrev, onNext, disabled = false }) {
   return <div className="wk-player-nav">
-    <IconButton icon="arrow-left" label="Предыдущее упражнение" size={52} onClick={onPrev} disabled={!onPrev} />
-    <Button block variant={variant} onClick={onAction}>{action}</Button>
-    <IconButton icon="arrow-right" label="Следующее упражнение" size={52} onClick={onNext} disabled={!onNext} />
+    <IconButton icon="arrow-left" label="Предыдущее упражнение" size={52} onClick={onPrev} disabled={disabled || !onPrev} />
+    <Button block variant={variant} onClick={onAction} disabled={disabled}>{action}</Button>
+    <IconButton icon="arrow-right" label="Следующее упражнение" size={52} onClick={onNext} disabled={disabled || !onNext} />
   </div>;
 }
 
@@ -108,22 +109,15 @@ export function PlayerMedia({ state = 'ready', image, playing = true, alt = '', 
         initial={{ opacity: 0, scale: 1.06 }} animate={playing ? { opacity: 1, scale: [1, 1.025, 1] } : { opacity: 1, scale: 1 }}
         exit={{ opacity: 0 }} transition={playing ? { opacity: { duration: 0.3 }, scale: { duration: 4, repeat: Infinity, ease: 'easeInOut' } } : spring} />}
     </AnimatePresence>
-    {state === 'loading' && <div className="wk-media__status" role="status"><span className="wk-spinner wk-spinner--dark" aria-hidden="true" />Загружаем упражнение</div>}
+    {state === 'loading' && <>
+      <Shimmer className="wk-media__placeholder" />
+      <div className="wk-media__status" role="status">Загружаем иллюстрацию</div>
+    </>}
     {state === 'error' && <div className="wk-media__status" role="alert">
       <span className="wk-media__icon"><Icon name="wifi" size={24} /></span>
       <strong>Не удалось загрузить</strong>
       <span className="wk-caption">Проверьте интернет и попробуйте ещё раз</span>
       {onRetry && <Button size="small" variant="secondary" icon="refresh" onClick={onRetry}>Повторить</Button>}
     </div>}
-  </div>;
-}
-
-/** Плеер / Лист · скелетон */
-export function PlayerSkeleton() {
-  return <div className="wk-skeleton" aria-hidden="true">
-    <span style={{ width: '87%', height: 24 }} />
-    <span style={{ width: '55%', height: 24 }} />
-    <span style={{ width: '100%', height: 60, borderRadius: 18, marginTop: 20 }} />
-    <span style={{ width: '40%', height: 56, borderRadius: 14 }} />
   </div>;
 }

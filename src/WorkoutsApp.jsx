@@ -20,7 +20,7 @@ import { PullToRefresh } from './components/PullToRefresh';
 import { ElasticScroll } from './components/ElasticScroll';
 import { nextWorkIndex, resumeWorkout, workoutCheckpoint } from './resume';
 import { ActionRow, ChoiceChip, ConfirmDialog, DateOption, OptionRow, ScheduleTip, SessionSummary, SettingRow, Sheet, SheetFooter, WeekdayToggle } from './components/Sheet';
-import { addDays, addSession, buildMonth, buildWeek, cancelledSessionsOn, DAY_LIMIT, dismissCancellation, iso, monthGenitive, monthNominative, parse,
+import { addDays, addSession, buildMonth, buildWeek, cancelledSessionsOn, DAY_LIMIT, dismissCancellation, hasScheduleOn, iso, monthGenitive, monthNominative, parse,
   normalizeScheduleCapacity, periodTitle, recordCancellation, removeSession, restoreCancellation, scheduleChange, sessionsOn, startOfWeek, undoDismissedCancellation, weekday, weekdayAccusative, weekdayFull, weekdayShort, weekdayTitle } from './calendar';
 import { covers, focuses, plans, pluralize, stepsFor } from './data';
 import { haptic, spring, swiped } from './motion';
@@ -29,6 +29,17 @@ import { useBackNavigation, useModalFocus } from './navigation';
 const STORAGE = 'wk-state-v1';
 export const emptyState = { schedule: null, history: [], oneOff: {}, cancelled: [], moved: {}, addedSessions: {}, hiddenSessions: [], cancelledSessions: {}, swapped: {}, scheduleVersions: [], reminderUpdates: [], readReminders: [], focus: 'body', minutes: 20, saved: [], welcomed: false };
 const REST = 20;
+
+const isOneOffSheet = sheet => sheet === 'add' || sheet === 'add-reminder' || sheet === 'place';
+
+function needsSchedule(state) {
+  if (!state.schedule?.days?.length) return { title: 'Сначала составьте расписание', caption: 'После этого можно добавить разовое занятие.', label: 'Составить расписание' };
+  return {
+    title: 'План тренировок закончился',
+    caption: 'Выберите дни для нового расписания.',
+    label: 'Составить новое расписание',
+  };
+}
 const scheduleChoices = ['body-20', 'balance-15', 'body-10', 'balance-10'].map(key => plans[key]);
 const pickerArt = { 'body-20': pickerBodyArt, 'body-10': pickerShortArt, 'balance-15': pickerBalanceArt, 'balance-10': pickerBalanceArt };
 const accountScreens = {
@@ -112,11 +123,11 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     if (screen !== 'home' || expanded) setPlanNotice(null);
   }, [screen, expanded]);
   const [initialMonthYear, initialMonth] = initialSelected?.split('-').map(Number) ?? [today.getFullYear(), today.getMonth() + 1];
-  const [sheet, setVisibleSheet] = useState(initialSheet);
+  const [sheet, setVisibleSheet] = useState(() => isOneOffSheet(initialSheet) && !hasScheduleOn(state.schedule, todayKey) ? 'schedule' : initialSheet);
   const moveParent = useRef(initialSheet === 'move');
   function setSheet(next) {
     if (next === 'move' && sheet !== 'move') moveParent.current = sheet === 'manage';
-    setVisibleSheet(next);
+    setVisibleSheet(isOneOffSheet(next) && !hasScheduleOn(state.schedule, todayKey) ? 'schedule' : next);
   }
   const [toast, setToast] = useState(null);
   const [selected, setSelectedRaw] = useState(() => initialSelected ?? (initialScreen === 'month' ? todayKey : null));
@@ -333,6 +344,10 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   }
 
   function pickPlaceDay(key) {
+    if (!hasScheduleOn(state.schedule, todayKey)) {
+      setSheet('schedule');
+      return;
+    }
     setSheet(null);
     go('home');
     setMovedHint(null);
@@ -364,17 +379,27 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     return true;
   }
   function openAdd(day) {
+    if (!hasScheduleOn(state.schedule, todayKey)) {
+      setMoving(null);
+      setSheet('schedule');
+      return;
+    }
     if (day < todayKey || sessionsOn(state, parse(day), today).length >= DAY_LIMIT) return;
     setTarget({ day });
     setSheet('add');
   }
   function commitExtra(day, key, reminder) {
+    if (!hasScheduleOn(state.schedule, todayKey)) {
+      setMoving(null);
+      setSheet('schedule');
+      return;
+    }
     if (day < todayKey || sessionsOn(state, parse(day), today).length >= DAY_LIMIT) {
       notify('Для этого дня нельзя добавить занятие');
       return;
     }
     const id = 'one-off:' + crypto.randomUUID();
-    setState(s => sessionsOn(s, parse(day), today).length < DAY_LIMIT
+    setState(s => hasScheduleOn(s.schedule, todayKey) && sessionsOn(s, parse(day), today).length < DAY_LIMIT
       ? addSession(s, day, { id, key, oneOff: true, reminder })
       : s);
     if (screen !== 'home' || moving?.placeKey) home();
@@ -410,7 +435,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     if (sheet) {
       if (sheet === 'pause') setRun(current => ({ ...current, paused: false }));
       if (sheet === 'start-limits') setPendingRun(null);
-      const parent = sheet === 'move' && moveParent.current ? 'manage' : { replace: 'manage', 'reminder-mode': 'schedule', 'add-plan': 'add', 'add-reminder': 'add' }[sheet];
+      const parent = sheet === 'move' && moveParent.current ? 'manage' : { replace: 'manage', 'reminder-mode': 'schedule', 'add-reminder': 'add' }[sheet];
       if (sheet === 'schedule') draft.current = null;
       setSheet(parent ?? null);
       return;
@@ -454,7 +479,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
           {sheet === 'replace' && <ReplaceSheet key="replace" app={app} />}
           {sheet === 'place' && <PlaceSheet key="place" app={app} />}
           {sheet === 'confirm-cancel' && <CancelDialog key="confirm-cancel" app={app} />}
-          {(sheet === 'add' || sheet === 'add-reminder' || sheet === 'add-plan') && <AddSessionSheet key="add" app={app} />}
+          {(sheet === 'add' || sheet === 'add-reminder') && <AddSessionSheet key="add" app={app} />}
           {sheet === 'sort' && <SortSheet key="sort" app={app} />}
           {sheet === 'collection-help' && <Sheet key="collection-help" title="Как выбрать комплекс" onClose={() => setSheet(null)}
             footer={<SheetFooter primary="Понятно" onPrimary={() => setSheet(null)} />}>
@@ -526,7 +551,7 @@ function Home({ app }) {
   const noticeId = useId();
   const planPhase = app.expanded || !state.schedule || !planNotice ? null : reduceMotion ? 'docked' : planNotice;
   const advancePlanNotice = () => setPlanNotice(current => current === planPhase ? (current === 'progress' ? 'success' : 'docked') : current);
-  const hasPlan = Boolean(state.schedule?.days?.length);
+  const hasPlan = hasScheduleOn(state.schedule, todayKey);
   const hadCancellationToday = Boolean(cancelledOn(state, todayKey));
   const sel = week.some(day => day.key === selected) ? selected : week.find(day => day.today)?.key ?? week[weekday(today)].key;
   const showToday = Boolean(selected) || weekOffset !== 0;
@@ -557,7 +582,7 @@ function Home({ app }) {
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div key={sel === todayKey ? 'today' : sel} className="wk-home__day" initial={{ opacity: 0, x: weekDir >= 0 ? 24 : -24 }} animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, scale: 0.98 }} transition={spring}>
-                {sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} hasPlan={hasPlan} />
+                {sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} />
                   : (hasPlan || hadCancellationToday || app.todaysSessions.length > 0) ? <TodayWithPlan app={app} planSaved={planPhase === 'docked'} /> : <TodayWithoutPlan app={app} />}
               </motion.div>
             </AnimatePresence>
@@ -572,10 +597,13 @@ function Home({ app }) {
 }
 
 function TodayWithoutPlan({ app }) {
-  const { go, setSheet, openAdd, todayKey } = app;
+  const { go, setSheet, state } = app;
+  const expired = Boolean(state.schedule?.days?.length);
+  const setup = needsSchedule(state);
   return <>
-    <PlanStartCard image={covers.body} title="Начните с трёх тренировок в неделю" description="20 минут дома, без инвентаря"
-      onSetup={() => setSheet('schedule')} onOneOff={() => openAdd(todayKey)} />
+    <PlanStartCard image={covers.body} title={expired ? setup.title : 'Начните с трёх тренировок в неделю'}
+      description={expired ? setup.caption : '20 минут дома, без инвентаря'}
+      setupLabel={setup.label} onSetup={() => setSheet('schedule')} />
     <div className="wk-card wk-group">
       <ListRow icon="grid" title="Подборки тренировок" caption="По времени и типу занятия" onClick={() => go('explore')} />
     </div>
@@ -613,10 +641,10 @@ function WorkoutRow({ app, session, tone, overline, action, onClick, resume = tr
   </div>;
 }
 
-function SessionMenu({ session, onClick }) {
+function SessionMenu({ session, onClick, compact = false }) {
   const missed = session.status === 'missed';
   const label = (missed ? 'Перенести занятие: ' : 'Управлять занятием: ') + plans[session.key].title;
-  return <IconButton icon={missed ? 'calendar' : 'more'} label={label} size={44} onClick={onClick} />;
+  return <IconButton icon={missed ? 'calendar' : 'more'} label={label} size={compact ? 40 : 44} corner={compact ? 'rounded' : 'pill'} onClick={onClick} />;
 }
 
 function HomeLinks({ app, compact = false }) {
@@ -656,8 +684,9 @@ function TodayWithPlan({ app, planSaved }) {
   const featured = first;
   const primaryResume = featured ? null : todaysSessions.find(session => resumeWorkout(session.entry));
   const cancelledItems = cancelledSessionsOn(state, todayKey);
-  const addToday = todaysSessions.length < DAY_LIMIT && <Button variant="secondary" size="medium" block icon="plus" onClick={() => openAdd(todayKey)}>
-    {todaysSessions.length ? 'Добавить ещё занятие' : 'Добавить занятие'}
+  const canAdd = hasScheduleOn(state.schedule, todayKey);
+  const addToday = (todaysSessions.length < DAY_LIMIT || !canAdd) && <Button variant="secondary" size="medium" block icon={canAdd ? 'plus' : undefined} onClick={() => openAdd(todayKey)}>
+    {canAdd ? (todaysSessions.length ? 'Добавить ещё занятие' : 'Добавить занятие') : needsSchedule(state).label}
   </Button>;
   const p = first && plans[first.key];
   const multiple = todaysSessions.length > 1;
@@ -694,11 +723,13 @@ function TodayWithPlan({ app, planSaved }) {
   </>;
 }
 
-function SelectedDay({ app, date, hasPlan }) {
+function SelectedDay({ app, date }) {
   const { state, today, todayKey, todaysSessions, setSheet, setTarget, manageSession, showWeekDay, openAdd } = app;
   const day = iso(date);
   const sessions = sessionsOn(state, date, today);
   const past = day < todayKey;
+  const canAdd = hasScheduleOn(state.schedule, todayKey);
+  const setup = !past && !canAdd ? needsSchedule(state) : null;
   const firstToday = todaysSessions.find(session => session.status === 'planned');
   const missed = sessions.filter(session => session.status === 'missed');
   const scheduled = sessions.filter(session => session.status === 'planned');
@@ -710,9 +741,9 @@ function SelectedDay({ app, date, hasPlan }) {
   const moveMissed = () => { setTarget({ day, ids: missed.map(session => session.id) }); setSheet('move'); };
 
   return <>
-    {!sessions.length ? <DayCard title={title} onEdit={edit} tag={dayMonth(date) + ' · без тренировки'}
-      caption={hasPlan ? 'Обычные дни занятий · ' + daysWords(state.schedule.days) : 'Расписание ещё не составлено'}>
-      {!past && <Button variant="secondary" block onClick={() => openAdd(day)}>Добавить занятие</Button>}
+    {!sessions.length ? <DayCard title={setup?.title ?? title} onEdit={setup ? undefined : edit} tag={dayMonth(date) + ' · без тренировки'}
+      caption={setup?.caption ?? (canAdd ? 'Обычные дни занятий · ' + daysWords(state.schedule.days) : 'Нет занятия на этот день')}>
+      {!past && <Button variant={setup ? 'primary' : 'secondary'} block onClick={() => openAdd(day)}>{setup?.label ?? 'Добавить занятие'}</Button>}
       {toToday && <><hr className="wk-divider" />{toToday}</>}
     </DayCard> : <section className="wk-section wk-section--sessions">
       <div className="wk-section__head"><h2>{title}</h2>
@@ -727,7 +758,9 @@ function SelectedDay({ app, date, hasPlan }) {
       {missed.length > 0 && <Button variant="secondary" block onClick={moveMissed}>
         {missed.length === 1 ? 'Перенести на другой день' : missed.length === 2 ? 'Перенести оба занятия' : 'Перенести все занятия'}
       </Button>}
-      {!past && sessions.length < DAY_LIMIT && <Button block size="medium" variant="secondary" onClick={() => openAdd(day)}>Добавить ещё занятие</Button>}
+      {!past && (setup || sessions.length < DAY_LIMIT) && <Button block size="medium" variant="secondary" onClick={() => openAdd(day)}>
+        {setup?.label ?? 'Добавить ещё занятие'}
+      </Button>}
     </section>}
     <CancelledBlock app={app} day={day} />
     {sessions.length > 0 && toToday && <div className="wk-card wk-group">{toToday}</div>}
@@ -756,7 +789,9 @@ function MonthLayer({ app }) {
   const next = sel === todayKey ? sessions.find(session => session.status === 'planned') : null;
   const resume = single && resumeWorkout(single.entry);
   const mayStart = single && (single.status === 'planned' && sel === todayKey || single.status === 'missed');
-  const mayAdd = sel >= todayKey && sessions.length < DAY_LIMIT;
+  const hasPlan = hasScheduleOn(state.schedule, todayKey);
+  const mayAdd = hasPlan && sel >= todayKey && sessions.length < DAY_LIMIT;
+  const setup = !hasPlan && sel >= todayKey ? needsSchedule(state) : null;
   const cancelled = cancelledItems.length > 0;
   const placeKey = moving?.placeKey;
   const page = d => {
@@ -784,7 +819,7 @@ function MonthLayer({ app }) {
   }
   return <motion.div ref={modal} role="dialog" aria-modal={active || undefined} aria-label="Календарь на месяц"
     inert={!active} aria-hidden={!active || undefined} tabIndex={-1}
-    className="wk-month-layer" style={{ '--wk-month-rows': weeks.length }} data-moving={Boolean(moving) || undefined} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+    className="wk-month-layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
     <div className="wk-month-layer__backdrop" onClick={closeMonth} aria-hidden="true" />
     <motion.div className="wk-month-bar" initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={spring}>
       <IconButton icon="close" label="Свернуть календарь" variant="surface" onClick={closeMonth} />
@@ -797,37 +832,40 @@ function MonthLayer({ app }) {
         }
       }} />
     </motion.div>
-    <AnimatePresence>{moving && <ModeBanner key="banner" onCancel={placeKey ? closeMonth : () => setMoving(null)}>
-      {placeKey ? 'Выберите день для занятия' : 'Выберите новый день для занятия ' + dayMonth(parse(moving.day))}
-    </ModeBanner>}</AnimatePresence>
-    <motion.div className="wk-month-card" style={{ originY: 0 }} initial={{ opacity: 0, y: -40, scaleY: 0.6 }} animate={{ opacity: 1, y: 0, scaleY: 1 }}
-      exit={{ opacity: 0, y: -40, scaleY: 0.6 }} transition={spring}>
-      <MonthCalendar title={monthNominative[base.getMonth()] + ' ' + base.getFullYear()} weeks={weeks} selected={sel} onSelect={pick} direction={monthDir}
-        attention={movedHint && { day: movedHint.day, text: 'Перенесли с ' + dayMonth(parse(movedHint.from)) + ' на ' + dayMonth(parse(movedHint.day)) }}
-        onPrev={monthOffset > -6 ? () => page(-1) : undefined} onNext={monthOffset < 12 ? () => page(1) : undefined} />
-      <motion.div className="wk-month-card__handle" style={{ touchAction: 'none' }}
-        onPanEnd={(_, info) => { if (info.offset.y < -50 || info.velocity.y < -400) { haptic.tap(); closeMonth(); } }}>
-        <CalendarHandle expanded onClick={closeMonth} />
+    <ElasticScroll className="wk-month-layer__scroll" contentClassName="wk-month-layer__content">
+      <AnimatePresence>{moving && <ModeBanner key="banner" onCancel={placeKey ? closeMonth : () => setMoving(null)}>
+        {placeKey ? 'Выберите день для занятия' : 'Выберите новый день для занятия ' + dayMonth(parse(moving.day))}
+      </ModeBanner>}</AnimatePresence>
+      <motion.div className="wk-month-card" style={{ originY: 0 }} initial={{ opacity: 0, y: -40, scaleY: 0.6 }} animate={{ opacity: 1, y: 0, scaleY: 1 }}
+        exit={{ opacity: 0, y: -40, scaleY: 0.6 }} transition={spring}>
+        <MonthCalendar title={monthNominative[base.getMonth()] + ' ' + base.getFullYear()} weeks={weeks} selected={sel} onSelect={pick} direction={monthDir}
+          attention={movedHint && { day: movedHint.day, text: 'Перенесли с ' + dayMonth(parse(movedHint.from)) + ' на ' + dayMonth(parse(movedHint.day)) }}
+          onPrev={monthOffset > -6 ? () => page(-1) : undefined} onNext={monthOffset < 12 ? () => page(1) : undefined} />
+        <motion.div className="wk-month-card__handle" style={{ touchAction: 'none' }}
+          onPanEnd={(_, info) => { if (info.offset.y < -50 || info.velocity.y < -400) { haptic.tap(); closeMonth(); } }}>
+          <CalendarHandle expanded onClick={closeMonth} />
+        </motion.div>
       </motion.div>
-    </motion.div>
-    <ElasticScroll className="wk-month-layer__day" contentClassName="wk-month-layer__dock">
-      {moving ? moving.to && <div className="wk-day-dock wk-move-confirm">
-        {moving.count > 0 && <p className="wk-move-warning">На этот день уже запланировано {countLabel(moving.count)}.</p>}
-        {placeKey ? <Button block onClick={() => placeComplex(placeKey, moving.to)}>Добавить на {moving.to === todayKey ? 'сегодня' : dayMonth(parse(moving.to))}</Button>
-          : <Button block onClick={() => moveSessions(moving, moving.to)}>Перенести на {dayMonth(parse(moving.to))}</Button>}
-      </div> : <div className="wk-month-layer__sessions"><DayDock dayKey={sel} variant={first?.status ?? 'free'} dateLabel={shortDate(selDate) + (sel === todayKey ? ' · сегодня' : '')}
-        title="Свободный день"
-        caption={cancelled ? 'Остальные занятия остаются в расписании' : 'Можно добавить разовое занятие'}
-        iconActions={iconActions}
-        onStart={mayStart && !resume ? () => startSession(app, single) : undefined}
-        onResume={resume ? () => app.resumeRun({ ...single.entry, sessionId: single.id }) : undefined}
-        onAdd={mayAdd ? () => openAdd(sel) : undefined}>
-        {first && <div className="wk-session-stack">
-          {sessions.map(session => <WorkoutRow key={session.id} app={app} session={session} resume={false}
-            action={session.status === 'planned' || session.status === 'missed' || iconActions && resumeWorkout(session.entry)
-              ? <MonthSessionActions app={app} session={session} compact={iconActions} next={session === next} /> : undefined} />)}
-        </div>}
-      </DayDock><CancelledBlock app={app} day={sel} items={cancelledItems} /></div>}
+      <div className="wk-month-layer__day">
+        {moving ? moving.to && <div className="wk-day-dock wk-move-confirm">
+          {moving.count > 0 && <p className="wk-move-warning">На этот день уже запланировано {countLabel(moving.count)}.</p>}
+          {placeKey ? <Button block onClick={() => placeComplex(placeKey, moving.to)}>Добавить на {moving.to === todayKey ? 'сегодня' : dayMonth(parse(moving.to))}</Button>
+            : <Button block onClick={() => moveSessions(moving, moving.to)}>Перенести на {dayMonth(parse(moving.to))}</Button>}
+        </div> : <div className="wk-month-layer__sessions"><DayDock dayKey={sel} variant={first?.status ?? 'free'} dateLabel={shortDate(selDate) + (sel === todayKey ? ' · сегодня' : '')}
+          title={setup?.title ?? 'Свободный день'}
+          caption={setup?.caption ?? (cancelled ? 'Остальные занятия остаются в расписании' : hasPlan && sel >= todayKey ? 'Можно добавить разовое занятие' : 'На этот день занятий нет')}
+          iconActions={iconActions}
+          onStart={mayStart && !resume ? () => startSession(app, single) : undefined}
+          onResume={resume ? () => app.resumeRun({ ...single.entry, sessionId: single.id }) : undefined}
+          onAdd={mayAdd ? () => openAdd(sel) : undefined}
+          setupLabel={setup?.label} onSetup={setup ? () => openAdd(sel) : undefined}>
+          {first && <div className="wk-session-stack">
+            {sessions.map(session => <WorkoutRow key={session.id} app={app} session={session} resume={false}
+              action={session.status === 'planned' || session.status === 'missed' || iconActions && resumeWorkout(session.entry)
+                ? <MonthSessionActions app={app} session={session} compact={iconActions} next={session === next} /> : undefined} />)}
+          </div>}
+        </DayDock><CancelledBlock app={app} day={sel} items={cancelledItems} /></div>}
+      </div>
     </ElasticScroll>
   </motion.div>;
 }
@@ -838,12 +876,10 @@ function MonthSessionActions({ app, session, compact, next }) {
   const canManage = session.status === 'planned' || session.status === 'missed';
   if (!(resume || canStart || canManage)) return null;
   return <div className="wk-session-actions">
-    {(resume || canStart) && <Button variant="secondary" size="compact"
-      aria-label={(resume ? 'Продолжить тренировку: ' : 'Начать тренировку: ') + plans[session.key].title}
-      onClick={() => resume ? app.resumeRun({ ...session.entry, sessionId: session.id }) : startSession(app, session)}>
-      {resume ? 'Продолжить' : session.status === 'missed' ? 'Сделать' : 'Начать'}
-    </Button>}
-    {canManage && <SessionMenu session={session} onClick={() => app.manageSession(session, session.status === 'missed' ? 'move' : 'manage')} />}
+    {(resume || canStart) && <IconButton icon={resume ? 'arrow-right' : 'play'} size={40} corner="rounded"
+      label={(resume ? 'Продолжить тренировку: ' : 'Начать тренировку: ') + plans[session.key].title}
+      onClick={() => resume ? app.resumeRun({ ...session.entry, sessionId: session.id }) : startSession(app, session)} />}
+    {canManage && <SessionMenu session={session} compact={compact} onClick={() => app.manageSession(session, session.status === 'missed' ? 'move' : 'manage')} />}
   </div>;
 }
 
@@ -883,7 +919,9 @@ function Complex({ app }) {
     </ElasticScroll>
     <div className="wk-sticky-cta">
       {view?.forSchedule ? <Button block onClick={() => app.chooseScheduleComplex(p.key)}>Выбрать для расписания</Button>
-        : catalog ? <Button block icon="calendar" onClick={() => setSheet('place')}>Добавить в календарь</Button>
+        : catalog ? hasScheduleOn(state.schedule, app.todayKey)
+          ? <Button block icon="calendar" onClick={() => setSheet('place')}>Добавить в календарь</Button>
+          : <Button block onClick={() => { app.draft.current = { planKey: p.key }; setSheet('schedule'); }}>{needsSchedule(state).label}</Button>
         : future ? <Button block onClick={() => app.manageSession(session)}>Управлять занятием</Button>
         : resumeEntry ? <Button block onClick={() => app.resumeRun({ ...session.entry, sessionId: session.id })}>Продолжить тренировку</Button>
           : <Button block onClick={() => session?.status === 'done' ? startRun(p.key) : startRun(p.key, view?.day ?? undefined, null, view?.sessionId)}>
@@ -1100,13 +1138,14 @@ function Result({ app }) {
 
 function ScheduleSheet({ app }) {
   const { state, setState, today, sheet, setSheet, notify, draft, pickerDraft, go } = app;
+  const editing = hasScheduleOn(state.schedule, app.todayKey);
   const plan = plans[draft.current?.planKey ?? state.schedule?.key] ?? app.plan;
   const [days, setDays] = useState(draft.current?.days ?? state.schedule?.days ?? [weekday(today)]);
   const [touched, setTouched] = useState(Boolean(state.schedule || draft.current));
   const nested = sheet === 'reminder-mode';
   const toggle = d => { setTouched(true); setDays(ds => ds.includes(d) ? ds.filter(x => x !== d) : [...ds, d]); };
   const close = () => { draft.current = null; setSheet(null); };
-  const schedule = { days: days.slice().sort(), key: plan.key };
+  const schedule = { days: days.slice().sort(), key: plan.key, ...(editing && state.schedule.endDate ? { endDate: state.schedule.endDate } : {}) };
   const { conflicts } = scheduleChange(state, schedule, today);
   const save = () => {
     if (!days.length || conflicts.length) return;
@@ -1116,7 +1155,7 @@ function ScheduleSheet({ app }) {
       return { ...result.next, focus: plan.focus, minutes: plan.minutes };
     });
     close(); haptic.success();
-    if (state.schedule) notify('Расписание сохранено: ' + daysLabel(days));
+    if (editing) notify('Расписание сохранено: ' + daysLabel(days));
     else {
       if (app.expanded) app.closeMonth();
       if (app.screen !== 'home') app.home();
@@ -1129,14 +1168,14 @@ function ScheduleSheet({ app }) {
   };
   return <Sheet title={nested ? 'Напоминания' : 'Расписание'} onClose={close} divider={false}
     onBack={nested ? () => setSheet('schedule') : undefined} footer={!nested && <SheetFooter
-      primary={state.schedule ? 'Сохранить изменения' : 'Сохранить расписание'} onPrimary={save} disabled={!days.length || conflicts.length > 0} />}>
+      primary={editing ? 'Сохранить изменения' : 'Сохранить расписание'} onPrimary={save} disabled={!days.length || conflicts.length > 0} />}>
     {nested ? <>
       <div className="wk-sheet-section"><h3>Когда напомнить?</h3><p className="wk-secondary-sm">Напоминания появятся в разделе «Уведомления». Настройка «Не напоминать» действует на все занятия.</p></div>
       <ReminderModeOptions detailed selected={reminderMode(state).id} onSelect={selectMode} />
     </> : <>
       <div className="wk-sheet-section">
         <h3>В какие дни занимаемся?</h3>
-        <p className="wk-secondary-sm">{state.schedule
+        <p className="wk-secondary-sm">{editing
           ? 'Сейчас ' + state.schedule.days.length + ' ' + pluralize(state.schedule.days.length, 'день', 'дня', 'дней') + ' в неделю: ' + daysWords(state.schedule.days) + '. Изменения начнутся со следующего занятия.'
           : 'Рекомендуем 2–3 дня с перерывом между ними.'}</p>
       </div>
@@ -1183,6 +1222,7 @@ function collectionResults(app, sort = app.sort) {
   const { exploreFilter, state } = app;
   const compare = sorts.find(item => item.id === sort).compare;
   return scheduleChoices.filter(p => exploreFilter === 10 ? p.minutes <= 10
+    : exploreFilter === 'long' ? p.minutes >= 15 && p.minutes <= 20
     : !exploreFilter || p.focus === exploreFilter)
     .sort((a, b) => compare(a, b, state.saved) || a.minutes - b.minutes || b.focus.localeCompare(a.focus));
 }
@@ -1192,22 +1232,24 @@ const collectionCount = n => n + ' ' + pluralize(n, 'комплекс', 'ком�
 function Explore({ app }) {
   const { back, go, setSheet, exploreFilter, setExploreFilter, sort, openComplex } = app;
   const results = collectionResults(app);
-  const filters = [[null, 'Все'], [10, 'До 10 мин'], ['balance', 'Баланс'], ['body', 'Всё тело']];
+  const filters = [[null, 'Все'], [10, 'До 10 мин'], ['long', '15–20 мин'], ['body', 'Всё тело'], ['balance', 'Баланс']];
   return <Screen app={app} className="wk-screen--account" onBack={back}>
     <ScreenHeader title="Подборки тренировок" onBack={back} action={
-      <IconButton icon="heart" variant="plain" size={40} label="Сохранённые комплексы" onClick={() => go('saved')} />
+      <IconButton icon="heart" variant="plain" label="Сохранённые комплексы" onClick={() => go('saved')} />
     } />
     <div className="wk-explore-filters" role="group" aria-label="Фильтры подборок">
-      <button type="button" className="wk-explore-filter wk-explore-filter--sort" onClick={() => setSheet('sort')} aria-haspopup="dialog">
-        <Icon name="sort" size={20} />{sorts.find(item => item.id === sort).label}
-      </button>
-      <span className="wk-explore-filters__divider" aria-hidden="true" />
       {filters.map(([id, label]) => <button type="button" key={id ?? 'all'} className="wk-explore-filter" aria-pressed={exploreFilter === id}
         onClick={() => setExploreFilter(id)}>{label}</button>)}
     </div>
     <ElasticScroll className="wk-screen__scroll" contentClassName="wk-explore__content">
       <section className="wk-section">
-        <div className="wk-section__head"><h2>{collectionCount(results.length)}</h2></div>
+        <div className="wk-section__head wk-explore__results-header">
+          <h2 aria-live="polite">{collectionCount(results.length)}</h2>
+          <button type="button" className="wk-explore-filter wk-explore-filter--sort" onClick={() => setSheet('sort')}
+            aria-haspopup="dialog" aria-label={'Сортировка: ' + sorts.find(item => item.id === sort).label}>
+            <Icon name="sort" size={20} />Сортировка
+          </button>
+        </div>
         {results.map(p => <CollectionCard key={p.key} image={p.thumb} title={p.title} caption={p.meta} right={p.focus === 'balance'}
           onClick={() => openComplex(p.key, null, null, false, 'catalog')} />)}
       </section>
@@ -1260,13 +1302,11 @@ function AddSessionSheet({ app }) {
   const now = day === todayKey;
   const existing = sessionsOn(state, date, today);
   const current = existing[0] && plans[existing[0].key];
-  const single = now && !current && !state.schedule;
   const [focus, setFocus] = useState(now && current?.focus === 'body' ? 'balance' : app.plan.focus);
-  const [short, setShort] = useState(single && app.plan.minutes === 10);
+  const [short, setShort] = useState(false);
   const [reminder, setReminder] = useState(now && current ? '19:00' : '09:00');
   const full = scheduleChoices.find(item => item.focus === focus);
   const plan = short ? plans[focus + '-10'] : full;
-  const selectingPlan = sheet === 'add-plan';
   const nested = sheet === 'add-reminder';
   const remindersOff = reminderMode(state).id === 'off';
   const repeat = now && current;
@@ -1275,27 +1315,18 @@ function AddSessionSheet({ app }) {
     : item);
   if (now && current?.focus === 'body') options.reverse();
   const close = () => setSheet(null);
-  const title = single ? 'Разовое занятие' : now ? (current ? 'Ещё одно занятие' : 'Занятие на сегодня') : 'Занятие на ' + dayMonth(date);
-  return <Sheet title={nested ? 'Напоминание' : selectingPlan ? 'Подобрать комплекс' : title} onClose={close}
-    onBack={nested || selectingPlan ? () => setSheet('add') : undefined} divider={false}
-    footer={!nested && <SheetFooter primary={selectingPlan ? 'Выбрать комплекс' : single ? 'Добавить занятие' : 'Добавить на ' + (now ? 'сегодня' : dayMonth(date))}
-      disabled={existing.length >= DAY_LIMIT} onPrimary={() => selectingPlan ? setSheet('add') : commitExtra(day, plan.key, reminder)} />}>
+  const title = now ? (current ? 'Ещё одно занятие' : 'Занятие на сегодня') : 'Занятие на ' + dayMonth(date);
+  return <Sheet title={nested ? 'Напоминание' : title} onClose={close}
+    onBack={nested ? () => setSheet('add') : undefined} divider={false}
+    footer={!nested && <SheetFooter primary={'Добавить на ' + (now ? 'сегодня' : dayMonth(date))}
+      disabled={existing.length >= DAY_LIMIT} onPrimary={() => commitExtra(day, plan.key, reminder)} />}>
     {nested ? <>
       <div className="wk-sheet-section"><h3>Когда напомнить?</h3></div>
       <SheetChoices options={remindersForExtra} selected={reminder} onSelect={value => { setReminder(value); setSheet('add'); }} />
-    </> : single && !selectingPlan ? <>
-      <div className="wk-sheet-section"><h3>Занятие на {dayMonth(date)}, {weekdayFull[weekday(date)]}</h3>
-        <p className="wk-secondary-sm">Только на этот день. Недельный план не изменится.</p>
-      </div>
-      <div>
-        <SettingRow label="Комплекс" value={plan.title + ' · ' + plan.minutes + ' мин'} icon="body" onClick={() => setSheet('add-plan')} />
-        <SettingRow label="Напоминание" trailing={remindersOff ? 'none' : 'chevron'} value={remindersOff ? 'Выключены в настройках' : remindersForExtra.find(option => option.id === reminder).label}
-          icon="profile-bell" onClick={remindersOff ? undefined : () => setSheet('add-reminder')} divider={false} />
-      </div>
     </> : <>
       <div className="wk-sheet-section">
-        <h3>{selectingPlan ? 'Что хотите потренировать?' : now ? 'Что добавим на сегодня?' : 'Что потренируем?'}</h3>
-        <p className="wk-secondary-sm">{selectingPlan ? 'Все комплексы — дома и без инвентаря' : current ? 'Уже есть: ' + existing.map(item => plans[item.key].title + ' · ' + plans[item.key].minutes + ' мин').join(', ')
+        <h3>{now ? 'Что добавим на сегодня?' : 'Что потренируем?'}</h3>
+        <p className="wk-secondary-sm">{current ? 'Уже есть: ' + existing.map(item => plans[item.key].title + ' · ' + plans[item.key].minutes + ' мин').join(', ')
           : now ? 'Разовое занятие на сегодня' : 'Только ' + weekdayAccusative[weekday(date)] + ' — недельный план не изменится'}</p>
       </div>
       <SheetChoices options={options} selected={focus} onSelect={setFocus} />
@@ -1304,8 +1335,8 @@ function AddSessionSheet({ app }) {
         <button type="button" aria-pressed={short} onClick={() => { haptic.select(); setShort(true); }}>10 минут</button>
         <button type="button" aria-pressed={!short} onClick={() => { haptic.select(); setShort(false); }}>{full.minutes} минут</button>
       </div>
-      {!selectingPlan && <SettingRow label="Напоминание" trailing={remindersOff ? 'none' : 'chevron'} value={remindersOff ? 'Выключены в настройках' : reminder === 'off' ? 'Не напоминать' : (now ? 'Сегодня' : dayMonth(date)) + ' в ' + reminderTime(reminder)}
-        icon="profile-bell" onClick={remindersOff ? undefined : () => setSheet('add-reminder')} divider={false} />}
+      <SettingRow label="Напоминание" trailing={remindersOff ? 'none' : 'chevron'} value={remindersOff ? 'Выключены в настройках' : reminder === 'off' ? 'Не напоминать' : (now ? 'Сегодня' : dayMonth(date)) + ' в ' + reminderTime(reminder)}
+        icon="profile-bell" onClick={remindersOff ? undefined : () => setSheet('add-reminder')} divider={false} />
     </>}
   </Sheet>;
 }

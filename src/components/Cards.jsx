@@ -8,7 +8,7 @@ import { weekdayTitle } from '../calendar';
 import { haptic, pop, spring } from '../motion';
 
 /** Карточка / Старт плана — the cover itself shows what to do: an example week. */
-export function PlanStartCard({ image, tag = 'Для новичков', title, description, exampleDays = [0, 2, 4], onSetup, onOneOff }) {
+export function PlanStartCard({ image, tag = 'Для новичков', title, description, exampleDays = [0, 2, 4], setupLabel = 'Составить расписание', onSetup }) {
   return <motion.article className="wk-plan-start" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
     <div className="wk-plan-start__cover" style={{ backgroundImage: `url(${image})` }}>
       {tag && <span className="wk-tag"><Icon name="sparkles" size={16} />{tag}</span>}
@@ -24,8 +24,7 @@ export function PlanStartCard({ image, tag = 'Для новичков', title, d
       <h3 className="wk-title-lg">{title}</h3>
       <p className="wk-secondary">{description}</p>
       <div className="wk-stack-4">
-        <Button block onClick={onSetup}>Составить расписание</Button>
-        {onOneOff && <Button block variant="tertiary" onClick={onOneOff}>Начать разовое занятие</Button>}
+        <Button block onClick={onSetup}>{setupLabel}</Button>
       </div>
     </div>
   </motion.article>;

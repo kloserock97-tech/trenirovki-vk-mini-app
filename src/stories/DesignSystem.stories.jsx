@@ -5,6 +5,7 @@ const colors = [
   ['Текст', [['Основной', '--wk-text-primary'], ['Вторичный', '--wk-text-secondary'], ['Третичный', '--wk-text-tertiary'], ['Акцент', '--wk-text-accent'], ['Заголовок карточки', '--wk-text-card-title']]],
   ['Фон', [['Экран', '--wk-bg-screen'], ['Поверхность', '--wk-bg-surface'], ['Вторичный', '--wk-bg-secondary'], ['Инверсный', '--wk-bg-inverse'], ['Подложка изображения', '--wk-bg-image'], ['Календарь · занятие', '--wk-calendar-planned']]],
   ['Акцент', [['Основной (VK)', '--wk-accent'], ['Мягкий', '--wk-accent-soft'], ['Градиент · сегодня', '--wk-accent-gradient']]],
+  ['Действия', [['Основное', '--wk-action-primary'], ['Основное · наведение', '--wk-action-primary-hover'], ['Удаление или отмена', '--wk-action-destructive']]],
   ['Границы', [['Разделитель', '--wk-border-divider'], ['Контур', '--wk-border-outline'], ['Карточка · разделитель', '--wk-card-divider']]],
   ['Статусы', [['Выполнено', '--wk-status-done'], ['Выполнено · мягкий', '--wk-status-done-soft'], ['Частично', '--wk-status-partial'], ['Частично · мягкий', '--wk-status-partial-soft'], ['Пропуск', '--wk-status-missed'], ['Пропуск · мягкий', '--wk-status-missed-soft']]],
 ];
@@ -19,7 +20,8 @@ const type = [
 ];
 const spacing = [['Поле экрана', '--wk-space-screen'], ['Между разделами', '--wk-space-section'], ['Заголовок и контент', '--wk-space-title'],
   ['Между чипами', '--wk-space-chips'], ['Внутри строки', '--wk-space-row'], ['Поле карточки', '--wk-space-card']];
-const radii = [['Чип', '--wk-radius-chip'], ['Контрол', '--wk-radius-control'], ['Карточка', '--wk-radius-card'], ['Шторка', '--wk-radius-sheet'], ['Пилюля', '--wk-radius-pill']];
+const radii = [['Малая кнопка', '--wk-radius-button-small'], ['Средняя кнопка', '--wk-radius-button-medium'], ['Большая кнопка', '--wk-radius-button-large'],
+  ['Чип', '--wk-radius-chip'], ['Контрол', '--wk-radius-control'], ['Карточка', '--wk-radius-card'], ['Шторка', '--wk-radius-sheet'], ['Пилюля', '--wk-radius-pill']];
 
 function Colors() {
   return <>{colors.map(([group, items]) => <Gallery key={group} title={group} columns={6}>

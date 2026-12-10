@@ -1,5 +1,5 @@
 import { CancelledList, SessionRow } from '../components/Cards';
-import { Button, IconButton } from '../components/Button';
+import { IconButton } from '../components/Button';
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { CalendarHandle, CalendarLegend, DateChip, DayDock, ModeBanner, MonthCalendar, WeekStrip } from '../components/Calendar';
@@ -96,16 +96,21 @@ export const Dock = {
           <div className="wk-session-stack">
             <SessionRow image={covers.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onClick={() => {}}
               action={<div className="wk-session-actions">
-                <Button size="compact" variant="secondary">Начать</Button><IconButton icon="more" label="Управлять занятием" />
+                <IconButton icon="play" size={40} corner="rounded" label="Начать тренировку" />
+                <IconButton icon="more" size={40} corner="rounded" label="Управлять занятием" />
               </div>} />
             <SessionRow image={plans['balance-15'].thumb} overline="Сегодня · вечером, в 19:00" title="Подвижность и баланс" caption="15 мин · 4 упражнения" onClick={() => {}}
-              action={<IconButton icon="more" label="Управлять занятием" />} />
+              action={<IconButton icon="more" size={40} corner="rounded" label="Управлять занятием" />} />
           </div>
         </DayDock>
         <CancelledList items={[{ id: 'one', image: plans['body-10'].thumb, title: 'Занятие на всё тело', caption: '10 мин', onRestore: () => {}, onDelete: () => {} }]} />
       </div>
     </Specimen>
     <Specimen label="Свободный день" surface="none" width={360}><DayDock variant="free" dateLabel="Сб, 5 декабря" title="Нет занятия" caption="День отдыха" /></Specimen>
+    <Specimen label="До составления расписания" surface="none" width={360}>
+      <DayDock variant="free" dateLabel="Сб, 5 декабря" title="Сначала составьте расписание"
+        caption="После этого можно добавить разовое занятие." setupLabel="Составить расписание" onSetup={() => {}} />
+    </Specimen>
     <Specimen label="Пропущено" surface="none" width={360}><DayDock variant="missed" dateLabel="Пт, 27 ноября" title="Занятие на всё тело" caption="Пропущено · 20 мин" image={covers.thumb} onOpen={() => {}} /></Specimen>
     <Specimen label="Выполнено" surface="none" width={360}><DayDock variant="done" dateLabel="Чт, 26 ноября" title="Занятие на всё тело" caption="Выполнено · 20 мин" image={covers.thumb} onOpen={() => {}} /></Specimen>
   </Gallery>,

@@ -179,7 +179,7 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
 }
 
 /** Календарь / Док дня — selected-day card under the month. Content cross-fades when the day changes. */
-export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onAdd, onResume, iconActions = false, children }) {
+export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onAdd, onResume, setupLabel, onSetup, iconActions = false, children }) {
   const primary = onResume ?? onStart;
   const primaryLabel = onResume ? 'Продолжить тренировку' : variant === 'missed' ? 'Сделать сейчас' : 'Начать тренировку';
   const shortLabel = onResume ? 'Продолжить' : variant === 'missed' ? 'Сделать' : 'Начать';
@@ -202,6 +202,7 @@ export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption
           {onAdd && <Button size="medium" variant={variant === 'free' ? 'primary' : 'secondary'}
             aria-label={addLabel} onClick={onAdd}>{primary ? 'Добавить' : addLabel}</Button>}
         </div>}
+        {onSetup && <Button size="medium" variant={primary || children ? 'secondary' : 'primary'} block onClick={onSetup}>{setupLabel}</Button>}
       </CalendarPage>
     </AnimatePresence>
   </motion.article>;

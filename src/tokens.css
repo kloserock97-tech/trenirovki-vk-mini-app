@@ -1,4 +1,4 @@
-/* «Тренировки · Токены» — mirrors the Figma variable collection 646:11442 and the «Тренировки / *» text styles. */
+/* «VK mini app Storybook» — mirrors the Figma variable collection 646:11442 and the «Тренировки / *» text styles. */
 :root {
   /* Text */
   --wk-text-primary: #0d0d0d;
@@ -18,6 +18,9 @@
 
   /* Accent (VK blue) */
   --wk-accent: #0077ff;
+  --wk-action-primary: #0069e0;
+  --wk-action-primary-hover: #005bc7;
+  --wk-action-destructive: #cb3232;
   --wk-accent-soft: rgba(0, 119, 255, 0.1);
   --wk-accent-gradient: linear-gradient(180deg, #2b8cff 0%, #0068e6 100%);
 
@@ -53,6 +56,9 @@
   --wk-radius-card: 24px;
   --wk-radius-sheet: 32px;
   --wk-radius-pill: 999px;
+  --wk-radius-button-large: 20px;
+  --wk-radius-button-medium: 18px;
+  --wk-radius-button-small: 16px;
 
   /* Elevation */
   --wk-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);

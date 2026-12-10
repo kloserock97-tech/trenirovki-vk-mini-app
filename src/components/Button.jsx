@@ -6,10 +6,10 @@ import { haptic, spring, tap, tapSmall } from '../motion';
  * VK button logic: primary = blue fill, secondary = grey fill + blue label,
  * tertiary = blue text, dark = black fill, glass = translucent on photos.
  */
-export function Button({ variant = 'primary', size = 'large', icon, iconAfter, loading = false, block = false,
+export function Button({ variant = 'primary', size = 'large', corner = 'pill', icon, iconAfter, loading = false, block = false,
   className, children, disabled, type = 'button', onClick, ...rest }) {
   const cls = ['wk-button', 'wk-button--' + variant, 'wk-button--' + size, block && 'wk-button--block',
-    loading && 'wk-button--loading', className].filter(Boolean).join(' ');
+    corner === 'rounded' && 'wk-button--rounded', loading && 'wk-button--loading', className].filter(Boolean).join(' ');
   const off = disabled || loading;
   return <motion.button type={type} className={cls} disabled={off} aria-busy={loading || undefined}
     whileTap={off ? undefined : tap} transition={spring}
@@ -20,9 +20,10 @@ export function Button({ variant = 'primary', size = 'large', icon, iconAfter, l
   </motion.button>;
 }
 
-export function IconButton({ icon, label, variant = 'secondary', size = 44, className, onClick, disabled, ...rest }) {
+export function IconButton({ icon, label, variant = 'secondary', size = 44, corner = 'pill', className, onClick, disabled, ...rest }) {
   return <motion.button type="button" className={['wk-icon-button', 'wk-icon-button--' + variant, className].filter(Boolean).join(' ')}
-    style={{ '--size': size + 'px' }} aria-label={label} title={label} disabled={disabled}
+    style={{ '--size': size + 'px' }} data-corner={corner === 'rounded' ? corner : undefined} data-size={size}
+    aria-label={label} title={label} disabled={disabled}
     whileTap={disabled ? undefined : tapSmall} transition={spring}
     onClick={event => { haptic.tap(); onClick?.(event); }} {...rest}>
     <Icon name={icon} size={Math.round(size * 0.5)} />

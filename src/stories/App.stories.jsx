@@ -103,6 +103,17 @@ export const LimitsSaved = { name: '9.5 · Физические ограниче
 export const LimitsNone = { name: '9.6 · Ограничений нет', args: { initialScreen: 'limits', initialState: { limits: '' } } };
 export const MeasurementsEmpty = { name: '9.7 · Измерений пока нет', args: { initialScreen: 'measurements' } };
 export const MeasurementsEdit = { name: '9.8 · Изменение измерений', args: { initialScreen: 'edit-measurements' } };
+export const MeasurementsInvalid = {
+  name: '9.8 · Ошибка в поле измерения',
+  args: MeasurementsEdit.args,
+  play: async ({ canvas, userEvent }) => {
+    const input = await canvas.findByRole('textbox', { name: 'Рост, см' });
+    await userEvent.type(input, '0');
+    const error = await canvas.findByText('Введите число больше нуля, до двух знаков после запятой.');
+    const save = canvas.getByRole('button', { name: 'Сохранить измерения' });
+    if (input.getAttribute('aria-describedby') !== error.id || !save.disabled) throw new Error('Ошибка измерения не связана с полем или сохранение доступно.');
+  },
+};
 export const MeasurementsSaved = { name: '9.9 · Измерения сохранены', args: { initialScreen: 'measurements', initialState: health } };
 export const Reminders = { name: '8.1 · Уведомления · есть непрочитанные', args: { initialScreen: 'reminders', initialState: notificationExamples }, parameters: layout('230-5320') };
 export const ReminderSettings = { name: '8.2 · Настройки напоминаний', args: { initialScreen: 'reminder-settings', initialState: withPlan }, parameters: layout('230-5373') };
@@ -152,18 +163,36 @@ export const MoveOccupied = { name: '4.6 · Перенос на день с др
 export const CancelWorkout = { name: '4.8 · Подтверждение отмены занятия', args: { ...Today.args, initialSheet: 'confirm-cancel' }, parameters: layout('229-2669') };
 export const Explore = { name: '6.14 · Подборки · все комплексы', args: { initialScreen: 'explore', initialState: withPlan }, parameters: layout('230-8721') };
 export const ExploreShort = { name: '6.15 · Подборки · до 10 минут', args: { ...Explore.args, initialFilter: 10 }, parameters: layout('230-9515') };
+export const ExploreLong = { name: '6.15 · Подборки · 15–20 минут', args: { ...Explore.args, initialFilter: 'long' } };
 export const ExploreBalance = { name: '6.16 · Подборки · баланс', args: { ...Explore.args, initialFilter: 'balance' }, parameters: layout('230-9611') };
 export const ExploreSort = { name: '6.18 · Сортировка подборок', args: { ...Explore.args, initialSheet: 'sort' }, parameters: layout('996-17708') };
 export const RemindersRead = { name: '8.5 · Все уведомления прочитаны', args: Reminders.args, parameters: layout('1002-18873'),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole('button', { name: 'Прочитать все' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Отметить все прочитанными' }));
     await canvas.findByText('Все уведомления прочитаны');
   },
 };
 export const ProfileSchedule = { name: '9.10 · Расписание из профиля', args: { ...Profile.args, initialSheet: 'schedule' }, parameters: layout('999-18599') };
 
-export const FirstOneOff = { name: '1.6 · Первое разовое занятие', args: { initialState: {}, initialSheet: 'add' }, parameters: layout('230-8213') };
-export const FirstOneOffAdded = { name: '1.7 · Разовое занятие сегодня добавлено', args: {
+export const MonthWithoutSchedule = {
+  name: '1.6 · Месяц до составления расписания',
+  args: { initialState: {}, initialScreen: 'month', initialSelected: '2026-12-05' },
+  parameters: layout('1118-26710'),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'Составить расписание' });
+    if (canvas.queryByRole('button', { name: /Добавить .*занятие/ })) throw new Error('Без расписания доступно разовое занятие.');
+  },
+};
+export const MonthExpiredSchedule = {
+  name: '1.6 · Месяц после окончания плана',
+  args: { ...MonthWithoutSchedule.args, initialState: { ...withPlan, schedule: { ...withPlan.schedule, endDate: '2026-12-02' } } },
+  parameters: layout('1118-26879'),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('button', { name: 'Составить новое расписание' });
+    if (canvas.queryByRole('button', { name: /Добавить .*занятие/ })) throw new Error('После окончания плана доступно разовое занятие.');
+  },
+};
+export const FirstOneOffAdded = { name: '1.7 · Ранее сохранённое разовое занятие', args: {
   initialState: { addedSessions: { [today]: [{ ...extra, key: 'body-20', reminder: '09:00' }] } },
 }, parameters: layout('230-8361') };
 export const CancelledDay = { name: '4.9 · Занятие отменено · отдельный блок', args: {
@@ -213,7 +242,7 @@ export const TripleToday = {
 };
 export const TripleMonthCompact = {
   ...compactPhone,
-  name: '1.20 · Три занятия · прокрутка под календарём',
+  name: '1.20 · Три занятия · прокрутка календаря и списка',
   args: { initialScreen: 'month', initialState: triple, insets: { top: 42, bottom: 34 } },
 };
 

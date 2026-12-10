@@ -29,10 +29,16 @@ export function periodTitle(days) {
 
 export const DAY_LIMIT = 3;
 
+/** Saved schedules without an end date repeat indefinitely. An end date is inclusive. */
+export function hasScheduleOn(schedule, day) {
+  return Boolean(schedule?.days?.length && (!schedule.endDate || day <= schedule.endDate));
+}
+
 function weeklyPlan(state, day) {
   if (state.scheduleStart && day < state.scheduleStart) return null;
   const previous = state.scheduleVersions?.find(version => day <= version.until);
-  return previous ? previous.schedule : state.schedule;
+  const schedule = previous ? previous.schedule : state.schedule;
+  return hasScheduleOn(schedule, day) ? schedule : null;
 }
 
 export function plannedSessions(state, date) {
@@ -120,9 +126,11 @@ export function normalizeScheduleCapacity(state) {
 
 export function scheduleChange(state, schedule, today) {
   const day = iso(today);
-  const firstDay = state.schedule ? iso(addDays(today, 1)) : day;
-  const scheduleVersions = state.schedule && !state.scheduleVersions.some(version => version.until === day)
-    ? [...state.scheduleVersions, { until: day, schedule: state.schedule }] : state.scheduleVersions;
+  const editing = hasScheduleOn(state.schedule, day);
+  const firstDay = editing ? iso(addDays(today, 1)) : day;
+  const until = editing ? day : iso(addDays(today, -1));
+  const scheduleVersions = state.schedule && !state.scheduleVersions.some(version => version.until === until)
+    ? [...state.scheduleVersions, { until, schedule: state.schedule }] : state.scheduleVersions;
   const next = { ...state, schedule, scheduleVersions, scheduleStart: state.schedule ? state.scheduleStart : day };
   const dates = new Set([day, ...Object.keys(state.addedSessions), ...state.history.map(entry => entry.day)]);
   const conflicts = [...dates].filter(key => key >= firstDay)

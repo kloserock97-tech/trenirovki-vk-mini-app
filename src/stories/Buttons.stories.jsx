@@ -2,6 +2,9 @@ import { Gallery, Specimen } from './Specimen';
 import { Button, IconButton, PillAction } from '../components/Button';
 import { FloatingButton } from '../components/Cards';
 
+const sizes = [['large', 'Большая', 20], ['medium', 'Средняя', 18], ['small', 'Маленькая', 16]];
+const iconSizes = [[44, 20], [40, 18], [32, 16]];
+
 export default {
   title: 'Компоненты/Кнопки',
   component: Button,
@@ -9,6 +12,7 @@ export default {
   argTypes: {
     variant: { control: 'inline-radio', options: ['primary', 'secondary', 'tertiary', 'dark', 'glass', 'destructive'] },
     size: { control: 'inline-radio', options: ['large', 'medium', 'small'] },
+    corner: { control: 'inline-radio', options: ['pill', 'rounded'] },
   },
 };
 
@@ -29,11 +33,23 @@ export const AllStates = {
       <Specimen label="С иконкой" note="icon=plus"><Button variant="secondary" icon="plus">Добавить занятие</Button></Specimen>
       <Specimen label="Размер L / M / S"><div style={{ display: 'grid', gap: 8, justifyItems: 'center' }}><Button>Large</Button><Button size="medium">Medium</Button><Button size="small">Small</Button></div></Specimen>
     </Gallery>
+    <Gallery title="Скруглённые прямоугольные кнопки">
+      {sizes.map(([size, label, radius]) => <Specimen key={size} label={label} note={radius + ' px'}>
+        <div style={{ display: 'grid', gap: 8, justifyItems: 'center' }}>
+          <Button size={size} corner="rounded">Продолжить</Button>
+          <Button size={size} corner="rounded" disabled>Недоступно</Button>
+          <Button size={size} corner="rounded" loading>Сохраняем</Button>
+        </div>
+      </Specimen>)}
+    </Gallery>
     <Gallery title="Иконочные кнопки">
       <Specimen label="Вторичная"><IconButton icon="close" label="Закрыть" /></Specimen>
       <Specimen label="На поверхности" surface="screen"><IconButton icon="close" label="Закрыть" variant="surface" /></Specimen>
       <Specimen label="На фото" surface="photo"><IconButton icon="share" label="Поделиться" variant="glass" /></Specimen>
       <Specimen label="Без фона"><IconButton icon="chevron-right" label="Далее" variant="plain" /></Specimen>
+      {iconSizes.map(([size, radius]) => <Specimen key={size} label={size + ' px'} note={'Скругление ' + radius + ' px'}>
+        <IconButton icon="more" label="Другие действия" size={size} corner="rounded" />
+      </Specimen>)}
     </Gallery>
     <Gallery title="Действие на фото и плавающая кнопка">
       <Specimen label="Пилюля с переходом" surface="photo" width={340}><PillAction>Открыть комплекс</PillAction></Specimen>

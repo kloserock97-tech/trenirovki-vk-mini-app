@@ -158,14 +158,20 @@ export function MeasurementsEditor({ app }) {
     <form id={formId} onSubmit={save} className="wk-account__form">
       {measurements.map(group => <section className="wk-account__measurements" key={group.title}>
         <h2>{group.title}</h2>
-        {group.fields.map(([id, name, unit]) => <label className="wk-account__field" key={id}>
-          <span className="wk-caption">{name}, {unit}</span>
-          <input inputMode="decimal" placeholder="Не указано" value={values[id] ?? ''} maxLength={6}
-            aria-invalid={!validMeasurement(normalized[id]) || undefined}
-            onChange={event => setValues(current => ({ ...current, [id]: event.target.value }))} />
-        </label>)}
+        {group.fields.map(([id, name, unit]) => {
+          const invalid = !validMeasurement(normalized[id]);
+          const errorId = formId + '-' + id + '-error';
+          return <div className="wk-account__field-group" key={id}>
+            <label className="wk-account__field" data-invalid={invalid || undefined}>
+              <span className="wk-caption">{name}, {unit}</span>
+              <input inputMode="decimal" placeholder="Не указано" value={values[id] ?? ''} maxLength={6}
+                aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined}
+                onChange={event => setValues(current => ({ ...current, [id]: event.target.value }))} />
+            </label>
+            {invalid && <p id={errorId} className="wk-account__field-error">Введите число больше нуля, до двух знаков после запятой.</p>}
+          </div>;
+        })}
       </section>)}
-      {!valid && <p className="wk-secondary-sm" role="status">Введите положительное число, до двух знаков после запятой.</p>}
     </form>
   </AccountPage>;
 }
@@ -261,9 +267,9 @@ export function RemindersScreen({ app }) {
     return <ReminderRow key={item.id} item={item} onClick={() => open(item)} onStart={onStart} onMove={onMove}
       onRestore={cancelled ? () => restoreCancelled(item.from, cancelled.sessionId) : undefined} />;
   };
-  const readAll = unread && <button type="button" className="wk-link" onClick={readAllReminders}>Прочитать все</button>;
+  const readAll = unread && <button type="button" className="wk-link" onClick={readAllReminders}>Отметить все прочитанными</button>;
   return <AccountPage app={app} title="Уведомления"
-    action={<IconButton icon="reminder-settings" label="Настройки напоминаний" size={40} onClick={settings} />}>
+    action={<IconButton icon="reminder-settings" label="Настройки напоминаний" onClick={settings} />}>
     {!reminders.length ? <ReminderEmpty off={off} onClick={off ? settings : () => showCalendarDay(todayKey)} /> : <>
       {todayItems.length > 0 && <section className="wk-notifications">
         <div className="wk-section__head"><h2>Сегодня</h2>{readAll}</div>

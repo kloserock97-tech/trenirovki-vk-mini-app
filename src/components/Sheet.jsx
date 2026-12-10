@@ -12,9 +12,9 @@ export function SheetHeader({ title, onClose, onBack, divider = true, id, onDrag
     style={onDragStart ? { touchAction: 'none', cursor: 'grab' } : undefined}>
     <span className="wk-sheet-header__grabber" aria-hidden="true" />
     <div className="wk-sheet-header__bar">
-      {onBack ? <span onPointerDown={event => event.stopPropagation()}><IconButton icon="chevron-left" label="Назад" size={36} onClick={onBack} /></span> : <span />}
+      {onBack ? <span onPointerDown={event => event.stopPropagation()}><IconButton icon="chevron-left" label="Назад" onClick={onBack} /></span> : <span />}
       <h2 id={id}>{title}</h2>
-      {onClose ? <motion.button type="button" className="wk-icon-button wk-icon-button--secondary" style={{ '--size': '36px' }} aria-label="Закрыть"
+      {onClose ? <motion.button type="button" className="wk-icon-button wk-icon-button--secondary" style={{ '--size': '44px' }} aria-label="Закрыть"
         whileTap={tapSmall} transition={spring} onPointerDown={event => event.stopPropagation()} onClick={onClose}>
         <Icon name="close" size={18} stroke={2} /></motion.button> : <span />}
     </div>

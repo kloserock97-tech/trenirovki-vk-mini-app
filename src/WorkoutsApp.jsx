@@ -1534,9 +1534,18 @@ function PauseSheet({ app }) {
 function TechniqueSheet({ app, id }) {
   const { setSheet } = app;
   const move = Object.values(plans).flatMap(p => p.moves).find(m => m.id === id);
-  return <Sheet title="Техника упражнения" scrimClassName="wk-technique__scrim" onClose={() => setSheet(null)} footer={<SheetFooter primary="Понятно" onPrimary={() => setSheet(null)} />}>
-    <div className="wk-technique__heading"><h3>{move.name}</h3><p className="wk-secondary-sm">{move.dose}</p></div>
-    <LoadingImage className="wk-technique__media" src={move.poster} alt={move.name} />
-    <ol className="wk-technique__steps">{move.steps.map((s, i) => <motion.li key={s} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ ...spring, delay: 0.1 + i * 0.05 }}>{s}</motion.li>)}</ol>
+  return <Sheet title="Техника упражнения" divider={false} scrimClassName="wk-technique__scrim" onClose={() => setSheet(null)}
+    footer={<SheetFooter primary="Понятно" onPrimary={() => setSheet(null)} />}>
+    <div className="wk-technique__heading">
+      <h3>{move.name}</h3>
+      <p className="wk-technique__dose">{move.dose}</p>
+    </div>
+    <div className="wk-technique__art">
+      <LoadingImage className="wk-technique__media" src={move.poster} alt={move.name} />
+    </div>
+    <ol className="wk-technique__steps" role="list">{move.steps.map((step, index) => <li key={step}>
+      <span className="wk-technique__step-number" aria-hidden="true">{index + 1}</span>
+      <span>{step}</span>
+    </li>)}</ol>
   </Sheet>;
 }

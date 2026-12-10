@@ -96,6 +96,9 @@ export const NextWeek = { name: '3.11 · Следующая неделя', args:
 export const Manage = { name: '4.1 · Управление занятием', args: { initialState: withPlan, initialSheet: 'manage' } };
 export const Move = { name: '4.2 · Перенос занятия', args: { initialState: withPlan, initialSheet: 'move' } };
 export const Technique = { name: '6.3 · Техника упражнения', args: { initialState: withPlan, initialScreen: 'complex', initialView: scheduled, initialSheet: 'technique:1689' }, parameters: { ...layout('230-7284'), hideStatus: true } };
+export const ShoulderTechnique = { name: '6.13 · Техника · Растяжка плеча', args: {
+  ...Technique.args, initialView: { key: 'balance-15' }, initialSheet: 'technique:0669',
+}, parameters: { ...layout('230-8190'), fitPhone: true } };
 export const VkInsets = { name: 'Безопасные отступы VK', args: { initialState: withPlan, insets: { top: 44, bottom: 34 } } };
 export const Wide = { name: 'Широкое окно', parameters: { phone: false }, decorators: [Story => <div style={{ height: '100vh' }}><Story /></div>], args: { initialState: withPlan, wide: true, insets: { top: 0, bottom: 0 } } };
 

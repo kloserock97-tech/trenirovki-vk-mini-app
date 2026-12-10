@@ -45,6 +45,14 @@ export const Welcome = { name: 'Первый вход', args: { initialScreen: '
 export const FirstVisit = { name: '1.2 · Главная до настройки', args: { initialState: {} }, parameters: layout('229-45') };
 export const Schedule = { name: '1.3 · Расписание · выбран сегодняшний день', args: { initialState: {}, initialSheet: 'schedule' }, parameters: layout('229-172') };
 export const Today = { name: '1.4 · Сегодня · занятие в плане', args: { initialState: withPlan }, parameters: layout('229-362') };
+export const CalendarOnScroll = {
+  name: 'Главная · календарь при прокрутке',
+  args: { initialState: doubleToday, initialPlanNotice: 'docked' },
+  parameters: {
+    fitPhone: true,
+    docs: { description: { story: 'При прокрутке вниз заголовок «Тренировки», профиль и уведомления уходят вверх, а календарь сжимается под системной строкой. Прокрутите к началу, чтобы вернуть полную шапку. Месяц открывается нажатием на название периода.' } },
+  },
+};
 export const PlanReady = { name: '1.8 · Виджет «План составлен»', args: { initialState: newPlan, initialPlanNotice: 'docked' }, parameters: layout('230-5867') };
 export const PlanSaveFlow = {
   name: '1.8 · Сохранение плана · отскок',

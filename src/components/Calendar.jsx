@@ -17,7 +17,7 @@ const statusLabel = { rest: 'нет занятия', planned: 'занятие з
  * accent: none | selected | today | today-selected
  * group: chips that share a group pass the selection highlight between each other with a shared-layout animation.
  */
-export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind = 'body', count, overall, compact = false, onClick, label, group, attention }) {
+export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind = 'body', count, overall, compact = false, showStatusDot = false, onClick, label, group, attention }) {
   const Tag = onClick ? motion.button : motion.div;
   const name = label ?? [date + (weekday ? ', ' + weekday : ''), status === 'double' ? (count ?? 2) + ' занятия' : statusLabel[status],
     accent.startsWith('today') ? 'сегодня' : null].filter(Boolean).join(' · ');
@@ -29,7 +29,10 @@ export function DateChip({ weekday, date, status = 'rest', accent = 'none', kind
     {highlighted && <motion.span className="wk-date-chip__highlight" data-kind={accent} layoutId={group ? group + '-highlight' : undefined}
       transition={spring} aria-hidden="true" />}
     {weekday && <span className="wk-date-chip__weekday">{weekday}</span>}
-    <span className="wk-date-chip__date">{date}</span>
+    <span className="wk-date-chip__date">
+      {date}
+      {showStatusDot && status !== 'rest' && <span className="wk-date-chip__dot" aria-hidden="true" />}
+    </span>
     <span className="wk-date-chip__mark" aria-hidden="true">
       {status !== 'rest' && <WorkoutKindIcon kind={kind} size={compact ? 16 : 17} />}
       {status === 'double' && <span className="wk-date-chip__count">{count ?? 2}</span>}
@@ -90,17 +93,26 @@ function Pager({ pageKey, direction, onPage, children, className }) {
 }
 
 /**
- * Календарь / Неделя — the period and «Сегодня» share the top row; the handle is centred below the dates.
- * Swipe sideways to change the week; pull the handle down to open the month.
+ * Календарь / Неделя. The week keeps the same date buttons as it condenses.
+ * Swipe sideways to change the week. The month opens from the period button or the handle.
  */
-export function WeekStrip({ period, days, selected, onSelect, onExpand, expanded = false, showToday = false, onToday, onPage, direction = 0 }) {
+export function WeekStrip({ period, days, selected, onSelect, onExpand, expanded = false, compact = false, showToday = false, onToday, onPage, direction = 0 }) {
   const group = useId();
-  return <section className="wk-week" aria-label={'Неделя: ' + period}>
+  return <section className="wk-week" data-compact={compact || undefined} aria-label={'Неделя: ' + period}>
     <header className="wk-week__header">
       <AnimatePresence initial={false} mode="wait">
-        <motion.h2 key={period} className="wk-week__period" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>{period}</motion.h2>
+        <motion.h2 key={period} className="wk-week__period" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>
+          {onExpand ? <motion.button type="button" className="wk-week__month-button" aria-expanded={expanded}
+            aria-label={period + ' · Открыть календарь на месяц'} whileTap={tapSmall}
+            onClick={() => { haptic.tap(); onExpand(); }}>
+            <span>{period}</span><Icon name="chevron-down" size={12} />
+          </motion.button> : period}
+        </motion.h2>
       </AnimatePresence>
-      <AnimatePresence>{showToday && !expanded && <CalendarToday onClick={onToday} />}</AnimatePresence>
+      <div className="wk-week__today" inert={compact} aria-hidden={compact || undefined}>
+        <AnimatePresence>{showToday && !expanded && <CalendarToday onClick={onToday} />}</AnimatePresence>
+      </div>
     </header>
     <Pager pageKey={days[0]?.key} direction={direction} onPage={onPage}>
       <div className="wk-week__days" role="group">
@@ -108,14 +120,16 @@ export function WeekStrip({ period, days, selected, onSelect, onExpand, expanded
           const isSel = selected === day.key;
           const accent = day.today ? (isSel || selected == null ? 'today-selected' : 'today') : isSel ? 'selected' : 'none';
           return <DateChip key={day.key} group={group} weekday={weekdayShort[i]} date={day.date.getDate()} status={day.status} count={day.count} overall={day.overall}
-            kind={day.plan?.startsWith('balance') ? 'balance' : 'body'} accent={accent}
+            kind={day.plan?.startsWith('balance') ? 'balance' : 'body'} accent={accent} showStatusDot
             onClick={onSelect ? () => onSelect(day) : undefined} />;
         })}
       </div>
     </Pager>
-    {expanded ? <div className="wk-week__handle-row" aria-hidden="true" /> : <PullToExpand onExpand={onExpand}>
-      <CalendarHandle onClick={onExpand} />
-    </PullToExpand>}
+    <div className="wk-week__handle" inert={compact} aria-hidden={compact || undefined}>
+      {!expanded && <PullToExpand onExpand={onExpand}>
+        <CalendarHandle onClick={onExpand} />
+      </PullToExpand>}
+    </div>
   </section>;
 }
 

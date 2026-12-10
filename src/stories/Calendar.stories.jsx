@@ -10,6 +10,9 @@ const today = parse('2026-12-03');
 const planState = { schedule: { days: [3, 4], key: 'body-20' }, history: [
   { day: '2026-11-26', key: 'body-20', completed: 5, total: 5 }, { day: '2026-11-27', key: 'body-20', completed: 2, total: 5 },
 ], oneOff: {}, cancelled: [], moved: {} };
+const compactState = { ...planState, addedSessions: {
+  '2026-12-03': [{ id: 'compact-balance', key: 'balance-15', oneOff: true }],
+} };
 const statuses = [['rest', 'Отдых'], ['planned', 'Запланировано'], ['double', 'Два занятия'], ['done', 'Выполнено'], ['partial', 'Частично'], ['missed', 'Пропущено']];
 const accents = [['none', 'Обычный'], ['selected', 'Выбрано'], ['today', 'Сегодня'], ['today-selected', 'Сегодня выбрано']];
 
@@ -38,26 +41,35 @@ export const ChipMatrix = {
   </Gallery>,
 };
 
+function WeekExample({ compact = false }) {
+  const [offset, setOffset] = useState(0);
+  const [dir, setDir] = useState(0);
+  const state = compact ? compactState : planState;
+  const days = buildWeek(state, today, offset);
+  const [selected, setSelected] = useState(null);
+  const [expanded, setExpanded] = useState(false);
+  const month = days.find(day => day.key === selected)?.date ?? days[3].date;
+  return <div className="wk-root" style={{ maxWidth: 393, background: 'var(--wk-bg-screen)', paddingBottom: 24 }}>
+    <WeekStrip period={periodTitle(days.map(d => d.date))} days={days} selected={selected} onSelect={d => setSelected(d.key)} direction={dir}
+      onPage={d => { setDir(d); setOffset(o => o + d); }} expanded={expanded} onExpand={() => setExpanded(true)} compact={compact}
+      showToday={offset !== 0 || (selected != null && selected !== '2026-12-03')} onToday={() => { setDir(-Math.sign(offset)); setOffset(0); setSelected(null); }} />
+    {expanded && <>
+      <MonthCalendar title={monthNominative[month.getMonth()] + ' ' + month.getFullYear()}
+        weeks={buildMonth(state, today, month.getFullYear(), month.getMonth())} selected={selected ?? '2026-12-03'} onSelect={day => setSelected(day.key)} />
+      <div style={{ display: 'grid', justifyItems: 'center' }}><CalendarHandle expanded onClick={() => setExpanded(false)} /></div>
+    </>}
+  </div>;
+}
+
 export const Week = {
   name: 'Неделя',
-  render: () => {
-    const [offset, setOffset] = useState(0);
-    const [dir, setDir] = useState(0);
-    const days = buildWeek(planState, today, offset);
-    const [selected, setSelected] = useState(null);
-    const [expanded, setExpanded] = useState(false);
-    const month = days.find(day => day.key === selected)?.date ?? days[3].date;
-    return <div className="wk-root" style={{ maxWidth: 393, background: 'var(--wk-bg-screen)', paddingBottom: 24 }}>
-      <WeekStrip period={periodTitle(days.map(d => d.date))} days={days} selected={selected} onSelect={d => setSelected(d.key)} direction={dir}
-        onPage={d => { setDir(d); setOffset(o => o + d); }} expanded={expanded} onExpand={() => setExpanded(true)}
-        showToday={offset !== 0 || (selected != null && selected !== '2026-12-03')} onToday={() => { setDir(-Math.sign(offset)); setOffset(0); setSelected(null); }} />
-      {expanded && <>
-        <MonthCalendar title={monthNominative[month.getMonth()] + ' ' + month.getFullYear()}
-          weeks={buildMonth(planState, today, month.getFullYear(), month.getMonth())} selected={selected ?? '2026-12-03'} onSelect={day => setSelected(day.key)} />
-        <div style={{ display: 'grid', justifyItems: 'center' }}><CalendarHandle expanded onClick={() => setExpanded(false)} /></div>
-      </>}
-    </div>;
-  },
+  render: () => <WeekExample />,
+};
+
+export const CompactWeek = {
+  name: 'Неделя · компактная',
+  parameters: { docs: { description: { story: '[Компактный календарь в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=1504-27021)' } } },
+  render: () => <WeekExample compact />,
 };
 
 export const WeekStates = {

@@ -186,15 +186,60 @@ button.wk-date-chip { cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) { .wk-calendar-handle__hint { animation: none; } }
 
-.wk-week { display: grid; gap: 4px; background: var(--wk-bg-surface); border-radius: 0 0 28px 28px;
-  padding: 4px clamp(4px, calc((100% - 308px) / 2), 16px) 0; }
+.wk-week {
+  --wk-week-progress: 0;
+  --wk-week-expanded: calc(1 - var(--wk-week-progress));
+  display: grid; background: var(--wk-bg-surface); box-shadow: var(--wk-shadow-card);
+  border-end-start-radius: calc(28px * var(--wk-week-expanded)); border-end-end-radius: calc(28px * var(--wk-week-expanded));
+  padding: 4px clamp(4px, calc((100% - 308px) / 2), 16px) calc(4px * var(--wk-week-progress));
+}
+.wk-week[data-compact] { --wk-week-progress: 1; }
 .wk-pager { position: relative; overflow: visible; clip-path: inset(-28px -12px); margin: 0 -16px; padding: 0 16px; }
 .wk-pager > div { touch-action: pan-y; }
-.wk-week__header { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 44px; }
-.wk-week__period { min-width: 0; padding-inline-start: 4px; font: var(--wk-type-section); letter-spacing: var(--wk-tracking-title); }
+.wk-week > .wk-pager { margin-block-start: calc(2px + 2px * var(--wk-week-expanded)); }
+.wk-week__header { position: relative; display: flex; align-items: center; height: calc(32px + 12px * var(--wk-week-expanded)); }
+.wk-week__period {
+  display: flex; align-items: center; max-width: 100%; height: 100%; padding-inline-start: 4px;
+  font: var(--wk-type-section); font-size: calc(14px + 6px * var(--wk-week-expanded));
+  line-height: calc(18px + 6px * var(--wk-week-expanded)); font-weight: calc(500 + 200 * var(--wk-week-expanded));
+  letter-spacing: calc(-0.028px - 0.572px * var(--wk-week-expanded));
+}
+.wk-week__today {
+  position: absolute; inset-inline-end: 0; top: 50%; translate: 0 -50%;
+  opacity: clamp(0, 1 - 2 * var(--wk-week-progress), 1);
+}
 .wk-week__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.wk-week__handle {
+  height: calc(44px * var(--wk-week-expanded)); margin-block-start: calc(4px * var(--wk-week-expanded));
+  overflow: clip; overflow-clip-margin: 5px;
+  opacity: clamp(0, 1 - 2 * var(--wk-week-progress), 1);
+}
 .wk-week__handle-row { position: relative; display: grid; place-items: center; min-height: 44px; }
 .wk-week__handle-row { cursor: grab; user-select: none; }
+.wk-week .wk-date-chip {
+  justify-content: center; min-height: calc(48px + 24px * var(--wk-week-expanded)); gap: 0; padding: 0;
+}
+.wk-week .wk-date-chip::before, .wk-week .wk-date-chip__highlight { inset-inline: calc(1px * var(--wk-week-expanded)); }
+.wk-week .wk-date-chip__weekday { letter-spacing: calc(.02em + .02em * var(--wk-week-expanded)); }
+.wk-week .wk-date-chip__date {
+  width: 100%; margin-block-start: calc(1px + 2px * var(--wk-week-expanded)); text-align: center;
+}
+.wk-week .wk-date-chip__mark {
+  height: calc(18px * var(--wk-week-expanded)); margin-block-start: calc(3px * var(--wk-week-expanded));
+  opacity: clamp(0, 1 - 1.4 * var(--wk-week-progress), 1);
+  transform: translateY(calc(2px * var(--wk-week-progress))) scale(calc(1 - .36 * var(--wk-week-progress)));
+}
+.wk-date-chip__dot {
+  position: absolute; inset-inline-end: 4px; inset-block-start: 8.5px; width: 5px; height: 5px;
+  background-color: var(--chip-fg); opacity: clamp(0, 2 * var(--wk-week-progress) - .5, 1);
+  -webkit-mask: url('./assets/calendar/training-dot.svg') center no-repeat;
+  mask: url('./assets/calendar/training-dot.svg') center no-repeat;
+}
+.wk-week__month-button {
+  display: flex; align-items: center; gap: 4px; height: 100%; min-width: 44px; padding: 0;
+  background: none; border: 0; border-radius: 8px; text-align: start; cursor: pointer;
+}
+.wk-week__month-button > .wk-icon { color: var(--wk-text-secondary); opacity: var(--wk-week-progress); }
 
 .wk-legend { list-style: none; display: flex; justify-content: space-between; gap: 4px; width: min(100%, 305px); margin: 12px auto 0; padding: 0; font: var(--wk-type-caption); font-size: 12px; color: var(--wk-text-secondary); }
 .wk-legend li { display: flex; align-items: center; gap: 6px; }

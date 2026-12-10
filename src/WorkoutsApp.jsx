@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, LayoutGroup, MotionConfig, motion, useIsPresent, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, LayoutGroup, MotionConfig, motion, useIsPresent, useMotionValue, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import bridge from '@vkontakte/vk-bridge';
 import './workouts.css';
 import './app.css';
@@ -505,7 +505,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     <div className="wk-root wk-app" data-wide={wide || undefined} style={style}>
       <div className="wk-app__frame">
         <AnimatePresence initial={false} custom={dir}>
-          {screen === 'home' && <Home key="home" app={app} />}
+          {screen === 'home' && <Home key="home" app={app} safeTop={Number.isFinite(insets?.top) ? insets.top : 0} />}
           {screen === 'welcome' && <Welcome key="welcome" app={app} initial={initialOnboarding} />}
           {screen === 'explore' && <Explore key="explore" app={app} />}
           {screen === 'saved' && <SavedCollections key="saved" app={app} />}
@@ -591,23 +591,32 @@ function Welcome({ app, initial }) {
   return <Onboarding today={app.today} initial={initial} onSave={save} onDone={app.home} onSkip={skip} />;
 }
 
-function TopBar({ app }) {
-  return <div className="wk-topbar">
-    <span className="wk-topbar__side">
-      <IconButton icon="profile" label="Профиль" variant="plain" onClick={() => app.go('profile')} />
-      <IconButton icon="profile-bell" label="Уведомления" variant="plain" onClick={() => app.go('reminders')}
-        data-unread={app.reminders.some(item => item.unread) || undefined} />
-    </span>
-    <h1>Тренировки</h1>
-    <span className="wk-topbar__side" />
+function TopBar({ app, hideActions }) {
+  return <div className="wk-home__topbar">
+    <div className="wk-topbar">
+      <span className="wk-topbar__side" inert={hideActions} aria-hidden={hideActions || undefined}>
+        <IconButton icon="profile" label="Профиль" variant="plain" onClick={() => app.go('profile')} />
+        <IconButton icon="profile-bell" label="Уведомления" variant="plain" onClick={() => app.go('reminders')}
+          data-unread={app.reminders.some(item => item.unread) || undefined} />
+      </span>
+      <h1>Тренировки</h1>
+      <span className="wk-topbar__side" />
+    </div>
   </div>;
 }
 
+const WEEK_COLLAPSE_DISTANCE = 82;
+
 /** Home: one white panel for the header and the week; tapping a day keeps you here and shows that day. */
-function Home({ app }) {
+function Home({ app, safeTop }) {
   const { state, today, todayKey, week, weekOffset, setWeekOffset, weekDir, setWeekDir, selected, setSelected, openMonth } = app;
   const { planNotice, setPlanNotice, celebration, setCelebration } = app;
   const reduceMotion = useReducedMotion();
+  const topBarHeight = Math.max(48, 52 - safeTop);
+  const topBarProgress = useMotionValue(0);
+  const calendarProgress = useMotionValue(0);
+  const [topBarHidden, setTopBarHidden] = useState(false);
+  const [compactCalendar, setCompactCalendar] = useState(false);
   const noticeId = useId();
   const planPhase = app.expanded || !state.schedule || !planNotice || planNotice === 'onboarding' ? null : reduceMotion ? 'docked' : planNotice;
   const advancePlanNotice = () => setPlanNotice(current => current === planPhase ? (current === 'progress' ? 'success' : 'docked') : current);
@@ -634,12 +643,25 @@ function Home({ app }) {
     return () => { clearTimeout(timer); clearHaptics(); };
   }, [stage, firstToday, litDays, setCelebration]);
   const skipCelebration = () => { if (stage) setCelebration(null); };
+  const handleScroll = event => {
+    const offset = Math.max(0, event.currentTarget.scrollTop);
+    const topProgress = Math.min(1, offset / topBarHeight);
+    const weekProgress = Math.min(1, Math.max(0, offset - topBarHeight) / WEEK_COLLAPSE_DISTANCE);
+    topBarProgress.set(reduceMotion ? Number(topProgress === 1) : topProgress);
+    calendarProgress.set(reduceMotion ? Number(weekProgress === 1) : weekProgress);
+    const hideTopBar = topBarProgress.get() >= 0.75;
+    const hideFullControls = calendarProgress.get() >= 0.5;
+    if (hideTopBar !== topBarHidden) setTopBarHidden(hideTopBar);
+    if (hideFullControls !== compactCalendar) setCompactCalendar(hideFullControls);
+  };
   return <Screen app={app} className="wk-screen--home" animateEntry={!blue}>
     <motion.div className="wk-home__head" data-celebrate={blue || undefined} onPointerDownCapture={skipCelebration}
+      style={{ '--wk-topbar-height': topBarHeight + 'px', '--wk-topbar-progress': topBarProgress,
+        '--wk-week-progress': calendarProgress, '--wk-week-collapse-distance': WEEK_COLLAPSE_DISTANCE + 'px' }}
       initial={blue ? { y: '-100%' } : false} animate={{ y: 0 }}
       transition={{ duration: 0.44, ease: [0.22, 0.61, 0.36, 1] }}>
       <motion.div className="wk-home__burst" aria-hidden="true" initial={false} animate={{ opacity: blue ? 1 : 0 }} />
-      <TopBar app={app} />
+      <TopBar app={app} hideActions={topBarHidden} />
       <AnimatePresence>{blue && <motion.div className="wk-home__note" initial={{ height: 0, opacity: 0 }}
         animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0, paddingBlock: 0 }}
         transition={{ duration: 0.28, ease: [0.22, 0.61, 0.36, 1] }}>
@@ -647,6 +669,7 @@ function Home({ app }) {
         <span><strong>План готов</strong><small>{perWeek(state.schedule.days.length)}</small></span>
       </motion.div>}</AnimatePresence>
       <WeekStrip period={periodTitle(week.map(d => d.date))} days={week} selected={sel} direction={weekDir} expanded={app.expanded}
+        compact={compactCalendar}
         onSelect={day => setSelected(day.key)} onExpand={() => openMonth(sel)}
         onPage={d => {
           setWeekDir(d);
@@ -660,7 +683,7 @@ function Home({ app }) {
     <LayoutGroup id={noticeId}>
       <div className="wk-home__main" data-celebration-stage={stage || undefined} onPointerDownCapture={skipCelebration}>
         <p className="wk-sr-only" role="status" aria-atomic="true">{stage ? 'План составлен' : !planPhase ? '' : planPhase === 'progress' ? 'Сохраняем план…' : 'План составлен'}</p>
-        <PullToRefresh className="wk-home__scroll" onRefresh={app.refresh}>
+        <PullToRefresh className="wk-home__scroll" onRefresh={app.refresh} onScroll={handleScroll}>
           <div className="wk-screen__content wk-home__content">
             {planPhase === 'docked' && <motion.div className="wk-home__notice" initial={reduceMotion ? false : { height: 0 }}
               animate={{ height: 'auto' }} transition={{ duration: 0.35, ease: [0.22, 0.61, 0.36, 1] }}>

@@ -81,11 +81,20 @@ test('uses the full swipe in the app and restores the original session with Undo
       reveal: row.right - frame.left - frame.width / 2 - 15,
       commit: row.right - frame.left - frame.width / 3 + 10 };
   });
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - reveal, y, { steps: 10 });
-  await page.mouse.up();
-  await workout.getByRole('button', { name: 'Перенести', exact: true }).click();
+  const revealActions = async () => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - reveal, y, { steps: 10 });
+    await page.mouse.up();
+  };
+  const move = workout.getByRole('button', { name: 'Перенести', exact: true });
+  await revealActions();
+  await expect(move).toBeVisible();
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Escape');
+  await expect(move).toBeHidden();
+  await revealActions();
+  await move.click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

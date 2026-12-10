@@ -127,6 +127,17 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   const [monthOffset, setMonthOffset] = useState(() => (initialMonthYear - today.getFullYear()) * 12 + initialMonth - 1 - today.getMonth());
   const [monthDir, setMonthDir] = useState(0);
   useEffect(() => { setWorkoutSwipe(null); }, [screen, sheet, expanded, selected, weekOffset, monthOffset]);
+  useEffect(() => {
+    if (!workoutSwipe) return undefined;
+    const closeOnEscape = event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setWorkoutSwipe(null);
+    };
+    document.addEventListener('keydown', closeOnEscape, true);
+    return () => document.removeEventListener('keydown', closeOnEscape, true);
+  }, [workoutSwipe]);
   const [moving, setMoving] = useState(initialMoving);
   const [movedHint, setMovedHint] = useState(initialMovedHint);
   useEffect(() => {
@@ -495,12 +506,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     <div className="wk-root wk-app" data-wide={wide || undefined} style={style}>
       <div className="wk-app__frame" onPointerDownCapture={event => {
         if (workoutSwipe && event.target.closest('[data-swipe-card]')?.dataset.swipeCard !== workoutSwipe.id) setWorkoutSwipe(null);
-      }} onScrollCapture={() => { if (workoutSwipe) setWorkoutSwipe(null); }} onKeyDownCapture={event => {
-        if (workoutSwipe && event.key === 'Escape') {
-          event.stopPropagation();
-          setWorkoutSwipe(null);
-        }
-      }}>
+      }} onScrollCapture={() => { if (workoutSwipe) setWorkoutSwipe(null); }}>
         <AnimatePresence initial={false} custom={dir}>
           {screen === 'home' && <Home key="home" app={app} safeTop={Number.isFinite(insets?.top) ? insets.top : 0} />}
           {screen === 'welcome' && <Welcome key="welcome" app={app} initial={initialOnboarding} />}

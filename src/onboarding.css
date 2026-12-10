@@ -12,18 +12,27 @@
 .wk-ob__footer[data-kind='hero'] { padding: 8px var(--wk-space-screen) calc(var(--wk-safe-bottom, 0px) + 8px); }
 .wk-ob-hero__actions { display: grid; gap: 4px; }
 
-/* Bottom bar = «Нижняя панель действий / Wizard»: progress across the width, then «Назад» and the primary action */
-.wk-ob-wizard { background: var(--wk-bg-screen); padding-bottom: var(--wk-safe-bottom, 0px); }
-.wk-ob-wizard__progress { display: flex; gap: 2px; height: 6px; }
-.wk-ob-wizard__progress > span { flex: 1; overflow: hidden; background: var(--wk-bg-secondary); }
-.wk-ob-wizard__progress > span:first-child { border-radius: 0 3px 3px 0; }
-.wk-ob-wizard__progress > span:last-child { border-radius: 3px 0 0 3px; }
-.wk-ob-wizard__progress i { display: block; height: 100%; border-radius: 3px; background: var(--wk-accent); transform-origin: left; }
-.wk-ob-wizard__bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; }
-.wk-ob-wizard__bar > .wk-button--tertiary { min-height: 44px; padding: 0 12px; margin-left: -12px; font-size: 15px; }
-.wk-ob-wizard__next { min-width: 151px; overflow: hidden; }
-.wk-ob-wizard__next .wk-button__label { display: inline-grid; }
-.wk-ob-wizard__next .wk-button__label > span { grid-area: 1 / 1; white-space: nowrap; }
+.wk-ob-wizard {
+  display: grid; justify-items: center; gap: 12px;
+  background: var(--wk-bg-screen); padding: 10px var(--wk-space-screen) calc(var(--wk-safe-bottom, 0px) + 12px);
+}
+.wk-ob-wizard__progress {
+  position: relative; display: grid; grid-template-columns: repeat(3, 8px);
+  gap: 28px; align-items: center; height: 24px; padding-inline: 8px; isolation: isolate;
+}
+.wk-ob-wizard__fill {
+  position: absolute; inset: 0 auto 0 0; z-index: -1;
+  background: var(--wk-status-done); border-radius: var(--wk-radius-pill);
+}
+.wk-ob-wizard__dot { width: 8px; height: 8px; border-radius: 50%; background: #bfc0c5; transition: background .18s; }
+.wk-ob-wizard__dot[data-filled] { background: var(--wk-bg-surface); }
+.wk-ob-wizard__bar { display: flex; width: 100%; gap: 8px; }
+.wk-ob-wizard__back { flex: none; }
+.wk-ob-wizard__back .wk-button { min-width: 0; padding-inline: 0; }
+.wk-ob-wizard__next { flex: 1; min-width: 0; overflow: hidden; }
+.wk-ob-wizard__bar .wk-button__label { display: inline-grid; }
+.wk-ob-wizard__label { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.wk-ob-wizard__check { display: inline-flex; flex: none; }
 
 /* ── Step 0: hero ─────────────────────────────────────────────────────────── */
 .wk-ob-hero { box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column; gap: 20px; padding: 8px 0 4px; }
@@ -189,28 +198,22 @@
 }
 @keyframes wk-flutter { from { transform: rotateX(0deg) scaleX(1); } to { transform: rotateX(80deg) scaleX(.6); } }
 
-/* The button and the eight haptic pulses share a 750 ms beat. */
-.wk-scheduled__actions [data-nudge] { animation: wk-workout-nudge .75s ease-in-out both; }
-@keyframes wk-workout-nudge {
-  0%, 100% { translate: 0; }
-  12.5%, 37.5%, 62.5%, 87.5% { translate: -4px; }
-  25%, 50%, 75% { translate: 4px; }
+.wk-home__main[data-celebration-stage='reveal'] [data-plan-reveal] {
+  animation: wk-plan-reveal .29s var(--wk-ease) calc(var(--wk-plan-order) * .18s) both;
 }
-.wk-celebration-summary, .wk-celebration-extras { display: contents; }
-.wk-home__main:is([data-celebration-stage='card'], [data-celebration-stage='shake'])
-  :is(.wk-celebration-summary > *, .wk-celebration-extras > *, .wk-celebration-action, .wk-session-stack) {
-  visibility: hidden;
+.wk-home__main[data-celebration-stage='reveal'] [data-plan-workout] { visibility: hidden; }
+.wk-home__main[data-celebration-stage='workout'] [data-plan-workout] {
+  transform-origin: center 70%;
+  animation: wk-plan-workout .58s var(--wk-ease) both;
 }
-.wk-home__main[data-celebration-stage='rest']
-  :is(.wk-celebration-summary > *, .wk-celebration-extras > *, .wk-celebration-action, .wk-session-stack) {
-  animation: wk-celebration-reveal .72s cubic-bezier(.25, .15, .35, 1) both;
+@keyframes wk-plan-reveal {
+  from { visibility: hidden; opacity: 0; transform: translateY(10px); }
+  to { visibility: visible; opacity: 1; transform: translateY(0); }
 }
-.wk-home__main[data-celebration-stage='rest'] :is(.wk-celebration-extras > *, .wk-celebration-action, .wk-session-stack) {
-  animation-delay: .09s;
-}
-@keyframes wk-celebration-reveal {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes wk-plan-workout {
+  0% { opacity: 0; transform: translateY(14px) scale(.97); }
+  62% { opacity: 1; transform: translateY(-2px) scale(1.02); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

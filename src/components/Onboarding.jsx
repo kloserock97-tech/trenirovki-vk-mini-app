@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/
 import { Button } from './Button';
 import { AnimatedCheck, Icon } from './Icon';
 import { Logo } from './Logo';
+import { OnboardingProgress } from './OnboardingProgress';
 import { OptionRow, WeekdayToggle } from './Sheet';
 import { ReminderModeOptions } from './ReminderModeOptions';
 import { covers, plans } from '../data';
@@ -123,25 +124,6 @@ function Segmented({ label, options, value, onChange }) {
   </div>;
 }
 
-/** «Нижняя панель действий / Wizard»: progress over the full width, then «Назад» and the primary action. */
-function WizardBar({ step, total = 3, onBack, label, onNext, disabled }) {
-  return <div className="wk-ob-wizard">
-    <div className="wk-ob-wizard__progress" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step} aria-label={`Шаг ${step} из ${total}`}>
-      {Array.from({ length: total }, (_, i) => <span key={i}>
-        <motion.i initial={false} animate={{ scaleX: i < step - 1 ? 1 : i === step - 1 ? 0.5 : 0 }} transition={{ type: 'spring', stiffness: 260, damping: 30 }} />
-      </span>)}
-    </div>
-    <div className="wk-ob-wizard__bar">
-      <Button variant="tertiary" size="small" onClick={onBack}>Назад</Button>
-      <Button className="wk-ob-wizard__next" disabled={disabled} onClick={onNext}>
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span key={label} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={spring}>{label}</motion.span>
-        </AnimatePresence>
-      </Button>
-    </div>
-  </div>;
-}
-
 export function Commitment({ days, minutes }) {
   const names = days.map(d => weekdayShort[d]);
   return <motion.p className="wk-ob-commitment" layout transition={spring}>
@@ -211,7 +193,7 @@ export function Onboarding({ today, initial = {}, onSave, onDone, onSkip }) {
   const long = focus === 'balance' ? 15 : 20;
   const firstDay = days.find(d => d >= todayIndex) ?? days[0];
 
-  const go = next => { setDir(next > step ? 1 : -1); setStep(next); haptic.tap(); };
+  const go = next => { setDir(next > step ? 1 : -1); setStep(next); };
   const chooseGoal = id => {
     setGoal(id); haptic.select();
     if (id === 'start') { setShort(true); if (count > 2) { setDays(suggestDays(2, today)); } } else setShort(null);
@@ -271,7 +253,7 @@ export function Onboarding({ today, initial = {}, onSave, onDone, onSkip }) {
         </Rise>)}
       </div>
     </div>;
-    footer = <WizardBar step={1} onBack={() => go(0)} label="Продолжить" disabled={!goal} onNext={() => go(2)} />;
+    footer = <OnboardingProgress step={1} onBack={() => go(0)} label="Продолжить" disabled={!goal} onNext={() => go(2)} />;
   } else if (step === 2) {
     body = <div className="wk-ob-step">
       <Rise className="wk-ob-step__intro"><h1>Как часто удобно заниматься?</h1><p>Для старта лучше 2–3 раза с перерывом в день</p></Rise>
@@ -298,14 +280,14 @@ export function Onboarding({ today, initial = {}, onSave, onDone, onSkip }) {
       </Rise>
       {saveError && <p role="alert">В один из выбранных дней уже есть три занятия. Попробуйте выбрать другие дни.</p>}
     </div>;
-    footer = <WizardBar step={2} onBack={() => go(1)} label={days.length ? 'Продолжить' : 'Выберите день'} disabled={!days.length} onNext={() => go(3)} />;
+    footer = <OnboardingProgress step={2} onBack={() => go(1)} label={days.length ? 'Продолжить' : 'Выберите день'} disabled={!days.length} onNext={() => go(3)} />;
   } else if (step === 3) {
     body = <div className="wk-ob-step">
       <Rise className="wk-ob-step__intro"><h1>Напомнить о тренировке?</h1><p>Выберите, когда показать напоминание.</p></Rise>
       <Rise i={1}><NotificationPreview mode={mode} plan={plan} firstDay={firstDay} today={today} /></Rise>
       <Rise i={2}><ReminderModeOptions detailed selected={mode} onSelect={id => { haptic.select(); setMode(id); }} /></Rise>
     </div>;
-    footer = <WizardBar step={3} onBack={() => go(2)} label="Собрать план" onNext={() => { setBuilt(0); go(4); }} />;
+    footer = <OnboardingProgress step={3} onBack={() => go(2)} label="Собрать план" onNext={() => { setBuilt(0); go(4); }} />;
   } else {
     body = <div className="wk-ob-step wk-ob-final">
       <div className="wk-ob-building">

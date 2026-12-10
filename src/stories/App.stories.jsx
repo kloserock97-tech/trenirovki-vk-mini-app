@@ -883,14 +883,14 @@ export const RestrictionsDraft = {
 };
 
 export const OnboardingWorkoutCard = {
-  name: "0.7 · Главная · карточка занятия и тряска кнопки",
-  args: { initialState: newPlan, initialPlanNotice: 'onboarding', initialCelebration: 'shake' },
+  name: "0.7 · Главная · акцент на карточке занятия",
+  args: { initialState: newPlan, initialPlanNotice: 'onboarding', initialCelebration: 'workout' },
   parameters: layout('1424-26531'),
 };
 
 export const OnboardingSettled = {
   name: "0.8 · Главная · всё остальное",
-  args: { initialState: newPlan, initialPlanNotice: 'onboarding', initialCelebration: 'rest' },
+  args: { initialState: newPlan, initialPlanNotice: 'onboarding' },
   parameters: layout('1424-26571'),
 };
 

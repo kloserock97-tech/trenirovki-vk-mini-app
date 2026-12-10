@@ -125,7 +125,7 @@ export function NoticeCard({ icon = 'info', title, children, action, onAction })
 }
 
 /** Первое запланированное занятие сегодня, с главным действием и управлением. */
-export function ScheduledCard({ image, overline, title, caption, action = 'Начать тренировку', onOpen, onMore, nudge }) {
+export function ScheduledCard({ image, overline, title, caption, action = 'Начать тренировку', onOpen, onMore }) {
   const x = useMotionValue(0);
   const hint = useTransform(x, [-90, -20, 0], [1, 0.2, 0]);
   const timer = useRef(null);
@@ -143,8 +143,8 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
       transition={spring}>
       <div className="wk-scheduled__body"><SessionContent image={image} overline={overline} title={title} caption={caption} accent /></div>
       <div className="wk-scheduled__actions">
-        <Button block size="medium" corner="rounded" data-nudge={nudge || undefined} onClick={onOpen}>{action}</Button>
-        {onMore && <IconButton icon="more" label="Управлять занятием" onClick={onMore} />}
+        <Button block size="medium" corner="rounded" onClick={onOpen}>{action}</Button>
+        {onMore && <IconButton icon="more" label="Управлять занятием" corner="rounded" onClick={onMore} />}
       </div>
     </motion.article>
   </div>;
@@ -259,7 +259,11 @@ export function ComplexCover({ image, overline, title, tags = [], children, onBa
       {onBack ? <IconButton icon="arrow-left" label="Назад" variant="frost" onClick={onBack} /> : <span />}
       <span className="wk-cover__actions">
         {onLike && <motion.button type="button" className="wk-icon-button wk-icon-button--frost" aria-pressed={liked} aria-label={liked ? 'Убрать из избранного' : 'В избранное'}
-          whileTap={{ scale: 0.85 }} animate={liked ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={pop} onClick={() => { haptic.tap(); onLike(); }}>
+          whileTap={{ scale: 0.85 }} animate={liked ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={pop}
+          onClick={() => {
+            onLike();
+            haptic.select(liked ? 'Комплекс убран из избранного' : 'Комплекс добавлен в избранное');
+          }}>
           <Icon name="heart" size={22} variant={liked ? 'fill' : 'outline'} /></motion.button>}
         {onShare && <IconButton icon="share" label="Поделиться" variant="frost" onClick={onShare} />}
       </span>

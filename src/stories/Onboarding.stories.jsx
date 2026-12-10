@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '../components/Button';
 import { subscribeHaptics } from '../motion';
 import { Onboarding } from '../components/Onboarding';
+import { OnboardingProgress } from '../components/OnboardingProgress';
 import { WorkoutsApp } from '../WorkoutsApp';
-import { Phone, phoneDecorator } from './Specimen';
+import { Gallery, Phone, Specimen, phoneDecorator } from './Specimen';
 
 const today = new Date(2026, 11, 10);
 
@@ -26,6 +27,23 @@ export const Hero = { parameters: figma('1402-25907'), name: '0.1 · Первы�
 export const Goal = { parameters: figma('1402-25923'), name: '0.2 · Цель', render: () => <Onboarding today={today} initial={{ step: 1 }} onSave={() => {}} onDone={() => {}} onSkip={() => {}} /> };
 export const Schedule = { parameters: figma('1402-25939'), name: '0.3 · Расписание', render: () => <Onboarding today={today} initial={{ step: 2, goal: 'body' }} onSave={() => {}} onDone={() => {}} onSkip={() => {}} /> };
 export const Reminder = { parameters: figma('1402-25955'), name: '0.4 · Напоминания', render: () => <Onboarding today={today} initial={{ step: 3, goal: 'body', days: [3,4], count: 2 }} onSave={() => {}} onDone={() => {}} onSkip={() => {}} /> };
+function ProgressPreview() {
+  const [step, setStep] = useState(1);
+  return <Gallery columns={1}>
+    <Specimen label="Три шага" width={360}>
+      <OnboardingProgress step={step} label={step === 3 ? 'Собрать план' : 'Продолжить'}
+        onBack={() => setStep(current => Math.max(1, current - 1))}
+        onNext={() => setStep(current => current === 3 ? 1 : current + 1)} />
+    </Specimen>
+  </Gallery>;
+}
+
+export const ProgressActions = {
+  name: 'Кнопки и прогресс онбординга',
+  parameters: { phone: false },
+  render: () => <ProgressPreview />,
+};
+
 const formatSeconds = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function feedbackName({ method, params }) {
@@ -91,6 +109,18 @@ export const Celebration = {
   name: '0.6 · Праздник на главной',
   parameters: fullPreview('1424-26491'),
   args: { ...previewArgs, initialOnboarding: reminderStep },
+  render: args => <OnboardingPreview {...args} />,
+};
+
+export const AfterCalendar = {
+  name: '0.6 · Появление блоков после календаря',
+  parameters: fullPreview('1424-26491'),
+  args: {
+    ...previewArgs,
+    initialState: { schedule: { days: [3, 5], key: 'body-20' }, welcomed: true },
+    initialPlanNotice: 'onboarding',
+    initialCelebration: 'blue',
+  },
   render: args => <OnboardingPreview {...args} />,
 };
 

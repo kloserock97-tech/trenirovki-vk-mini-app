@@ -6,7 +6,7 @@ import { WeekStrip } from './Calendar';
 
 const WEEK_COLLAPSE_DISTANCE = 82;
 
-export function HomeHeader({ app, selected, safeTop, scrollRef, reducedMotion, celebrating, onPointerDownCapture, children }) {
+export function HomeHeader({ app, selected, safeTop, scrollRef, reducedMotion, celebrating, onClickCapture, children }) {
   const { today, todayKey, week, weekOffset, setWeekOffset, weekDir, setWeekDir, setSelected, openMonth } = app;
   const [topBarHidden, setTopBarHidden] = useState(false);
   const [compact, setCompact] = useState(false);
@@ -62,7 +62,7 @@ export function HomeHeader({ app, selected, safeTop, scrollRef, reducedMotion, c
   };
 
   return <motion.div ref={headRef} className="wk-home__head" data-celebrate={celebrating || undefined}
-    onPointerDownCapture={onPointerDownCapture} style={{ '--wk-topbar-height': topBarHeight + 'px' }}
+    onClickCapture={onClickCapture} style={{ '--wk-topbar-height': topBarHeight + 'px' }}
     initial={celebrating ? { y: '-100%' } : false} animate={{ y: 0 }}
     transition={{ duration: 0.44, ease: [0.22, 0.61, 0.36, 1] }}>
     <motion.div className="wk-home__burst" aria-hidden="true" initial={false} animate={{ opacity: celebrating ? 1 : 0 }} />

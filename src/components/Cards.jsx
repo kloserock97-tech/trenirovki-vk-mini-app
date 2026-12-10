@@ -210,15 +210,16 @@ export function ComplexPickCard({ image, title, meta, selected = false, onSelect
 
 /** Сводка недели — progress ring + counts. The arc fills on mount. */
 export function WeekSummary({ done, total, caption, kind = 'body' }) {
-  const r = 24, circumference = 2 * Math.PI * r, track = circumference * .92;
-  const part = total ? Math.min(1, done / total) : 0;
+  const part = total > 0 ? Math.min(1, Math.max(0, done / total)) : 0;
   return <motion.section className="wk-card wk-week-summary" aria-label="Эта неделя" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
     <span className="wk-week-summary__ring">
-      <svg className="wk-week-summary__progress" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true" transform="rotate(104)">
-        <circle cx="26" cy="26" r={r} fill="none" stroke="var(--wk-border-divider)" strokeWidth="4" strokeDasharray={track + ' ' + (circumference - track)} />
-        {part > 0 && <motion.circle cx="26" cy="26" r={r} fill="none" stroke="var(--wk-accent)" strokeWidth="4"
-          initial={{ strokeDasharray: '0 ' + circumference }} animate={{ strokeDasharray: track * part + ' ' + circumference }}
-          transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1], delay: 0.15 }} />}
+      <svg className="wk-week-summary__progress" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true">
+        <circle cx="26" cy="26" r="24" fill="none" stroke="var(--wk-border-divider)" strokeWidth="4" />
+        {part > 0 && <g transform="rotate(-90 26 26)">
+          <motion.circle cx="26" cy="26" r="24" fill="none" stroke="var(--wk-accent)" strokeWidth="4" strokeLinecap="round"
+            initial={{ pathLength: 0 }} animate={{ pathLength: part }}
+            transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1], delay: 0.15 }} />
+        </g>}
       </svg>
       <WorkoutKindIcon kind={kind} size={22} />
     </span>

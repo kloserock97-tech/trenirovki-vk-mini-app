@@ -165,10 +165,19 @@ export const MoveOccupied = { name: '4.6 · Перенос на день с др
   },
 };
 export const CancelWorkout = { name: '4.8 · Подтверждение отмены занятия', args: { ...Today.args, initialSheet: 'confirm-cancel' }, parameters: layout('229-2669') };
-export const Explore = { name: '6.14 · Подборки · все комплексы', args: { initialScreen: 'explore', initialState: withPlan }, parameters: layout('230-8721') };
+export const Explore = { name: '6.14 · Подборки · все комплексы', args: { initialScreen: 'explore', initialState: withPlan }, parameters: { ...layout('230-8721'), fitPhone: true } };
 export const ExploreShort = { name: '6.15 · Подборки · до 10 минут', args: { ...Explore.args, initialFilter: 10 }, parameters: layout('230-9515') };
 export const ExploreLong = { name: '6.15 · Подборки · 15–20 минут', args: { ...Explore.args, initialFilter: 'long' } };
 export const ExploreBalance = { name: '6.16 · Подборки · баланс', args: { ...Explore.args, initialFilter: 'balance' }, parameters: layout('230-9611') };
+export const ExploreCombined = {
+  name: '6.16 · Баланс до 10 минут',
+  args: ExploreShort.args,
+  parameters: { fitPhone: true },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findByRole('radio', { name: 'Баланс' })).closest('label'));
+    await canvas.findByRole('heading', { name: '1 комплекс' });
+  },
+};
 export const ExploreSort = { name: '6.18 · Сортировка подборок', args: { ...Explore.args, initialSheet: 'sort' }, parameters: { ...layout('996-17708'), fitPhone: true } };
 export const RemindersRead = { name: '8.5 · Все уведомления прочитаны', args: Reminders.args, parameters: layout('1002-18873'),
   play: async ({ canvas, userEvent }) => {

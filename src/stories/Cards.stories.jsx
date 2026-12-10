@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { Button } from '../components/Button';
+import { CatalogFilter } from '../components/CatalogFilter';
 import { CancelledList, CollectionCard, ComplexCover, ComplexPickCard, CoverTag, DayCard, DayRow, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ScheduledCard, ScheduleSection, SessionRow, WeekSummary } from '../components/Cards';
 import { covers, plans } from '../data';
 
@@ -56,6 +57,22 @@ export const Cards = {
       </div>
     </Specimen>
   </Gallery>,
+};
+
+export const CatalogFilters = {
+  name: 'Подборки · фильтры',
+  render: () => {
+    const [duration, setDuration] = useState(null);
+    const [type, setType] = useState(null);
+    return <Gallery title="Фильтры подборок" columns={1}>
+      <Specimen label="Длительность и тип тренировки" width={361} surface="screen">
+        <div className="wk-explore-filters" style={{ width: '100%' }}>
+          <CatalogFilter kind="duration" value={duration} onChange={setDuration} />
+          <CatalogFilter kind="type" value={type} onChange={setType} />
+        </div>
+      </Specimen>
+    </Gallery>;
+  },
 };
 
 export const ScheduleSpacing = {

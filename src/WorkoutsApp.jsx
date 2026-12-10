@@ -6,6 +6,7 @@ import './app.css';
 import { Button, IconButton } from './components/Button';
 import { Icon } from './components/Icon';
 import { CalendarHandle, CalendarToday, DayDock, ModeBanner, MonthCalendar, WeekStrip } from './components/Calendar';
+import { CatalogFilter } from './components/CatalogFilter';
 import { CancelledList, CollectionCard, ComplexCover, ComplexPickCard, DayCard, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ResumePanel, ScheduleSection, ScheduledCard, SessionRow, WeekSummary } from './components/Cards';
 import { FeedbackCard, ResultCard } from './components/Feedback';
 import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, RepsCounter, TimerRing, TipRow, clock2 } from './components/Player';
@@ -150,7 +151,8 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     const timeout = setTimeout(() => setFlash(null), 2600);
     return () => clearTimeout(timeout);
   }, [flash]);
-  const [exploreFilter, setExploreFilter] = useState(initialFilter);
+  const [duration, setDuration] = useState([10, 'long'].includes(initialFilter) ? initialFilter : null);
+  const [workoutType, setWorkoutType] = useState(['body', 'balance'].includes(initialFilter) ? initialFilter : null);
   const [sort, setSort] = useState('short');
   const [view, setView] = useState(initialView);
   const [pendingRun, setPendingRun] = useState(null);
@@ -455,7 +457,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     selected, setSelected, weekOffset, setWeekOffset, weekDir, setWeekDir, monthOffset, setMonthOffset, monthDir, setMonthDir, moving, setMoving,
     target, setTarget, view, run, setRun, startRun, resumeRun, finishRun, openComplex, chooseScheduleComplex, returnToComplex, openMonth, closeMonth,
     manageSession, selectSessions, cancelSession, restoreCancelled, deleteCancelled, replaceComplex, placeComplex, pickPlaceDay, flash, moveSessions, openAdd, commitExtra, toggleSaved, showWeekDay,
-    exploreFilter, setExploreFilter, sort, setSort,
+    duration, setDuration, workoutType, setWorkoutType, sort, setSort,
     mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, readAllReminders, showCalendarDay, movedHint, setMovedHint, planNotice, setPlanNotice };
 
   return <MotionConfig reducedMotion="user">
@@ -1214,41 +1216,38 @@ function SheetChoices({ options, selected, onSelect, label, mark = true }) {
 const sorts = [
   { id: 'short', label: 'Сначала короткие', caption: 'От 10 до 20 минут', compare: (a, b) => a.minutes - b.minutes },
   { id: 'long', label: 'Сначала длинные', caption: 'От 20 до 10 минут', compare: (a, b) => b.minutes - a.minutes },
-  { id: 'easy', label: 'Сначала простые', caption: 'Меньше упражнений — легче начать', compare: (a, b) => a.moves.length - b.moves.length },
+  { id: 'easy', label: 'Меньше упражнений', caption: 'Сначала комплексы из трёх упражнений', compare: (a, b) => a.moves.length - b.moves.length },
   { id: 'saved', label: 'Сначала сохранённые', caption: 'Комплексы, отмеченные сердечком', compare: (a, b, saved) => Number(saved.includes(b.key)) - Number(saved.includes(a.key)) },
 ];
 
-function collectionResults(app, sort = app.sort) {
-  const { exploreFilter, state } = app;
+function collectionResults({ duration, workoutType, sort, state }) {
   const compare = sorts.find(item => item.id === sort).compare;
-  return scheduleChoices.filter(p => exploreFilter === 10 ? p.minutes <= 10
-    : exploreFilter === 'long' ? p.minutes >= 15 && p.minutes <= 20
-    : !exploreFilter || p.focus === exploreFilter)
+  return scheduleChoices
+    .filter(p => !duration || (duration === 10 ? p.minutes <= 10 : p.minutes >= 15 && p.minutes <= 20))
+    .filter(p => !workoutType || p.focus === workoutType)
     .sort((a, b) => compare(a, b, state.saved) || a.minutes - b.minutes || b.focus.localeCompare(a.focus));
 }
 
 const collectionCount = n => n + ' ' + pluralize(n, 'комплекс', 'комплекса', 'комплексов');
 
 function Explore({ app }) {
-  const { back, go, setSheet, exploreFilter, setExploreFilter, sort, openComplex } = app;
+  const { back, go, setSheet, duration, setDuration, workoutType, setWorkoutType, sort, openComplex } = app;
   const results = collectionResults(app);
-  const filters = [[null, 'Все'], [10, 'До 10 мин'], ['long', '15–20 мин'], ['body', 'Всё тело'], ['balance', 'Баланс']];
+  const order = sorts.find(item => item.id === sort).label;
   return <Screen app={app} className="wk-screen--account" onBack={back}>
     <ScreenHeader title="Подборки тренировок" onBack={back} action={
       <IconButton icon="heart" variant="plain" label="Сохранённые комплексы" onClick={() => go('saved')} />
     } />
-    <div className="wk-explore-filters" role="group" aria-label="Фильтры подборок">
-      {filters.map(([id, label]) => <button type="button" key={id ?? 'all'} className="wk-explore-filter" aria-pressed={exploreFilter === id}
-        onClick={() => setExploreFilter(id)}>{label}</button>)}
+    <div className="wk-explore-filters">
+      <CatalogFilter kind="duration" value={duration} onChange={setDuration} />
+      <CatalogFilter kind="type" value={workoutType} onChange={setWorkoutType} />
     </div>
     <ElasticScroll className="wk-screen__scroll" contentClassName="wk-explore__content">
       <section className="wk-section">
         <div className="wk-section__head wk-explore__results-header">
           <h2 aria-live="polite">{collectionCount(results.length)}</h2>
-          <button type="button" className="wk-explore-filter wk-explore-filter--sort" onClick={() => setSheet('sort')}
-            aria-haspopup="dialog" aria-label={'Сортировка: ' + sorts.find(item => item.id === sort).label}>
-            <Icon name="sort" size={20} />Сортировка
-          </button>
+          {results.length > 1 && <Button variant="tertiary" size="compact" icon="sort" className="wk-catalog-order"
+            aria-haspopup="dialog" aria-label={'Порядок комплексов: ' + order} onClick={() => setSheet('sort')}>{order}</Button>}
         </div>
         {results.map(p => <CollectionCard key={p.key} image={p.thumb} title={p.title} caption={p.meta} right={p.focus === 'balance'}
           onClick={() => openComplex(p.key, null, null, false, 'catalog')} />)}
@@ -1280,10 +1279,9 @@ function SavedCollections({ app }) {
 function SortSheet({ app }) {
   const [sort, setSort] = useState(app.sort);
   const close = () => app.setSheet(null);
-  return <Sheet title="Сортировка" onClose={close} divider={false}
-    footer={<SheetFooter primary={'Показать ' + collectionCount(collectionResults(app, sort).length)}
+  return <Sheet title="Порядок комплексов" onClose={close} divider={false}
+    footer={<SheetFooter primary="Применить"
       onPrimary={() => { app.setSort(sort); close(); }} />}>
-    <div className="wk-sheet-section"><h3>Как показать комплексы?</h3><p className="wk-secondary-sm">Фильтры останутся как есть</p></div>
     <SheetChoices label="Порядок сортировки" options={sorts} selected={sort} onSelect={setSort} />
   </Sheet>;
 }

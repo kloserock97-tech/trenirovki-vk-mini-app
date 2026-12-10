@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, LayoutGroup, MotionConfig, motion, useIsPresent, useMotionValue, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, LayoutGroup, MotionConfig, motion, useIsPresent, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import bridge from '@vkontakte/vk-bridge';
 import './workouts.css';
 import './app.css';
 import './onboarding.css';
 import { Button, IconButton } from './components/Button';
 import { Icon } from './components/Icon';
-import { CalendarHandle, CalendarToday, DayDock, ModeBanner, MonthCalendar, WeekStrip } from './components/Calendar';
+import { CalendarHandle, CalendarToday, DayDock, ModeBanner, MonthCalendar } from './components/Calendar';
 import { CatalogFilter } from './components/CatalogFilter';
 import { CancelledList, CollectionCard, ComplexCover, ComplexPickCard, DayCard, EmptyList, ExerciseRow, ListRow, NoticeCard, PlanSavedNotice, PlanStartCard, ResumePanel, ScheduleSection, ScheduledCard, SessionRow, WeekSummary } from './components/Cards';
 import { FeedbackCard, ResultCard } from './components/Feedback';
@@ -14,10 +14,9 @@ import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, RepsCounter, TimerRing,
 import { LoadingImage } from './components/LoadingImage';
 import { Screen, ScreenHeader } from './components/Screen';
 import { Onboarding } from './components/Onboarding';
+import { HomeHeader } from './components/HomeHeader';
 import { FallingConfetti, celebrationHaptics } from './components/Celebration';
-import pickerBodyArt from './assets/schedule-body.png';
-import pickerBalanceArt from './assets/schedule-balance.png';
-import pickerShortArt from './assets/schedule-short.png';
+import { scheduleArt } from './scheduleArt';
 import { ProfileScreen, LimitsScreen, LimitEditor, MeasurementsScreen, MeasurementsEditor, RemindersScreen, ReminderSettings, ReminderModeOptions } from './components/Account';
 import { reminderMode, reminderItems, withScheduleUpdate } from './reminders';
 import { PullToRefresh } from './components/PullToRefresh';
@@ -26,7 +25,7 @@ import { ElasticScroll } from './components/ElasticScroll';
 import { nextWorkIndex, resumeWorkout, workoutCheckpoint } from './resume';
 import { ActionRow, ChoiceChip, ConfirmDialog, DateOption, OptionRow, ScheduleTip, SessionSummary, SettingRow, Sheet, SheetFooter, WeekdayToggle } from './components/Sheet';
 import { addDays, addSession, buildMonth, buildWeek, cancelledSessionsOn, DAY_LIMIT, dismissCancellation, hasScheduleOn, iso, monthGenitive, monthNominative, parse,
-  normalizeScheduleCapacity, periodTitle, recordCancellation, removeSession, restoreCancellation, scheduleChange, sessionsOn, startOfWeek, undoDismissedCancellation, weekday, weekdayAccusative, weekdayFull, weekdayShort, weekdayTitle } from './calendar';
+  normalizeScheduleCapacity, recordCancellation, removeSession, restoreCancellation, scheduleChange, sessionsOn, startOfWeek, undoDismissedCancellation, weekday, weekdayAccusative, weekdayFull, weekdayShort, weekdayTitle } from './calendar';
 import { covers, focuses, plans, pluralize, stepsFor } from './data';
 import { haptic, spring, swiped } from './motion';
 import { useBackNavigation, useModalFocus } from './navigation';
@@ -46,7 +45,7 @@ function needsSchedule(state) {
   };
 }
 const scheduleChoices = ['body-20', 'balance-15', 'body-10', 'balance-10'].map(key => plans[key]);
-const pickerArt = { 'body-20': pickerBodyArt, 'body-10': pickerShortArt, 'balance-15': pickerBalanceArt, 'balance-10': pickerBalanceArt };
+const pickerArt = { 'body-20': scheduleArt.body, 'body-10': scheduleArt.short, 'balance-15': scheduleArt.balance, 'balance-10': scheduleArt.balance };
 const accountScreens = {
   profile: ProfileScreen, limits: LimitsScreen, 'edit-limit': LimitEditor, measurements: MeasurementsScreen,
   'edit-measurements': MeasurementsEditor, reminders: RemindersScreen, 'reminder-settings': ReminderSettings,
@@ -591,39 +590,18 @@ function Welcome({ app, initial }) {
   return <Onboarding today={app.today} initial={initial} onSave={save} onDone={app.home} onSkip={skip} />;
 }
 
-function TopBar({ app, hideActions }) {
-  return <div className="wk-home__topbar">
-    <div className="wk-topbar">
-      <span className="wk-topbar__side" inert={hideActions} aria-hidden={hideActions || undefined}>
-        <IconButton icon="profile" label="Профиль" variant="plain" onClick={() => app.go('profile')} />
-        <IconButton icon="profile-bell" label="Уведомления" variant="plain" onClick={() => app.go('reminders')}
-          data-unread={app.reminders.some(item => item.unread) || undefined} />
-      </span>
-      <h1>Тренировки</h1>
-      <span className="wk-topbar__side" />
-    </div>
-  </div>;
-}
-
-const WEEK_COLLAPSE_DISTANCE = 82;
-
 /** Home: one white panel for the header and the week; tapping a day keeps you here and shows that day. */
 function Home({ app, safeTop }) {
-  const { state, today, todayKey, week, weekOffset, setWeekOffset, weekDir, setWeekDir, selected, setSelected, openMonth } = app;
+  const { state, today, todayKey, week, weekDir, selected } = app;
   const { planNotice, setPlanNotice, celebration, setCelebration } = app;
   const reduceMotion = useReducedMotion();
-  const topBarHeight = Math.max(48, 52 - safeTop);
-  const topBarProgress = useMotionValue(0);
-  const calendarProgress = useMotionValue(0);
-  const [topBarHidden, setTopBarHidden] = useState(false);
-  const [compactCalendar, setCompactCalendar] = useState(false);
+  const scrollRef = useRef(null);
   const noticeId = useId();
   const planPhase = app.expanded || !state.schedule || !planNotice || planNotice === 'onboarding' ? null : reduceMotion ? 'docked' : planNotice;
   const advancePlanNotice = () => setPlanNotice(current => current === planPhase ? (current === 'progress' ? 'success' : 'docked') : current);
   const hasPlan = hasScheduleOn(state.schedule, todayKey);
   const hadCancellationToday = Boolean(cancelledOn(state, todayKey));
   const sel = week.some(day => day.key === selected) ? selected : week.find(day => day.today)?.key ?? week[weekday(today)].key;
-  const showToday = Boolean(selected) || weekOffset !== 0;
   const stage = reduceMotion ? null : celebration;
   const blue = stage === 'blue';
   const firstToday = app.todaysSessions.some(session => session.status === 'planned');
@@ -643,47 +621,21 @@ function Home({ app, safeTop }) {
     return () => { clearTimeout(timer); clearHaptics(); };
   }, [stage, firstToday, litDays, setCelebration]);
   const skipCelebration = () => { if (stage) setCelebration(null); };
-  const handleScroll = event => {
-    const offset = Math.max(0, event.currentTarget.scrollTop);
-    const topProgress = Math.min(1, offset / topBarHeight);
-    const weekProgress = Math.min(1, Math.max(0, offset - topBarHeight) / WEEK_COLLAPSE_DISTANCE);
-    topBarProgress.set(reduceMotion ? Number(topProgress === 1) : topProgress);
-    calendarProgress.set(reduceMotion ? Number(weekProgress === 1) : weekProgress);
-    const hideTopBar = topBarProgress.get() >= 0.75;
-    const hideFullControls = calendarProgress.get() >= 0.5;
-    if (hideTopBar !== topBarHidden) setTopBarHidden(hideTopBar);
-    if (hideFullControls !== compactCalendar) setCompactCalendar(hideFullControls);
-  };
   return <Screen app={app} className="wk-screen--home" animateEntry={!blue}>
-    <motion.div className="wk-home__head" data-celebrate={blue || undefined} onPointerDownCapture={skipCelebration}
-      style={{ '--wk-topbar-height': topBarHeight + 'px', '--wk-topbar-progress': topBarProgress,
-        '--wk-week-progress': calendarProgress, '--wk-week-collapse-distance': WEEK_COLLAPSE_DISTANCE + 'px' }}
-      initial={blue ? { y: '-100%' } : false} animate={{ y: 0 }}
-      transition={{ duration: 0.44, ease: [0.22, 0.61, 0.36, 1] }}>
-      <motion.div className="wk-home__burst" aria-hidden="true" initial={false} animate={{ opacity: blue ? 1 : 0 }} />
-      <TopBar app={app} hideActions={topBarHidden} />
+    <HomeHeader app={app} selected={sel} safeTop={safeTop} scrollRef={scrollRef} reducedMotion={reduceMotion}
+      celebrating={blue} onPointerDownCapture={skipCelebration}>
       <AnimatePresence>{blue && <motion.div className="wk-home__note" initial={{ height: 0, opacity: 0 }}
         animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0, paddingBlock: 0 }}
         transition={{ duration: 0.28, ease: [0.22, 0.61, 0.36, 1] }}>
         <span className="wk-home__note-check"><Icon name="check" size={16} /></span>
         <span><strong>План готов</strong><small>{perWeek(state.schedule.days.length)}</small></span>
       </motion.div>}</AnimatePresence>
-      <WeekStrip period={periodTitle(week.map(d => d.date))} days={week} selected={sel} direction={weekDir} expanded={app.expanded}
-        compact={compactCalendar}
-        onSelect={day => setSelected(day.key)} onExpand={() => openMonth(sel)}
-        onPage={d => {
-          setWeekDir(d);
-          setWeekOffset(weekOffset + d);
-          const from = week.find(day => day.key === sel)?.date ?? addDays(week[0].date, weekday(today));
-          setSelected(iso(addDays(from, d * 7)));
-        }}
-        showToday={showToday} onToday={() => { setWeekDir(-Math.sign(weekOffset)); setWeekOffset(0); setSelected(todayKey); }} />
-    </motion.div>
+    </HomeHeader>
     {stage && <FallingConfetti />}
     <LayoutGroup id={noticeId}>
       <div className="wk-home__main" data-celebration-stage={stage || undefined} onPointerDownCapture={skipCelebration}>
         <p className="wk-sr-only" role="status" aria-atomic="true">{stage ? 'План составлен' : !planPhase ? '' : planPhase === 'progress' ? 'Сохраняем план…' : 'План составлен'}</p>
-        <PullToRefresh className="wk-home__scroll" onRefresh={app.refresh} onScroll={handleScroll}>
+        <PullToRefresh className="wk-home__scroll" onRefresh={app.refresh} scrollRef={scrollRef}>
           <div className="wk-screen__content wk-home__content">
             {planPhase === 'docked' && <motion.div className="wk-home__notice" initial={reduceMotion ? false : { height: 0 }}
               animate={{ height: 'auto' }} transition={{ duration: 0.35, ease: [0.22, 0.61, 0.36, 1] }}>
@@ -1551,8 +1503,8 @@ function SchedulePicker({ app }) {
           onClick={() => filterBy(minutes)}>{minutes ? minutes + ' мин' : 'Все'}</ChoiceChip>)}
       </div>
       <div className="wk-schedule-picker__list">
-        {scheduleChoices.filter(item => !filter || item.minutes === filter).map(item =>
-          <ComplexPickCard key={item.key} name={optionsId} value={item.key} title={item.title} image={pickerArt[item.key]}
+        {scheduleChoices.filter(item => !filter || item.minutes === filter).map((item, index) =>
+          <ComplexPickCard key={item.key} name={optionsId} value={item.key} title={item.title} image={pickerArt[item.key]} priority={index === 0}
             minutes={item.minutes} meta={item.meta.split(' · ')[1] + ' · ' + (item.focus === 'body' ? 'всё тело' : 'баланс') + ' · без инвентаря'}
             selected={item.key === key} onSelect={() => select(item.key)} onPreview={() => openComplex(item.key, null, null, true)} />)}
       </div>
@@ -1716,7 +1668,7 @@ function TechniqueSheet({ app, id }) {
       <h3>{move.techniqueTitle}</h3>
       <p className="wk-technique__dose">{move.seconds && <Icon name="time" size={14} />}{move.techniqueDose}</p>
     </div>
-    <LoadingImage className="wk-technique__media" src={move.techniquePoster ?? move.poster} alt={move.name} />
+    <LoadingImage className="wk-technique__media" src={move.techniquePoster ?? move.poster} alt={move.name} fetchPriority="high" />
     <ol className="wk-technique__steps" role="list">{move.steps.map((step, index) => <li key={step}>
       <span className="wk-technique__step-number" aria-hidden="true">{index + 1}</span>
       <span>{step}</span>

@@ -441,7 +441,8 @@ div.wk-setting { cursor: default; }
 .wk-plan-start { background: var(--wk-bg-surface); border-radius: 28px; overflow: hidden; box-shadow: var(--wk-shadow-card); }
 .wk-plan-start__cover { position: relative; height: 96px; padding: 16px 8px; display: grid; justify-items: center; background: var(--wk-bg-image); }
 .wk-plan-start__image { position: absolute; inset: 0; }
-.wk-plan-start__image > img { inset: -19.19% auto auto -53.74%; width: 155.4%; height: 362.78%; object-fit: fill; }
+.wk-plan-start__image > img { object-fit: fill; }
+.wk-plan-start__cover[data-custom-image] .wk-plan-start__image > img { inset: -19.19% auto auto -53.74%; width: 155.4%; height: 362.78%; }
 .wk-plan-start__cover > :not(.wk-image-slot) { position: relative; }
 .wk-plan-start__week { list-style: none; margin: 0; align-self: flex-start; display: flex; gap: 6px; padding: 8px 12px; border-radius: 16px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 4px 16px rgba(0, 0, 0, .08); }
 .wk-plan-start__week li { width: 28px; display: grid; justify-items: center; gap: 4px; font: 600 11px/14px var(--wk-font); color: var(--wk-text-tertiary); }

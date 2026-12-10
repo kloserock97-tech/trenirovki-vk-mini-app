@@ -44,8 +44,9 @@ export function RefreshIndicator({ progress, phase }) {
  * Pull-to-refresh scroll area. Only the content moves: whatever sits above this area (header, week) stays fixed,
  * the page background stays put and the indicator is revealed in the gap. Works with touch and with a mouse drag.
  */
-export function PullToRefresh({ onRefresh, onScroll, className = '', children }) {
-  const scroller = useRef(null);
+export function PullToRefresh({ onRefresh, onScroll, scrollRef, className = '', children }) {
+  const ownScroller = useRef(null);
+  const scroller = scrollRef ?? ownScroller;
   const content = useRef(null);
   const y = useMotionValue(0);
   const progress = useTransform(y, [0, THRESHOLD], [0, 1], { clamp: true });
@@ -166,7 +167,7 @@ export function PullToRefresh({ onRefresh, onScroll, className = '', children })
       window.removeEventListener('pointerup', onPointerUp);
       el.removeEventListener('click', onClick, true);
     };
-  }, [y]);
+  }, [scroller, y]);
 
   useElasticBottom(scroller, content);
 

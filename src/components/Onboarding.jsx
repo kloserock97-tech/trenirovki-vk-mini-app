@@ -7,9 +7,7 @@ import { OptionRow, WeekdayToggle } from './Sheet';
 import { ReminderModeOptions } from './Account';
 import { covers, plans } from '../data';
 import { weekday, weekdayAccusative, weekdayFull, weekdayShort, weekdayTitle } from '../calendar';
-import bodyArt from '../assets/schedule-body.png';
-import balanceArt from '../assets/schedule-balance.png';
-import shortArt from '../assets/schedule-short.png';
+import { scheduleArt } from '../scheduleArt';
 import { haptic, pop, spring } from '../motion';
 
 const goals = [
@@ -29,9 +27,9 @@ export function suggestDays(n, today) {
 const listWords = items => items.length > 1 ? items.slice(0, -1).join(', ') + ' и ' + items.at(-1) : items[0] ?? '';
 
 const heroCards = [
-  { id: 'body', image: bodyArt, title: 'Занятие на всё тело', meta: '20 мин · 5 упражнений', minutes: 20 },
-  { id: 'balance', image: balanceArt, title: 'Подвижность и баланс', meta: '15 мин · 4 упражнения', minutes: 15 },
-  { id: 'short', image: shortArt, title: 'Короткое занятие', meta: '10 мин · 3 упражнения', minutes: 10 },
+  { id: 'body', image: scheduleArt.body, title: 'Занятие на всё тело', meta: '20 мин · 5 упражнений', minutes: 20 },
+  { id: 'balance', image: scheduleArt.balance, title: 'Подвижность и баланс', meta: '15 мин · 4 упражнения', minutes: 15 },
+  { id: 'short', image: scheduleArt.short, title: 'Короткое занятие', meta: '10 мин · 3 упражнения', minutes: 10 },
 ];
 /** Slot 0 = front, 1 = back right, 2 = back left. */
 const slots = [
@@ -51,7 +49,7 @@ function StackCard({ card, slot, entered, onFlick, reduced }) {
     transition={{ ...cardSpring, delay: entered ? 0 : entryDelay[slot] }}
     drag={front && !reduced ? 'x' : false} dragSnapToOrigin dragElastic={0.55} whileDrag={{ scale: 1.03, rotate: 0, cursor: 'grabbing' }}
     onDragEnd={(_, info) => { if (Math.abs(info.offset.x) > 60 || Math.abs(info.velocity.x) > 500) onFlick(); }}>
-    <img className="wk-ob-card__image" src={card.image} alt="" draggable={false} />
+    <img className="wk-ob-card__image" src={card.image} alt="" decoding="async" fetchPriority={front ? 'high' : 'auto'} draggable={false} />
     <div className="wk-ob-card__label">
       <strong>{card.title}</strong>
       <span>{card.meta}</span>

@@ -4,8 +4,8 @@ import { LoadingImage, Shimmer } from './LoadingImage';
 import { Button, IconButton } from './Button';
 import { haptic, pop, spring, tapSmall } from '../motion';
 
-export const clock = s => Math.floor(Math.max(0, s) / 60) + ':' + String(Math.max(0, Math.floor(s)) % 60).padStart(2, '0');
-export const clock2 = s => String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0') + ':' + String(Math.max(0, Math.floor(s)) % 60).padStart(2, '0');
+import { clock } from '../workoutProgress';
+export { clock, clock2 } from '../workoutProgress';
 
 /** Плеер / Сегмент — state: done | current | upcoming. The fill grows on a spring. */
 export function ProgressSegment({ state = 'upcoming', value = 0 }) {
@@ -45,7 +45,7 @@ export function NextCard({ label = 'Далее', image, title, dose }) {
   return <AnimatePresence mode="popLayout" initial={false}>
     <motion.div key={title + label} className="wk-next-card" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -10, scale: 0.97 }} transition={spring}>
-      {image && <LoadingImage className="wk-next-card__image" src={image} />}
+      {image && <LoadingImage className="wk-next-card__image" src={image} fetchPriority="low" />}
       <span className="wk-next-card__text"><span className="wk-caption">{label}</span><strong>{title}</strong></span>
       {dose && <span className="wk-next-card__dose">{dose}</span>}
     </motion.div>
@@ -105,7 +105,7 @@ export function PlayerNav({ action, onAction, variant = 'primary', onPrev, onNex
 export function PlayerMedia({ state = 'ready', image, playing = true, alt = '', onRetry, onLoad, onError }) {
   return <div className="wk-media" data-state={state}>
     <AnimatePresence initial={false} mode="popLayout">
-      {state === 'ready' && <motion.img key={image} src={image} alt={alt} draggable={false} onLoad={onLoad} onError={onError}
+      {state === 'ready' && <motion.img key={image} src={image} alt={alt} decoding="async" fetchPriority="high" draggable={false} onLoad={onLoad} onError={onError}
         initial={{ opacity: 0, scale: 1.06 }} animate={playing ? { opacity: 1, scale: [1, 1.025, 1] } : { opacity: 1, scale: 1 }}
         exit={{ opacity: 0 }} transition={playing ? { opacity: { duration: 0.3 }, scale: { duration: 4, repeat: Infinity, ease: 'easeInOut' } } : spring} />}
     </AnimatePresence>

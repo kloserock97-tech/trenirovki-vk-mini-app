@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "playwright test",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6010",
     "build-storybook": "storybook build -o storybook-static",
@@ -23,6 +25,7 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.62.1",
     "@storybook/addon-docs": "10.6.10",
     "@storybook/react-vite": "10.6.10",
     "@vkontakte/vk-miniapps-deploy": "1.0.4",

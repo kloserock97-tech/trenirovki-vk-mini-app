@@ -11,7 +11,7 @@
 | `src/tokens.css` | Цвета, типографика, отступы, скругления, тени |
 | `src/components/` | Кнопки, календарь, шторки, карточки, плеер, обратная связь |
 | `src/assets/icons/` | SVG-контуры [Phosphor Core 2.1.1](https://github.com/phosphor-icons/core), пары Regular и Fill. Для линейных знаков заливку заменяет начертание Bold. |
-| `src/WorkoutsApp.jsx` | Мини-приложение, собранное из компонентов |
+| `src/WorkoutsApp.jsx`, `src/screens/` | Навигация, состояние и экраны мини-приложения |
 | `src/main.jsx` | Точка входа VK: VK Bridge, безопасные отступы, широкое окно |
 | `src/stories/` | Истории Storybook: дизайн-система, компоненты со всеми состояниями, сценарии экранов |
 | `vk-hosting-config.json` | Настройки выкладки на VK Hosting |
@@ -35,6 +35,16 @@ npm run storybook    # Storybook на http://localhost:6010
 ```
 
 `npm run build` собирает приложение в `dist/`, `npm run build-storybook` собирает Storybook в `storybook-static/`.
+
+## Проверки
+
+```sh
+npm test
+npx playwright install chromium webkit
+npm run test:e2e
+```
+
+`npm test` проверяет расписание, чтение сохранённых данных и прогресс тренировки. Playwright запускает локальные production-сборки приложения и Storybook, проверяет пользовательские сценарии и рендер всех историй в Chromium и WebKit.
 
 ## Публикация в VK
 

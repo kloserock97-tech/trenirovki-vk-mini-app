@@ -3,15 +3,15 @@ import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/re
 import { Icon, WorkoutKindIcon } from './Icon';
 import { Button, IconButton } from './Button';
 import { LoadingImage } from './LoadingImage';
-import scheduleCover from '../assets/schedule-short.png';
+import planStartCover from '../assets/plan-start.webp';
 import { weekdayTitle } from '../calendar';
 import { haptic, pop, spring } from '../motion';
 
 /** Карточка / Старт плана — the cover itself shows what to do: an example week. */
-export function PlanStartCard({ image = scheduleCover, tag, title, description, exampleDays = [0, 2, 4], setupLabel = 'Составить расписание', onSetup }) {
+export function PlanStartCard({ image = planStartCover, tag, title, description, exampleDays = [0, 2, 4], setupLabel = 'Составить расписание', onSetup }) {
   return <motion.article className="wk-plan-start" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={spring}>
-    <div className="wk-plan-start__cover">
-      <LoadingImage className="wk-plan-start__image" src={image} />
+    <div className="wk-plan-start__cover" data-custom-image={image !== planStartCover || undefined}>
+      <LoadingImage className="wk-plan-start__image" src={image} fetchPriority="high" />
       {tag && <span className="wk-tag"><Icon name="sparkles" size={16} />{tag}</span>}
       <ol className="wk-plan-start__week" aria-label={'Пример недели: ' + exampleDays.map(d => weekdayTitle[d]).join(', ')}>
         {weekdayTitle.map((d, i) => <li key={d} data-on={exampleDays.includes(i) || undefined}>
@@ -184,13 +184,14 @@ export function DayCard({ title, tag, caption, children, footer }) {
 }
 
 /** Карточка / Комплекс для выбора */
-export function ComplexPickCard({ image, title, meta, selected = false, onSelect, name, value, minutes, onPreview }) {
+export function ComplexPickCard({ image, title, meta, selected = false, onSelect, name, value, minutes, onPreview, priority = false }) {
   const radio = <input type="radio" className="wk-sr-only" name={name} value={value} checked={selected} onChange={onSelect} />;
   if (onPreview) {
     return <article className="wk-complex-pick wk-complex-pick--poster" data-selected={selected || undefined}>
       <label>
         {radio}
-        <span className="wk-complex-pick__poster"><LoadingImage className="wk-complex-pick__image" src={image} loading="lazy" />
+        <span className="wk-complex-pick__poster"><LoadingImage className="wk-complex-pick__image" src={image}
+          loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} />
           <span className="wk-complex-pick__duration"><Icon name="clock" size={16} />{minutes} мин</span>
           <span className="wk-complex-pick__radio" aria-hidden="true">{selected && <Icon name="check" size={18} />}</span>
         </span>
@@ -252,7 +253,7 @@ export function CoverTag({ icon, children }) {
 /** Комплекс / Обложка (2.1) — illustration hero with date, title and chips. Like and share sit on the right. */
 export function ComplexCover({ image, overline, title, tags = [], children, onBack, onShare, liked = false, onLike, imageStyle }) {
   return <header className="wk-cover">
-    <LoadingImage className="wk-cover__image" src={image} style={imageStyle} />
+    <LoadingImage className="wk-cover__image" src={image} style={imageStyle} fetchPriority="high" />
     <div className="wk-cover__bar">
       {onBack ? <IconButton icon="arrow-left" label="Назад" variant="frost" onClick={onBack} /> : <span />}
       <span className="wk-cover__actions">

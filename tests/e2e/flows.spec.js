@@ -1,0 +1,177 @@
+import { expect, test } from '@playwright/test';
+import { storybookURL } from '../../playwright.config.js';
+
+const story = name => storybookURL + '/iframe.html?viewMode=story&id=' + encodeURIComponent('сценарии-мини-приложение--' + name);
+const storageKey = 'wk-state-v1';
+
+test('creates an onboarding plan and reloads it from storage', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.wk-ob-card__image')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Составить расписание' }).click();
+  await page.getByText('Укрепить тело', { exact: true }).click();
+  await page.getByRole('button', { name: 'Продолжить' }).click();
+  await expect(page.getByRole('heading', { name: 'Как часто удобно заниматься?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Продолжить' }).click();
+  await page.getByText('Не напоминать', { exact: true }).click();
+  await page.getByRole('button', { name: 'Собрать план' }).click();
+  await expect(page.getByRole('heading', { name: 'Тренировки', exact: true })).toBeVisible();
+
+  const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
+  expect(stored.schedule.key).toBe('body-20');
+  expect(stored.schedule.days.length).toBeGreaterThan(0);
+  expect(stored.reminderMode).toBe('off');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Тренировки', exact: true })).toBeVisible();
+  await expect(page.locator('.wk-ob')).toHaveCount(0);
+});
+
+test('opens the month from the compact calendar and restores the expanded header', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(story('calendar-on-scroll'));
+  const week = page.locator('.wk-week');
+  const scroll = page.locator('.wk-home__scroll');
+  const height = () => week.evaluate(element => Math.round(element.getBoundingClientRect().height));
+  const initialViewport = await scroll.evaluate(element => element.clientHeight);
+  await expect.poll(height).toBe(172);
+  await scroll.evaluate(element => { element.scrollTop = 130; });
+  await expect.poll(height).toBe(90);
+  await expect(page.getByRole('button', { name: 'Профиль', exact: true })).toHaveCount(0);
+  expect(await scroll.evaluate(element => element.clientHeight)).toBe(initialViewport);
+  await week.getByRole('button', { name: /Открыть календарь на месяц/ }).click();
+  const month = page.getByRole('dialog', { name: 'Календарь на месяц' });
+  await expect(month).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(month.getByRole('button', { name: 'Свернуть календарь' }).first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(month).toBeHidden();
+  await scroll.evaluate(element => { element.scrollTop = 0; });
+  await expect.poll(height).toBe(172);
+  await expect(page.getByRole('button', { name: 'Профиль', exact: true })).toBeVisible();
+});
+
+test('moves a scheduled session, undoes the move, and restores a cancellation', async ({ page }) => {
+  await page.goto(story('move'));
+  await page.getByRole('button', { name: /Сб\s*5.*Свободно/ }).click();
+  await page.getByRole('button', { name: /Перенести на 5 декабря/ }).click();
+  await expect(page.getByText(/Перенесли на сб, 5 декабря/i)).toBeVisible();
+  await page.getByRole('button', { name: 'Вернуть', exact: true }).click();
+  await page.locator('.wk-week').getByRole('button', { name: /^3, чт/ }).click();
+  await expect(page.getByRole('button', { name: 'Начать тренировку', exact: true })).toBeVisible();
+
+  await page.goto(story('cancel-workout'));
+  await page.getByRole('button', { name: 'Отменить занятие', exact: true }).click();
+  await expect(page.getByText('Занятие 3 декабря отменено', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Вернуть', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Начать тренировку', exact: true })).toBeVisible();
+});
+
+test('filters the catalog and saves a complex through lazy screens', async ({ page }) => {
+  await page.goto(story('explore'));
+  await expect(page.locator('.wk-collection-card')).toHaveCount(4);
+  await page.getByText('До 10 мин', { exact: true }).click();
+  await expect(page.locator('.wk-collection-card')).toHaveCount(2);
+  await page.locator('.wk-collection-card').getByRole('button', { name: /Занятие на всё тело/ }).click();
+  await expect(page.getByRole('heading', { name: 'Упражнения' })).toBeVisible();
+  const save = page.getByRole('button', { name: 'В избранное' });
+  await save.click();
+  await expect(page.getByText('Комплекс сохранён', { exact: true })).toBeVisible();
+  await page.locator('.wk-screen--complex').getByRole('button', { name: 'Назад' }).click();
+  await page.getByRole('button', { name: 'Сохранённые комплексы' }).click();
+  await expect(page.locator('.wk-collection-card')).toHaveCount(1);
+  await expect(page.locator('.wk-collection-card')).toContainText('Занятие на всё тело');
+});
+
+test('freezes the timer in the pause sheet and advances through both sides of a timed exercise', async ({ page }) => {
+  test.setTimeout(55_000);
+  await page.goto(story('timer'));
+  const currentSide = page.locator('.wk-player__body > .wk-caption');
+  await expect(currentSide).toHaveText('Левая нога');
+  await page.getByRole('button', { name: 'Пауза и выход' }).click();
+  const pause = page.getByRole('dialog');
+  await expect(pause).toBeVisible();
+  const pausedAt = await pause.textContent();
+  // Hold the modal across a full timer tick and verify the paused value stays fixed.
+  await new Promise(resolve => setTimeout(resolve, 1_200));
+  await expect(pause).toHaveText(pausedAt);
+  await pause.getByRole('button', { name: 'Продолжить', exact: true }).click();
+  await expect(pause).toBeHidden();
+  await expect(currentSide).toHaveText('Правая нога', { timeout: 19_000 });
+  await expect(page.getByRole('heading', { name: 'Результат', exact: true })).toBeVisible({ timeout: 25_000 });
+});
+
+test('updates restrictions, returns via browser back, and reloads a legacy account', async ({ page }) => {
+  await page.addInitScript(key => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, '{"history":null,"measurements":{"weight":"64"}}');
+  }, storageKey);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Профиль', exact: true }).click();
+  await page.getByRole('button', { name: /Физические ограничения/ }).click();
+  await page.getByRole('button', { name: 'Добавить ограничение' }).click();
+  const input = page.getByRole('textbox');
+  await input.fill('Без прыжков');
+  await page.getByRole('button', { name: /Сохранить/ }).click();
+  await expect(page.getByRole('main').getByText('Без прыжков', { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible();
+  const state = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
+  expect(state.limits).toBe('Без прыжков');
+  expect(state.measurements.weight).toBe('64');
+});
+
+test('marks notifications as read and saves the reminder mode', async ({ page }) => {
+  await page.goto(story('reminders'));
+  await page.getByRole('button', { name: 'Отметить все прочитанными' }).click();
+  await expect(page.getByText('Все уведомления прочитаны', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Настройки напоминаний' }).click();
+  const disabled = page.getByRole('radio', { name: 'Не напоминать' });
+  await page.getByText('Не напоминать', { exact: true }).click();
+  await expect(disabled).toBeChecked();
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
+  await page.getByRole('button', { name: 'Настройки напоминаний' }).click();
+  await expect(disabled).toBeChecked();
+});
+
+test('adds a short workout to a planned day', async ({ page }) => {
+  await page.goto(story('add-today'));
+  const add = page.getByRole('dialog', { name: 'Ещё одно занятие' });
+  await add.getByRole('button', { name: '10 минут', exact: true }).click();
+  await add.getByRole('button', { name: 'Добавить на сегодня' }).click();
+  await expect(add).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Сегодня · 2 занятия' })).toBeVisible();
+  await expect(page.getByText('10 мин · 3 упражнения', { exact: true })).toBeVisible();
+});
+
+test('validates measurements and persists a decimal value', async ({ page }) => {
+  await page.addInitScript(key => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, '{"welcomed":true,"measurements":{"weight":64}}');
+  }, storageKey);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Профиль', exact: true }).click();
+  await page.getByRole('button', { name: /Измерения тела/ }).click();
+  await page.getByRole('button', { name: 'Изменить измерения' }).click();
+  const weight = page.getByRole('textbox', { name: 'Вес, кг' });
+  await expect(weight).toHaveValue('64');
+  await weight.fill('0');
+  await expect(weight).toHaveAttribute('aria-invalid', 'true');
+  const save = page.getByRole('button', { name: 'Сохранить измерения' });
+  await expect(save).toBeDisabled();
+  await weight.fill('64,5');
+  await save.click();
+  await expect(page.getByText(/64,5/)).toBeVisible();
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).measurements.weight, storageKey)).toBe('64,5');
+});
+
+test('loads account code only when opening the profile', async ({ page }) => {
+  const starts = [];
+  page.on('request', request => {
+    if (request.resourceType() === 'script') starts.push(request.url());
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Посмотреть без расписания' }).click();
+  const chunks = () => starts.filter(url => /\/(Account|CatalogScreens|WorkoutScreens)-.*\.js$/.test(url));
+  expect(chunks()).toEqual([]);
+  await page.getByRole('button', { name: 'Профиль', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible();
+  expect(chunks()).toHaveLength(1);
+  expect(chunks()[0]).toMatch(/\/Account-.*\.js$/);
+});

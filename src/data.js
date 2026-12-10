@@ -1,16 +1,16 @@
 import exercises from './exercises.json';
-import bodyCover from './assets/body.jpg';
-import squatThumb from './assets/balance.jpg';
-import balanceThumb from './assets/balance-thumb.jpg';
-import altCover from './assets/alt.jpg';
-import stretchCover from './illustrations/cover.jpg';
+import bodyCover from './assets/body.webp';
+import squatThumb from './assets/balance.webp';
+import balanceThumb from './assets/balance-thumb.webp';
+import altCover from './assets/alt.webp';
+import stretchCover from './illustrations/cover.webp';
 
 /** body = balancing figure (complex hero), balance = stretching figure, thumb = squat used in compact rows (Figma 1.8, 4.1). */
 export const covers = { body: bodyCover, balance: stretchCover, alt: altCover, thumb: squatThumb };
 
 /** 3D white-figure illustrations from the Figma screens. */
-const illustrations = import.meta.glob('./illustrations/[0-9]*.jpg', { eager: true, import: 'default', query: '?url' });
-const techniqueIllustrations = import.meta.glob('./illustrations/technique/*.{jpg,png}', { eager: true, import: 'default', query: '?url' });
+const illustrations = import.meta.glob('./illustrations/[0-9]*.webp', { eager: true, import: 'default', query: '?url' });
+const techniqueIllustrations = import.meta.glob('./illustrations/technique/*.webp', { eager: true, import: 'default', query: '?url' });
 
 const programs = {
   body: { title: 'Занятие на всё тело', caption: 'Основные группы мышц', minutes: 20, cover: bodyCover, thumb: squatThumb,
@@ -51,8 +51,8 @@ export const plans = Object.fromEntries(Object.entries(programs).flatMap(([focus
       const dose = short ? d.dose.replace('2 ×', '1 ×') : d.dose;
       const techniquePath = './illustrations/technique/' + id;
       return { id, ...exercises[id], ...d, dose, estimate: short ? Math.max(1, Math.round(d.estimate / 2)) : d.estimate,
-        poster: illustrations['./illustrations/' + id + '.jpg'],
-        techniquePoster: techniqueIllustrations[techniquePath + '.jpg'] ?? techniqueIllustrations[techniquePath + '.png'] };
+        poster: illustrations['./illustrations/' + id + '.webp'],
+        techniquePoster: techniqueIllustrations[techniquePath + '.webp'] };
     });
     return [key, { key, focus, title: program.title, cover: program.cover, thumb: program.thumb, minutes, moves,
       meta: minutes + ' мин · ' + exercisesLabel(moves.length) }];

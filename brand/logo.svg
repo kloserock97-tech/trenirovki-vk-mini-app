@@ -1,21 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 120 120">
-  <title>Тренировки</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#3d97ff"/><stop offset="1" stop-color="#0062db"/></linearGradient>
-    <radialGradient id="glow" cx="0.3" cy="0.15" r="0.9"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="lbg" x1="0.1" y1="0" x2="0.75" y2="1"><stop offset="0" stop-color="#4aa6ff"/><stop offset=".55" stop-color="#1580ff"/><stop offset="1" stop-color="#005fd6"/></linearGradient>
+    <radialGradient id="lgl" cx="0.28" cy="0.12" r="0.85"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="lsh" cx="0.5" cy="1.05" r="0.7"><stop offset="0" stop-color="#003c96" stop-opacity=".35"/><stop offset="1" stop-color="#003c96" stop-opacity="0"/></radialGradient>
+    <filter id="lds" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#00337f" flood-opacity=".28"/></filter>
   </defs>
-  <rect width="120" height="120" rx="30" fill="url(#bg)"/>
-  <rect width="120" height="120" rx="30" fill="url(#glow)"/>
-  <g fill="none" stroke="#fff" stroke-linecap="round">
-    <circle cx="60" cy="60" r="41" stroke-width="6" opacity=".22"/>
-    <circle class="ring" cx="60" cy="60" r="41" stroke-width="6" pathLength="100" stroke-dasharray="74 100" transform="rotate(-90 60 60)"/>
-    <g class="body">
-      <circle cx="60" cy="36.5" r="7.5" fill="#fff" stroke="none"/>
-      <line x1="60" y1="48" x2="60" y2="69" stroke-width="8.5"/>
-      <line class="arm l" x1="60" y1="51" x2="60" y2="70" stroke-width="7" transform="rotate(128 60 51)"/>
-      <line class="arm r" x1="60" y1="51" x2="60" y2="70" stroke-width="7" transform="rotate(-128 60 51)"/>
-      <line class="leg l" x1="60" y1="69" x2="60" y2="88" stroke-width="8" transform="rotate(26 60 69)"/>
-      <line class="leg r" x1="60" y1="69" x2="60" y2="88" stroke-width="8" transform="rotate(-26 60 69)"/>
-    </g>
+  <rect width="120" height="120" rx="30" fill="url(#lbg)"/><rect width="120" height="120" rx="30" fill="url(#lsh)"/><rect width="120" height="120" rx="30" fill="url(#lgl)"/>
+  <g transform="translate(60 60) scale(1) translate(-60 -60) translate(60 60) scale(.9) translate(-59 -62)" filter="url(#lds)">
+    <path d="M18 60 C22 60 26 60 30 60 C41 60 44 92 58 92 C72 92 76 44 100 33" fill="none" stroke="#fff" stroke-width="15.00" stroke-linecap="round" stroke-linejoin="round"></path>
+    <circle cx="57" cy="46" r="11.50" fill="#fff"></circle>
   </g>
 </svg>

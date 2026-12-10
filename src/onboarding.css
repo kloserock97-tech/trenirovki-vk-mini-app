@@ -189,20 +189,28 @@
 }
 @keyframes wk-flutter { from { transform: rotateX(0deg) scaleX(1); } to { transform: rotateX(80deg) scaleX(.6); } }
 
-/* «Начать тренировку» after the shake: a soft ring so the eye stays on it */
-.wk-scheduled__actions [data-nudge] { animation: wk-workout-nudge .65s var(--wk-ease) both; }
+/* The button and the eight haptic pulses share a 750 ms beat. */
+.wk-scheduled__actions [data-nudge] { animation: wk-workout-nudge .75s ease-in-out both; }
 @keyframes wk-workout-nudge {
   0%, 100% { translate: 0; }
-  20%, 55% { translate: -6px; }
-  36%, 72% { translate: 6px; }
+  12.5%, 37.5%, 62.5%, 87.5% { translate: -4px; }
+  25%, 50%, 75% { translate: 4px; }
 }
-.wk-home__main[data-celebration-stage='card'] .wk-home__day,
-.wk-home__main[data-celebration-stage='rest'] .wk-home__day > :not(.wk-schedule-section) {
-  animation: wk-celebration-in .35s var(--wk-ease) both;
+.wk-celebration-summary, .wk-celebration-extras { display: contents; }
+.wk-home__main:is([data-celebration-stage='card'], [data-celebration-stage='shake'])
+  :is(.wk-celebration-summary > *, .wk-celebration-extras > *, .wk-celebration-action, .wk-session-stack) {
+  visibility: hidden;
 }
-@keyframes wk-celebration-in {
-  from { opacity: 0; translate: 0 16px; }
-  to { opacity: 1; translate: 0; }
+.wk-home__main[data-celebration-stage='rest']
+  :is(.wk-celebration-summary > *, .wk-celebration-extras > *, .wk-celebration-action, .wk-session-stack) {
+  animation: wk-celebration-reveal .72s cubic-bezier(.25, .15, .35, 1) both;
+}
+.wk-home__main[data-celebration-stage='rest'] :is(.wk-celebration-extras > *, .wk-celebration-action, .wk-session-stack) {
+  animation-delay: .09s;
+}
+@keyframes wk-celebration-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

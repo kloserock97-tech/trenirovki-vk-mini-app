@@ -17,10 +17,10 @@
 | Универсальная иконка | [icon-576.png](vk/icon-576.png) | 576×576 |
 | Иконка каталога и сниппетов | [icon-278.png](vk/icon-278.png) | 278×278 |
 | Маленькая иконка | [icon-150.png](vk/icon-150.png) | 150×150 |
-| Иконка 32 px | [icon-32.png](vk/icon-32.png) | 32×32 |
+| Иконка 32 px | [Анимированный GIF](vk/icon-32-animated.gif) или [PNG](vk/icon-32.png) | 32×32 |
 | Большой сниппет | [snippet.png](vk/snippet.png) | 1120×630 |
 | Скриншоты | [Календарь](vk/01-home.png), [расписание](vk/02-schedule.png), [занятие](vk/03-workout.png) | 600×1200 каждый |
-| Экран запуска | [launch-icon.json](vk/launch-icon.json) | Lottie, 96×96, меньше 24 КБ |
+| Экран запуска | [launch-icon.json](vk/launch-icon.json), [превью](vk/launch-icon-preview.gif) | Lottie, 96×96, меньше 24 КБ |
 | Баннеры после допуска в каталог | [Мобильный](vk/banner-mobile.png), [десктопный](vk/banner-desktop.png) | 800×1068 и 1050×630 |
 
 Для экрана запуска включите «Анимация иконки». Фон вокруг иконки — `#EAF5FF`. Векторные исходники — [статичный SVG](logo.svg) и [анимированный SVG](logo-animated.svg).

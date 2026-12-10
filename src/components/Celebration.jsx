@@ -5,9 +5,10 @@ import { haptic } from '../motion';
 /**
  * Праздник на главной после первого расписания. Такты:
  *   blue  — шапка-календарь заливается синим, дни плана загораются по очереди, сверху падает конфетти
- *   card  — шапка возвращается к белому, появляется карточка занятия
+ *   settle — шапка возвращается к белому и занимает обычную высоту
+ *   card  — карточка занятия появляется на своём месте под сводкой недели
  *   shake — кнопка «Начать тренировку» трясётся из стороны в сторону
- *   rest  — выезжает всё остальное, что должно быть внизу
+ *   rest  — плавно проявляются сводка, действия и остальные блоки
  */
 /** Pseudo-random but repeatable: the same confetti every time, so screenshots and tests don't flicker. */
 function seeded(seed) {
@@ -36,9 +37,8 @@ export function FallingConfetti({ count = 46, delay = 0.25 }) {
  * Haptic score of the celebration, in step with the animation (times in ms from the start of each stage):
  *   blue  — a firm press as the confetti bursts, a light tick for every day that lights up (the CSS delay is 350 + 100 ms per weekday,
  *           the pop peaks ~150 ms later), then a success pulse when the last day is on
- *   card  — one tap as the workout card lands
+ *   card  — one tap as the workout card appears
  *   shake — a tap on every turn of the shake: 8 turns in 750 ms
- *   rest  — a soft tick as the remaining blocks slide in
  * Returns a cleanup that cancels whatever has not fired yet (the user tapped to skip, or left the screen).
  */
 export function celebrationHaptics(stage, litWeekdays = []) {
@@ -52,8 +52,6 @@ export function celebrationHaptics(stage, litWeekdays = []) {
     at(120, haptic.tap, 'Карточка занятия');
   } else if (stage === 'shake') {
     for (let i = 0; i < 8; i++) at(i * 94, i === 0 ? haptic.press : haptic.tap, 'Движение кнопки · ' + (i + 1) + ' из 8');
-  } else if (stage === 'rest') {
-    at(60, haptic.select, 'Появились остальные блоки');
   }
   return () => timers.forEach(clearTimeout);
 }

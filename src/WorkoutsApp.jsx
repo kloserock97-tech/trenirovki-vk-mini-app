@@ -591,12 +591,17 @@ function Home({ app }) {
   const showToday = Boolean(selected) || weekOffset !== 0;
   const stage = reduceMotion ? null : celebration;
   const blue = stage === 'blue';
-  const showExtras = !stage || stage === 'rest';
   const firstToday = app.todaysSessions.some(session => session.status === 'planned');
   const litDays = state.schedule?.days;
   useEffect(() => {
     if (!stage) return;
-    const setNext = { blue: ['card', 2300], card: [firstToday ? 'shake' : 'rest', 1000], shake: ['rest', 1000], rest: [null, 600] };
+    const setNext = {
+      blue: ['settle', 2300],
+      settle: ['card', 320],
+      card: [firstToday ? 'shake' : 'rest', 1000],
+      shake: ['rest', 1000],
+      rest: [null, 850],
+    };
     const [next, delay] = setNext[stage];
     const clearHaptics = celebrationHaptics(stage, litDays);
     const timer = setTimeout(() => setCelebration(next), delay);
@@ -608,7 +613,8 @@ function Home({ app }) {
       <motion.div className="wk-home__burst" aria-hidden="true" initial={false} animate={{ opacity: blue ? 1 : 0 }} />
       <TopBar app={app} />
       <AnimatePresence>{blue && <motion.div className="wk-home__note" initial={{ height: 0, opacity: 0 }}
-        animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring}>
+        animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0, paddingBlock: 0 }}
+        transition={{ duration: 0.28, ease: [0.22, 0.61, 0.36, 1] }}>
         <span className="wk-home__note-check"><Icon name="check" size={16} /></span>
         <span><strong>План готов</strong><small>{perWeek(state.schedule.days.length)}</small></span>
       </motion.div>}</AnimatePresence>
@@ -637,8 +643,9 @@ function Home({ app }) {
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div key={sel === todayKey ? 'today' : sel} className="wk-home__day" initial={{ opacity: 0, x: weekDir >= 0 ? 24 : -24 }} animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, scale: 0.98 }} transition={spring}>
-                {blue ? null : sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} />
-                  : (hasPlan || hadCancellationToday || app.todaysSessions.length > 0) ? <TodayWithPlan app={app} planSaved={planPhase === 'docked' || (showExtras && planNotice === 'onboarding')} showExtras={showExtras} stage={stage} /> : <TodayWithoutPlan app={app} />}
+                {blue || stage === 'settle' ? null : sel !== todayKey ? <SelectedDay app={app} date={parse(sel)} />
+                  : (hasPlan || hadCancellationToday || app.todaysSessions.length > 0) ? <TodayWithPlan app={app}
+                    planSaved={planPhase === 'docked' || planNotice === 'onboarding'} firstPlan={planNotice === 'onboarding'} stage={stage} /> : <TodayWithoutPlan app={app} />}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -732,7 +739,7 @@ function UpcomingSection({ app, title = 'Ближайшее занятие' }) {
   </ScheduleSection>;
 }
 
-function TodayWithPlan({ app, planSaved, showExtras, stage }) {
+function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
   const { state, today, todayKey, todaysSessions, upcoming, weekPlanned, weekDone, go, openAdd, manageSession } = app;
   const first = todaysSessions.find(session => session.status === 'planned');
   const featured = first;
@@ -745,33 +752,40 @@ function TodayWithPlan({ app, planSaved, showExtras, stage }) {
   const p = first && plans[first.key];
   const multiple = todaysSessions.length > 1;
   const oneOffOnly = !state.schedule && first?.oneOff && !multiple;
-  const summary = <WeekSummary done={weekDone} total={weekPlanned} kind={p?.focus}
-    caption={multiple ? 'Сегодня ' + countLabel(todaysSessions.length) + ' · ' + todaysSessions.reduce((sum, session) => sum + plans[session.key].minutes, 0) + ' минут'
-      : p ? (weekDone ? 'Следующее' : 'Первое') + ' — сегодня, ' + p.minutes + ' минут'
-      : upcoming ? 'Следующее — ' + relDate(parse(upcoming.day), today).toLowerCase() : 'На этой неделе всё'} />;
-  if (!showExtras && !featured) return <UpcomingSection app={app} title="Первая тренировка" />;
+  const firstUpcoming = firstPlan && !featured && upcoming;
+  const addAction = addToday && <div className="wk-celebration-action">{addToday}</div>;
+  const todaySection = <ScheduleSection title={(oneOffOnly ? 'Расписание' : 'Сегодня') + (multiple ? ' · ' + countLabel(todaysSessions.length) : '')}
+    actions={addAction}>
+    {oneOffOnly && <span className="wk-day-card__tag">Сегодня · разовое занятие</span>}
+    {featured && <div data-flash={app.flash === featured.id || undefined}>
+      <ScheduledCard image={p.thumb} overline={workoutLabel(featured, today)} title={p.title} caption={p.meta}
+        nudge={stage === 'shake'} onOpen={() => startSession(app, featured)} onMore={() => manageSession(featured)} />
+    </div>}
+    <div className="wk-session-stack">
+      {todaysSessions.filter(session => session !== featured).map(session => <WorkoutRow key={session.id} app={app} session={session}
+        resumeVariant={session === primaryResume ? 'primary' : 'secondary'}
+        action={session.status === 'planned' ? <SessionMenu session={session} onClick={() => manageSession(session)} /> : undefined} />)}
+    </div>
+    {!todaysSessions.length && <p className="wk-secondary-sm">Сегодня без тренировки</p>}
+  </ScheduleSection>;
   return <>
-    {showExtras && !oneOffOnly && summary}
-    <ScheduleSection title={(oneOffOnly ? 'Расписание' : 'Сегодня') + (multiple ? ' · ' + countLabel(todaysSessions.length) : '')} actions={showExtras && addToday}>
-      {oneOffOnly && <span className="wk-day-card__tag">Сегодня · разовое занятие</span>}
-      {featured && <div data-flash={app.flash === featured.id || undefined}>
-        <ScheduledCard image={p.thumb} overline={workoutLabel(featured, today)} title={p.title} caption={p.meta}
-          nudge={stage === 'shake'} onOpen={() => startSession(app, featured)} onMore={() => manageSession(featured)} />
-      </div>}
-      <div className="wk-session-stack">
-        {todaysSessions.filter(session => session !== featured).map(session => <WorkoutRow key={session.id} app={app} session={session}
-          resumeVariant={session === primaryResume ? 'primary' : 'secondary'}
-          action={session.status === 'planned' ? <SessionMenu session={session} onClick={() => manageSession(session)} /> : undefined} />)}
-      </div>
-      {!todaysSessions.length && <p className="wk-secondary-sm">Сегодня без тренировки</p>}
-    </ScheduleSection>
-    {showExtras && <CancelledBlock app={app} day={todayKey} items={cancelledItems} />}
-    {planSaved && state.limits !== '' && <NoticeCard title={state.limits ? 'У вас указаны физические ограничения' : 'Уточните физические ограничения'}
-      action={state.limits ? 'Посмотреть ограничения' : 'Уточнить ограничения'} onAction={() => go('limits')}>
-      {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
-    </NoticeCard>}
-    {showExtras && <UpcomingSection app={app} />}
-    {showExtras && <HomeLinks app={app} compact={oneOffOnly} />}
+    {!oneOffOnly && <div className="wk-celebration-summary">
+      <WeekSummary done={weekDone} total={weekPlanned} kind={p?.focus}
+        caption={multiple ? 'Сегодня ' + countLabel(todaysSessions.length) + ' · ' + todaysSessions.reduce((sum, session) => sum + plans[session.key].minutes, 0) + ' минут'
+          : p ? (weekDone ? 'Следующее' : 'Первое') + ' — сегодня, ' + p.minutes + ' минут'
+          : upcoming ? 'Следующее — ' + relDate(parse(upcoming.day), today).toLowerCase() : 'На этой неделе всё'} />
+    </div>}
+    {firstUpcoming ? <UpcomingSection app={app} title="Первая тренировка" /> : todaySection}
+    <div className="wk-celebration-extras">
+      {firstUpcoming && todaySection}
+      <CancelledBlock app={app} day={todayKey} items={cancelledItems} />
+      {planSaved && state.limits !== '' && <NoticeCard title={state.limits ? 'У вас указаны физические ограничения' : 'Уточните физические ограничения'}
+        action={state.limits ? 'Посмотреть ограничения' : 'Уточнить ограничения'} onAction={() => go('limits')}>
+        {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
+      </NoticeCard>}
+      {!firstUpcoming && <UpcomingSection app={app} />}
+      <HomeLinks app={app} compact={oneOffOnly} />
+    </div>
   </>;
 }
 

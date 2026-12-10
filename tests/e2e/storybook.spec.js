@@ -23,7 +23,7 @@ for (let group = 0; group < groups; group++) {
           const { body } = document;
           const mounted = body.classList.contains('sb-show-main') && document.querySelector('#storybook-root > *');
           return body.classList.contains('sb-show-errordisplay') ||
-            (mounted && !document.querySelector('.wk-screen__content > p[role="status"]'));
+            (mounted && !document.querySelector('[data-deferred-status]'));
         });
         await expect(page.locator('body')).not.toHaveClass(/sb-show-errordisplay/);
         await expect(page.getByText('Не удалось загрузить экран.', { exact: true })).toHaveCount(0);

@@ -11,6 +11,7 @@ const cardGap = 14;
 const openThreshold = 0.48;
 const midpointClearance = 8;
 const midpointHysteresis = 6;
+const moveFadeEnd = 0.45;
 
 const moveAction = { id: 'move', label: 'Перенести', text: 'Пере\u00adнести', icon: 'reminder-calendar', tilt: -16 };
 const cancelAction = { id: 'cancel', label: 'Отменить', text: 'Отме\u00adнить', icon: 'trash', tilt: 12 };
@@ -64,12 +65,12 @@ export function SwipeWorkoutPreview({ id, mode, onOpenChange, onAction, onSwipeC
   const expansion = useSpring(0, snap);
   const progress = useTransform(x, [-actionsDistance, 0], [1, 0]);
   const frontActionOpacity = useTransform(progress, [0.16, 0.6], [1, 0]);
-  const gap = useTransform(expansion, [0, 1], [actionGap, 0]);
+  const gap = useTransform(expansion, [moveFadeEnd, 1], [actionGap + 'px', '0px']);
   const moveWidth = useTransform(expansion, [0, 1], [tileWidth, 0]);
-  const moveOpacity = useTransform(expansion, [0, 0.45], [1, 0]);
-  const cancelWidth = useTransform(() => {
-    const revealed = Math.max(actionsDistance, -x.get()) - cardGap;
-    return tileWidth + (revealed - tileWidth) * Math.max(0, Math.min(1, expansion.get()));
+  const moveOpacity = useTransform(expansion, [0, moveFadeEnd], [1, 0]);
+  const actionsWidth = useTransform(() => {
+    const extra = Math.max(0, -x.get() - actionsDistance);
+    return actionsDistance - cardGap + extra * Math.max(0, Math.min(1, expansion.get()));
   });
   const drag = useRef(null);
   const suppressClick = useRef(false);
@@ -189,12 +190,12 @@ export function SwipeWorkoutPreview({ id, mode, onOpenChange, onAction, onSwipeC
     onPointerCancel={event => end(event, true)} onLostPointerCapture={event => {
       if (event.target === event.currentTarget) end(event, true);
     }}>
-    <motion.div className="wk-swipe-preview__actions" style={{ x, columnGap: gap }} aria-hidden={!open} inert={!open}>
+    <motion.div className="wk-swipe-preview__actions" style={{ x, width: actionsWidth, columnGap: gap }} aria-hidden={!open} inert={!open}>
       <SwipeAction action={moveAction} progress={progress} start={(cardGap + tileWidth * 0.17) / actionsDistance}
         style={{ width: moveWidth, opacity: moveOpacity }} hidden={armed} reduced={reduced} onAction={onAction} />
       <SwipeAction action={cancelAction} progress={progress}
         start={(cardGap + tileWidth + actionGap + tileWidth * 0.17) / actionsDistance}
-        style={{ width: cancelWidth }} reduced={reduced} onAction={onAction} />
+        reduced={reduced} onAction={onAction} />
     </motion.div>
     <motion.div className="wk-swipe-preview__front"
       style={{ x, '--swipe-front-action-opacity': reduced ? Number(!open) : frontActionOpacity }}

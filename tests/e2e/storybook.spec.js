@@ -27,6 +27,7 @@ test('plays one haptic pulse when liking or unliking a complex in the Storybook 
 
 test('cancels a workout only after the full swipe threshold and restores it from the toast', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const id = encodeURIComponent('прототипы-свайп-тренировок--today');
   await page.goto(storybookURL + '/iframe.html?viewMode=story&id=' + id);
   const workout = page.locator('[data-swipe-card="full-body"]');
@@ -42,10 +43,20 @@ test('cancels a workout only after the full swipe threshold and restores it from
     };
   });
   const toast = page.locator('.wk-toast').filter({ hasText: 'Занятие отменено' });
+  const buttonGap = () => workout.evaluate(card => {
+    const move = card.querySelector('[data-action="move"]').getBoundingClientRect();
+    const cancel = card.querySelector('[data-action="cancel"]').getBoundingClientRect();
+    return Math.round(cancel.left - move.right);
+  });
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x - halfway - 12, y, { steps: 10 });
   await expect(workout).toHaveAttribute('data-cancel-armed', 'true');
+  await expect.poll(buttonGap).toBe(0);
+  await page.mouse.move(x - halfway + 18, y, { steps: 6 });
+  await expect(workout).not.toHaveAttribute('data-cancel-armed', 'true');
+  await expect.poll(buttonGap).toBe(8);
+
   await page.mouse.move(x - commit + 3, y, { steps: 6 });
   await expect(toast).toHaveCount(0);
   await page.mouse.move(x - commit - 8, y, { steps: 4 });

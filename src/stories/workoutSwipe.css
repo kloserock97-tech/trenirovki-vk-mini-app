@@ -28,6 +28,7 @@
   font: var(--wk-type-caption); font-size: 12px; font-weight: 650; cursor: pointer;
 }
 .wk-swipe-preview__action[data-action='cancel'] {
+  flex: 1;
   background: var(--wk-action-destructive);
 }
 .wk-swipe-preview__icon {

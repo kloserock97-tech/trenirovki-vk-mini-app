@@ -26,16 +26,15 @@
 .wk-swipe-preview__action {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   padding: 6px 2px; border: 0; border-radius: var(--wk-radius-button-large);
-  color: var(--wk-text-accent); background: color-mix(in srgb, var(--wk-accent) 12%, var(--wk-bg-surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 10%, transparent);
+  color: var(--wk-text-on-accent); background: var(--wk-action-primary);
   font: var(--wk-type-caption); font-size: 12px; font-weight: 650; cursor: pointer;
 }
 .wk-swipe-preview__action[data-action='cancel'] {
-  color: var(--wk-status-missed-text); background: var(--wk-status-missed-soft);
+  background: var(--wk-action-destructive);
 }
 .wk-swipe-preview__icon {
   display: grid; place-items: center; flex: none; width: 34px; height: 34px;
-  border-radius: var(--wk-radius-pill); background: color-mix(in srgb, var(--wk-bg-surface) 66%, transparent);
+  border-radius: var(--wk-radius-pill); background: color-mix(in srgb, currentColor 15%, transparent);
 }
 .wk-swipe-preview__action:active { filter: brightness(0.97); }
 .wk-swipe-preview__action:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }

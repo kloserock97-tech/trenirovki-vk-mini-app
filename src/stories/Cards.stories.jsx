@@ -97,19 +97,21 @@ export const CatalogFilters = {
 export const ScheduleSpacing = {
   name: 'Расписание · заголовки и интервалы',
   args: { title: 'Сегодня · 2 занятия' },
-  render: ({ title }) => <Gallery title="Разделы расписания" columns={1}>
-    <Specimen label="Сегодня и ближайшее занятие" surface="screen" width={361}
-      note="12 px после заголовка, 8 px между карточками, 16 px перед действиями и 24 px между разделами">
+  render: ({ title }) => <Gallery title="Разделы расписания"
+    description="12 px после заголовка, 8 px между карточками, 16 px перед действиями и 24 px между разделами." columns={2}>
+    {[false, true].map(allDone => <Specimen key={String(allDone)} label={allDone ? 'Все занятия на сегодня выполнены' : 'На сегодня осталось занятие'} surface="screen" width={361}>
       <div style={{ display: 'grid', gap: 'var(--wk-space-section)', width: '100%' }}>
-        <ScheduleSection title={title} actions={<Button size="medium" variant="secondary" block icon="plus">Добавить ещё занятие</Button>}>
-          <SessionRow image={body.thumb} title={body.title} caption={body.meta} />
-          <SessionRow image={plans['balance-15'].thumb} title="Подвижность и баланс" caption={plans['balance-15'].meta} />
+        <ScheduleSection title={title} actions={<Button size="medium" variant="secondary" block iconAfter="plus">Добавить тренировку</Button>}>
+          <SessionRow image={body.thumb} title={body.title} status="done" overline="Выполнено · сегодня" caption="20 мин · 5 из 5 упражнений" />
+          <SessionRow image={plans['balance-15'].thumb} title="Подвижность и баланс" status={allDone ? 'done' : 'planned'}
+            overline={allDone ? 'Выполнено · сегодня' : 'Сегодня · вечером, в 19:00'}
+            caption={allDone ? '15 мин · 4 из 4 упражнений' : plans['balance-15'].meta} />
         </ScheduleSection>
-        <ScheduleSection title="Ближайшее занятие" subsection>
-          <SessionRow image={body.thumb} overline="Пятница, 4 декабря" title={body.title} caption={body.meta} />
-        </ScheduleSection>
+        {allDone && <ScheduleSection title="Ближайшее занятие" subsection>
+          <SessionRow image={body.thumb} overline="Завтра · пт, 4 декабря" title={body.title} caption={body.meta} />
+        </ScheduleSection>}
       </div>
-    </Specimen>
+    </Specimen>)}
   </Gallery>,
 };
 

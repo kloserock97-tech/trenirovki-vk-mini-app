@@ -46,13 +46,13 @@ function SessionContent({ image, overline, title, caption, accent, status }) {
   </>;
 }
 
-export function SessionRow({ onClick, action, tone, ...content }) {
+export function SessionRow({ onClick, action, tone, showChevron = true, ...content }) {
   const Tag = onClick ? motion.button : 'div';
   return <div className="wk-session-row" data-tone={tone}>
     <Tag type={onClick ? 'button' : undefined} className="wk-session-row__body" onClick={onClick}
       whileTap={onClick ? { scale: 0.98 } : undefined} transition={spring}>
       <SessionContent {...content} />
-      {onClick && !action && <Icon name="chevron-right" size={20} className="wk-muted" />}
+      {onClick && !action && showChevron && <Icon name="chevron-right" size={20} className="wk-muted" />}
     </Tag>
     {action}
   </div>;

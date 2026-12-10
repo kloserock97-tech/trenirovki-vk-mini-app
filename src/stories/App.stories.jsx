@@ -50,7 +50,7 @@ export const CalendarOnScroll = {
   args: { initialState: doubleToday, initialPlanNotice: 'docked' },
   parameters: {
     fitPhone: true,
-    docs: { description: { story: 'При прокрутке вниз заголовок «Тренировки», профиль и уведомления уходят вверх, а календарь сжимается под системной строкой. Прокрутите к началу, чтобы вернуть полную шапку. Месяц открывается нажатием на название периода.' } },
+    docs: { description: { story: 'При прокрутке вниз заголовок «Тренировки», профиль и уведомления уходят вверх, а календарь сжимается под системной строкой. Прокрутите к началу, чтобы вернуть полную шапку. Месяц открывается нажатием на название периода. [Экран в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=1530-27095)' } },
   },
 };
 export const PlanReady = { name: '1.8 · Виджет «План составлен»', args: { initialState: newPlan, initialPlanNotice: 'docked' }, parameters: layout('230-5867') };
@@ -157,12 +157,21 @@ export const DoubleToday = { name: '1.19 · Два занятия сегодня
 export const TodayStillInProgress = {
   name: 'Сегодня · одно занятие выполнено, второе ещё в плане',
   args: { initialState: { ...doubleToday, history: doneToday.history } },
+  parameters: layout('1530-26763'),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('heading', { name: 'Сегодня · 2 занятия' });
+    if (canvas.queryByRole('heading', { name: 'Ближайшее занятие' })) throw new Error('На сегодня ещё осталось занятие');
+  },
 };
 export const TodayAllDone = {
   name: 'Сегодня · все занятия выполнены',
   args: { initialState: { ...doubleToday, history: [
     { ...scheduled, completed: 5, total: 5 }, { day: today, key: extra.key, sessionId: extra.id, completed: 4, total: 4 }, ...withPlan.history,
   ] } },
+  parameters: layout('1530-26929'),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('heading', { name: 'Ближайшее занятие' });
+  },
 };
 export const DoubleMonth = { name: '1.20.2 · Месяц · два занятия', args: { initialState: doubleToday, initialScreen: 'month' }, parameters: layout('1510-26992') };
 export const ResultNext = { name: '2.8.3 · Результат и следующее занятие', args: {

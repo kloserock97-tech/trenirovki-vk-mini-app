@@ -744,7 +744,7 @@ function workoutLabel(session, today) {
   return relDate(date, today);
 }
 
-function WorkoutRow({ app, session, tone, overline, action, onClick, onMove, moveVariant, resume = true, resumeVariant = 'secondary', ref }) {
+function WorkoutRow({ app, session, tone, overline, action, onClick, onMove, moveVariant, resume = true, resumeVariant = 'secondary', showChevron, ref }) {
   const p = plans[session.key];
   const entry = session.entry;
   const mayResume = resume && resumeWorkout(entry);
@@ -752,7 +752,7 @@ function WorkoutRow({ app, session, tone, overline, action, onClick, onMove, mov
   const open = session.status === 'missed' ? undefined : onClick ?? (() => app.openComplex(session.key, session.day, session.id));
   return <div ref={ref} className="wk-session-progress" data-flash={app.flash === session.id || undefined}>
     <SessionRow image={p.thumb} overline={overline ?? workoutLabel(session, app.today)} title={p.title} caption={caption}
-      status={session.status} tone={tone} action={action} onClick={open} />
+      status={session.status} tone={tone} action={action} onClick={open} showChevron={showChevron} />
     {onMove && <div className="wk-resume-panel"><Button size="medium" block variant={moveVariant}
       aria-label={'Перенести занятие: ' + p.title} onClick={onMove}>Перенести занятие</Button></div>}
     {mayResume && <ResumePanel variant={resumeVariant} onResume={() => app.resumeRun({ ...entry, sessionId: session.id })} />}
@@ -791,7 +791,7 @@ function CancelledBlock({ app, day, items = cancelledSessionsOn(app.state, day) 
 function UpcomingSection({ app, first = false }) {
   if (!app.upcoming) return null;
   return <ScheduleSection title={first ? 'Первая тренировка' : 'Ближайшее занятие'} subsection>
-    <WorkoutRow app={app} session={app.upcoming} onClick={first ? undefined : () => app.showUpcomingSession(app.upcoming)} />
+    <WorkoutRow app={app} session={app.upcoming} showChevron={first} onClick={first ? undefined : () => app.showUpcomingSession(app.upcoming)} />
   </ScheduleSection>;
 }
 
@@ -809,7 +809,7 @@ function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
   const multiple = todaysSessions.length > 1;
   const completedToday = todaysSessions.length > 0 && todaysSessions.every(session => session.status === 'done');
   const oneOffOnly = !state.schedule && first?.oneOff && !multiple;
-  const firstUpcoming = firstPlan && !featured && upcoming;
+  const firstUpcoming = firstPlan && !todaysSessions.length && upcoming;
   const addAction = addToday && <div className="wk-celebration-action">{addToday}</div>;
   const todaySection = <ScheduleSection title={(oneOffOnly ? 'Расписание' : 'Сегодня') + (multiple ? ' · ' + countLabel(todaysSessions.length) : '')}
     actions={addAction}>
@@ -841,7 +841,7 @@ function TodayWithPlan({ app, planSaved, firstPlan, stage }) {
         action={state.limits ? 'Посмотреть ограничения' : 'Уточнить ограничения'} onAction={() => go('limits')}>
         {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
       </NoticeCard>}
-      {!firstUpcoming && completedToday && <UpcomingSection app={app} />}
+      {completedToday && <UpcomingSection app={app} />}
       <HomeLinks app={app} compact={oneOffOnly} />
     </div>
   </>;

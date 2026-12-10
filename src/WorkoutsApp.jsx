@@ -608,8 +608,10 @@ function Home({ app }) {
     return () => { clearTimeout(timer); clearHaptics(); };
   }, [stage, firstToday, litDays, setCelebration]);
   const skipCelebration = () => { if (stage) setCelebration(null); };
-  return <Screen app={app} className="wk-screen--home">
-    <div className="wk-home__head" data-celebrate={blue || undefined} onPointerDownCapture={skipCelebration}>
+  return <Screen app={app} className="wk-screen--home" animateEntry={!blue}>
+    <motion.div className="wk-home__head" data-celebrate={blue || undefined} onPointerDownCapture={skipCelebration}
+      initial={blue ? { y: '-100%' } : false} animate={{ y: 0 }}
+      transition={{ duration: 0.44, ease: [0.22, 0.61, 0.36, 1] }}>
       <motion.div className="wk-home__burst" aria-hidden="true" initial={false} animate={{ opacity: blue ? 1 : 0 }} />
       <TopBar app={app} />
       <AnimatePresence>{blue && <motion.div className="wk-home__note" initial={{ height: 0, opacity: 0 }}
@@ -627,7 +629,7 @@ function Home({ app }) {
           setSelected(iso(addDays(from, d * 7)));
         }}
         showToday={showToday} onToday={() => { setWeekDir(-Math.sign(weekOffset)); setWeekOffset(0); setSelected(todayKey); }} />
-    </div>
+    </motion.div>
     {stage && <FallingConfetti />}
     <LayoutGroup id={noticeId}>
       <div className="wk-home__main" data-celebration-stage={stage || undefined} onPointerDownCapture={skipCelebration}>

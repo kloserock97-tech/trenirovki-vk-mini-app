@@ -128,10 +128,12 @@ export const Complex = {
   name: 'Комплекс',
   render: () => {
     const [pick, setPick] = useState('body');
+    const [liked, setLiked] = useState(false);
     return <Gallery title="Комплекс" columns={2}>
       <Specimen label="Комплекс / Обложка" note="2.1" surface="none" width={393}>
         <div style={{ width: '100%', borderRadius: 24, overflow: 'hidden' }}>
-          <ComplexCover image={covers.body} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" onBack={() => {}} onShare={() => {}} onLike={() => {}}
+          <ComplexCover image={covers.body} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" onBack={() => {}} onShare={() => {}}
+            liked={liked} onLike={() => setLiked(value => !value)}
             tags={[{ icon: 'clock', label: '20 мин' }, { label: '5 упражнений' }, { label: 'Без инвентаря' }]} />
         </div>
       </Specimen>

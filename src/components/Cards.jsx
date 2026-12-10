@@ -258,7 +258,11 @@ export function ComplexCover({ image, overline, title, tags = [], children, onBa
       {onBack ? <IconButton icon="arrow-left" label="Назад" variant="frost" onClick={onBack} /> : <span />}
       <span className="wk-cover__actions">
         {onLike && <motion.button type="button" className="wk-icon-button wk-icon-button--frost" aria-pressed={liked} aria-label={liked ? 'Убрать из избранного' : 'В избранное'}
-          whileTap={{ scale: 0.85 }} animate={liked ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={pop} onClick={() => { haptic.tap(); onLike(); }}>
+          whileTap={{ scale: 0.85 }} animate={liked ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={pop}
+          onClick={() => {
+            onLike();
+            haptic.select(liked ? 'Комплекс убран из избранного' : 'Комплекс добавлен в избранное');
+          }}>
           <Icon name="heart" size={22} variant={liked ? 'fill' : 'outline'} /></motion.button>}
         {onShare && <IconButton icon="share" label="Поделиться" variant="frost" onClick={onShare} />}
       </span>

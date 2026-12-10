@@ -3,6 +3,28 @@ import { storybookURL } from '../../playwright.config.js';
 
 const groups = 4;
 
+test('plays one haptic pulse when liking or unliking a complex in the Storybook preview', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 852 });
+  await page.addInitScript(() => {
+    window.vibrationPulses = [];
+    Object.defineProperty(navigator, 'vibrate', {
+      configurable: true,
+      value: duration => { window.vibrationPulses.push(duration); return true; },
+    });
+  });
+  const id = encodeURIComponent('компоненты-карточки-и-списки--complex');
+  await page.goto(storybookURL + '/?path=/story/' + id);
+  const preview = page.frameLocator('#storybook-preview-iframe');
+  const like = preview.getByRole('button', { name: 'В избранное', exact: true });
+  await like.click();
+  const unlike = preview.getByRole('button', { name: 'Убрать из избранного', exact: true });
+  await expect(unlike).toHaveAttribute('aria-pressed', 'true');
+  expect(await unlike.evaluate(() => window.vibrationPulses)).toEqual([8]);
+  await unlike.click();
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+  expect(await like.evaluate(() => window.vibrationPulses)).toEqual([8, 8]);
+});
+
 for (let group = 0; group < groups; group++) {
   test(`renders Storybook stories (group ${group + 1} of ${groups})`, async ({ page, request }) => {
     test.setTimeout(120_000);

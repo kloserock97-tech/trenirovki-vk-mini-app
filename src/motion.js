@@ -34,14 +34,17 @@ export function subscribeHaptics(listener) {
   return () => { hapticListeners.delete(listener); };
 }
 
-function send(method, params, label) {
+async function send(method, params, label) {
   if (label && hapticListeners.size) {
     const event = { label, method, params, time: performance.now() };
     for (const listener of hapticListeners) listener(event);
   }
   try {
-    if (bridge.isEmbedded()) { bridge.send(method, params).catch(() => {}); return; }
-  } catch { /* not in VK */ }
+    if (bridge.isWebView() && await bridge.supportsAsync(method)) {
+      await bridge.send(method, params);
+      return;
+    }
+  } catch { /* Use browser vibration if the native call fails. */ }
   if (method === 'VKWebAppTapticNotificationOccurred') navigator.vibrate?.(params.type === 'error' ? [20, 40, 20] : 18);
   else navigator.vibrate?.(8);
 }

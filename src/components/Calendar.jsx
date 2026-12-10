@@ -1,7 +1,7 @@
 import { useId, useRef } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { Icon, WorkoutKindIcon } from './Icon';
-import { Button, IconButton } from './Button';
+import { Button } from './Button';
 import { SessionRow } from './Cards';
 import { Tooltip } from './Popup';
 import { weekdayShort, weekdayTitle } from '../calendar';
@@ -176,11 +176,7 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
 }
 
 /** Календарь / Док дня — selected-day card under the month. Content cross-fades when the day changes. */
-export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onAdd, onResume, onMove, setupLabel, onSetup, iconActions = false, children }) {
-  const primary = onMove ?? onResume ?? onStart;
-  const primaryLabel = onMove ? 'Перенести занятие' : onResume ? 'Продолжить тренировку' : 'Начать тренировку';
-  const shortLabel = onMove ? 'Перенести' : onResume ? 'Продолжить' : 'Начать';
-  const addLabel = variant === 'free' ? 'Добавить занятие' : 'Добавить ещё занятие';
+export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onMove, setupLabel, onSetup, children }) {
   return <motion.article className="wk-day-dock" data-variant={variant}
     initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={spring}>
     <AnimatePresence mode="wait" initial={false}>
@@ -191,15 +187,8 @@ export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption
             <div className="wk-day-dock__text"><span className="wk-caption">{dateLabel}</span><strong>{title}</strong>
               {caption && <span className="wk-caption">{caption}</span>}</div>
           </div>)}
-        {iconActions && onAdd && <div className="wk-day-dock__icon-footer">
-          <IconButton icon="plus" label={addLabel} onClick={onAdd} />
-        </div>}
-        {!iconActions && (primary || onAdd) && <div className="wk-day-dock__actions" data-pair={Boolean(primary && onAdd) || undefined}>
-          {primary && <Button size="medium" aria-label={primaryLabel} onClick={primary}>{onAdd ? shortLabel : primaryLabel}</Button>}
-          {onAdd && <Button size="medium" variant={variant === 'free' ? 'primary' : 'secondary'}
-            aria-label={addLabel} onClick={onAdd}>{primary ? 'Добавить' : addLabel}</Button>}
-        </div>}
-        {onSetup && <Button size="medium" variant={primary || children ? 'secondary' : 'primary'} block onClick={onSetup}>{setupLabel}</Button>}
+        {onMove && <Button size="medium" block onClick={onMove}>Перенести занятие</Button>}
+        {onSetup && <Button size="medium" variant={children ? 'secondary' : 'primary'} block onClick={onSetup}>{setupLabel}</Button>}
       </CalendarPage>
     </AnimatePresence>
   </motion.article>;

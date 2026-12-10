@@ -150,9 +150,9 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
   </div>;
 }
 
-export function CollectionCard({ image, title, caption, right, onClick, action }) {
+export function CollectionCard({ image, title, caption, onClick, action }) {
   return <article className="wk-collection-card">
-    <motion.button type="button" className="wk-collection-card__main" data-right={right || undefined} onClick={onClick} whileTap={{ scale: 0.98 }}>
+    <motion.button type="button" className="wk-collection-card__main" onClick={onClick} whileTap={{ scale: 0.98 }}>
       <LoadingImage className="wk-collection-card__image" src={image} loading="lazy" />
       <span className="wk-collection-card__text"><strong>{title}</strong><span className="wk-caption">{caption}</span></span>
     </motion.button>

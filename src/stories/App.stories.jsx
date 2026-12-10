@@ -156,7 +156,7 @@ export const TodayAllDone = {
     { ...scheduled, completed: 5, total: 5 }, { day: today, key: extra.key, sessionId: extra.id, completed: 4, total: 4 }, ...withPlan.history,
   ] } },
 };
-export const DoubleMonth = { name: '1.20 · Несколько занятий · месяц и док дня', args: { initialState: doubleToday, initialScreen: 'month' }, parameters: layout('1003-18848') };
+export const DoubleMonth = { name: '1.20.2 · Месяц · два занятия', args: { initialState: doubleToday, initialScreen: 'month' }, parameters: layout('1510-26992') };
 export const ResultNext = { name: '2.8.3 · Результат и следующее занятие', args: {
   initialState: { ...doubleToday, history: doneToday.history }, initialScreen: 'result',
   initialRun: finished(['1689', '3132', '0659', '1373', '1407']),
@@ -601,6 +601,12 @@ export const CalendarNearDays = {
   name: "3.14 · Календарь · ближайшие дни",
   args: { initialState: withPlan, initialSelected: friday },
   parameters: layout('230-2380'),
+};
+
+export const UpcomingTrainingDate = {
+  name: '3.14.1 · Дата ближайшего занятия',
+  args: { ...TodayDone.args, initialSelected: friday },
+  parameters: layout('1507-26899'),
 };
 
 export const MissedSelectedDay = {

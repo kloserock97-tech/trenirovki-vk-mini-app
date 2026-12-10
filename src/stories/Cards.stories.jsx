@@ -50,7 +50,7 @@ export const Cards = {
     <Specimen label="Карточки подборок" surface="none" width={361}>
       <div style={{ display: 'grid', gap: 8, width: '100%' }}>
         <CollectionCard image={body.thumb} title={body.title} caption={body.meta} onClick={() => {}} />
-        <CollectionCard image={plans['balance-15'].thumb} title="Подвижность и баланс" caption="15 мин · 4 упражнения" right onClick={() => {}} />
+        <CollectionCard image={plans['balance-15'].thumb} title="Подвижность и баланс" caption="15 мин · 4 упражнения" onClick={() => {}} />
       </div>
     </Specimen>
     <Specimen label="Отменённые занятия" surface="none" width={361}>

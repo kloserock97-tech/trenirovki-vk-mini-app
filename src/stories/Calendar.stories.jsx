@@ -1,5 +1,5 @@
 import { CancelledList, SessionRow } from '../components/Cards';
-import { IconButton } from '../components/Button';
+import { Button, IconButton } from '../components/Button';
 import { useState } from 'react';
 import { Gallery, Specimen } from './Specimen';
 import { CalendarHandle, CalendarLegend, DateChip, DayDock, ModeBanner, MonthCalendar, WeekStrip } from '../components/Calendar';
@@ -98,24 +98,45 @@ export const Dock = {
   name: 'Док дня · варианты',
   parameters: { docs: { description: { story: '[Просмотр даты в Figma](https://www.figma.com/design/Tcm3mDmHwKoAJoEAIdPzNF/?node-id=936-2)' } } },
   render: () => <Gallery title="Календарь / Док дня" columns={2}>
-    <Specimen label="Запланировано" surface="none" width={360}><DayDock variant="planned" dateLabel="Чт, 3 декабря · сегодня" title="Занятие на всё тело" caption="20 мин · 5 упражнений" image={covers.thumb} onOpen={() => {}} onStart={() => {}} onAdd={() => {}} /></Specimen>
+    <Specimen label="Запланировано" surface="none" width={360}>
+      <div className="wk-month-layer__sessions" style={{ width: '100%' }}>
+        <DayDock variant="planned" dateLabel="Чт, 3 декабря · сегодня">
+          <SessionRow image={covers.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onClick={() => {}}
+            action={<div className="wk-session-actions">
+              <IconButton icon="play-filled" size={40} corner="rounded" label="Начать тренировку" />
+              <IconButton icon="more" size={40} corner="rounded" label="Управлять занятием" />
+            </div>} />
+        </DayDock>
+        <Button variant="secondary" size="medium" block iconAfter="plus">Добавить ещё занятие</Button>
+      </div>
+    </Specimen>
     <Specimen label="Частично выполнено" surface="none" width={360}>
-      <DayDock variant="partial" dateLabel="Выполнено 3 из 4 · сегодня" title="Подвижность и баланс" caption="15 мин · 4 упражнения"
-        image={plans['balance-15'].thumb} onOpen={() => {}} onResume={() => {}} onAdd={() => {}} />
+      <div className="wk-month-layer__sessions" style={{ width: '100%' }}>
+        <DayDock variant="partial" dateLabel="Выполнено 3 из 4 · сегодня">
+          <SessionRow image={plans['balance-15'].thumb} status="partial" overline="Выполнено 3 из 4 · сегодня" title="Подвижность и баланс"
+            caption="15 мин · 4 упражнения" onClick={() => {}}
+            action={<IconButton icon="arrow-right" size={40} corner="rounded" label="Продолжить тренировку" />} />
+        </DayDock>
+        <Button variant="secondary" size="medium" block iconAfter="plus">Добавить ещё занятие</Button>
+      </div>
     </Specimen>
     <Specimen label="Два занятия и отдельный блок отмены" surface="none" width={360}>
       <div className="wk-month-layer__sessions" style={{ width: '100%' }}>
-        <DayDock variant="double" dateLabel="Чт, 3 декабря" iconActions onAdd={() => {}}>
+        <DayDock variant="double" dateLabel="Чт, 3 декабря">
           <div className="wk-session-stack">
             <SessionRow image={covers.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onClick={() => {}}
               action={<div className="wk-session-actions">
-                <IconButton icon="play" size={40} corner="rounded" label="Начать тренировку" />
+                <IconButton icon="play-filled" size={40} corner="rounded" label="Начать тренировку" />
                 <IconButton icon="more" size={40} corner="rounded" label="Управлять занятием" />
               </div>} />
             <SessionRow image={plans['balance-15'].thumb} overline="Сегодня · вечером, в 19:00" title="Подвижность и баланс" caption="15 мин · 4 упражнения" onClick={() => {}}
-              action={<IconButton icon="more" size={40} corner="rounded" label="Управлять занятием" />} />
+              action={<div className="wk-session-actions">
+                <IconButton icon="play-filled" size={40} corner="rounded" label="Начать тренировку" />
+                <IconButton icon="more" size={40} corner="rounded" label="Управлять занятием" />
+              </div>} />
           </div>
         </DayDock>
+        <Button variant="secondary" size="medium" block iconAfter="plus">Добавить ещё занятие</Button>
         <CancelledList items={[{ id: 'one', image: plans['body-10'].thumb, title: 'Занятие на всё тело', caption: '10 мин', onRestore: () => {}, onDelete: () => {} }]} />
       </div>
     </Specimen>

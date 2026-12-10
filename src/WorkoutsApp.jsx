@@ -899,7 +899,11 @@ function MonthLayer({ app }) {
   const sessions = sessionsOn(state, selDate, today);
   const first = sessions[0];
   const cancelledItems = cancelledSessionsOn(state, sel);
-  const singleMissed = sessions.length === 1 && first.status === 'missed';
+  const multiple = sessions.length > 1;
+  const single = sessions.length === 1 ? first : null;
+  const singleMissed = single?.status === 'missed';
+  const singleCanStart = single?.status === 'planned' && sel === todayKey;
+  const singleProgress = resumeWorkout(single?.entry);
   const hasPlan = hasScheduleOn(state.schedule, todayKey);
   const mayAdd = hasPlan && sel >= todayKey && sessions.length < DAY_LIMIT;
   const setup = !hasPlan && !sessions.some(session => session.status === 'missed') ? needsSchedule(state) : null;
@@ -965,12 +969,14 @@ function MonthLayer({ app }) {
         </div> : <div className="wk-month-layer__sessions"><DayDock dayKey={sel} variant={first?.status ?? 'free'} dateLabel={shortDate(selDate) + (sel === todayKey ? ' · сегодня' : '')}
           title={setup?.title ?? 'Свободный день'}
           caption={setup?.caption ?? (cancelled ? 'Остальные занятия остаются в расписании' : hasPlan && sel >= todayKey ? 'Можно добавить разовое занятие' : 'На этот день занятий нет')}
+          onStart={singleCanStart ? () => startSession(app, single) : undefined}
+          onResume={singleProgress ? () => app.resumeRun({ ...single.entry, sessionId: single.id }) : undefined}
           onMove={singleMissed ? () => app.manageSession(first) : undefined}
           setupLabel={setup?.label} onSetup={setup ? () => openAdd(sel) : undefined}>
           {first && <div className="wk-session-stack">
             {sessions.map(session => <WorkoutRow key={session.id} app={app} session={session} resume={false}
-              action={session.status === 'planned' || session.status === 'missed' && !singleMissed || resumeWorkout(session.entry)
-                ? <MonthSessionActions app={app} session={session} /> : undefined} />)}
+              action={session.status === 'planned' || multiple && (session.status === 'missed' || resumeWorkout(session.entry))
+                ? <MonthSessionActions app={app} session={session} compactPlayback={multiple} /> : undefined} />)}
           </div>}
         </DayDock>
           {mayAdd && <Button size="medium" variant={first ? 'secondary' : 'primary'} block iconAfter="plus" onClick={() => openAdd(sel)}>
@@ -983,9 +989,9 @@ function MonthLayer({ app }) {
   </motion.div>;
 }
 
-function MonthSessionActions({ app, session }) {
-  const resume = resumeWorkout(session.entry);
-  const canStart = session.status === 'planned' && session.day === app.todayKey;
+function MonthSessionActions({ app, session, compactPlayback }) {
+  const resume = compactPlayback && resumeWorkout(session.entry);
+  const canStart = compactPlayback && session.status === 'planned' && session.day === app.todayKey;
   const canManage = session.status === 'planned' || session.status === 'missed';
   if (!(resume || canStart || canManage)) return null;
   return <div className="wk-session-actions">

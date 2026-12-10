@@ -176,7 +176,9 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
 }
 
 /** Календарь / Док дня — selected-day card under the month. Content cross-fades when the day changes. */
-export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onMove, setupLabel, onSetup, children }) {
+export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption, image, onOpen, onStart, onResume, onMove, setupLabel, onSetup, children }) {
+  const primary = onMove ?? onResume ?? onStart;
+  const primaryLabel = onMove ? 'Перенести занятие' : onResume ? 'Продолжить тренировку' : 'Начать тренировку';
   return <motion.article className="wk-day-dock" data-variant={variant}
     initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={spring}>
     <AnimatePresence mode="wait" initial={false}>
@@ -187,7 +189,7 @@ export function DayDock({ variant = 'planned', dayKey, dateLabel, title, caption
             <div className="wk-day-dock__text"><span className="wk-caption">{dateLabel}</span><strong>{title}</strong>
               {caption && <span className="wk-caption">{caption}</span>}</div>
           </div>)}
-        {onMove && <Button size="medium" block onClick={onMove}>Перенести занятие</Button>}
+        {primary && <Button size="medium" block onClick={primary}>{primaryLabel}</Button>}
         {onSetup && <Button size="medium" variant={children ? 'secondary' : 'primary'} block onClick={onSetup}>{setupLabel}</Button>}
       </CalendarPage>
     </AnimatePresence>

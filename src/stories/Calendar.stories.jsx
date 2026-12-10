@@ -100,22 +100,18 @@ export const Dock = {
   render: () => <Gallery title="Календарь / Док дня" columns={2}>
     <Specimen label="Запланировано" surface="none" width={360}>
       <div className="wk-month-layer__sessions" style={{ width: '100%' }}>
-        <DayDock variant="planned" dateLabel="Чт, 3 декабря · сегодня">
+        <DayDock variant="planned" dateLabel="Чт, 3 декабря · сегодня" onStart={() => {}}>
           <SessionRow image={covers.thumb} overline="Сегодня · чт, 3 декабря" title="Занятие на всё тело" caption="20 мин · 5 упражнений" onClick={() => {}}
-            action={<div className="wk-session-actions">
-              <IconButton icon="play-filled" size={40} corner="rounded" label="Начать тренировку" />
-              <IconButton icon="more" size={40} corner="rounded" label="Управлять занятием" />
-            </div>} />
+            action={<IconButton icon="more" size={40} corner="rounded" label="Управлять занятием" />} />
         </DayDock>
         <Button variant="secondary" size="medium" block iconAfter="plus">Добавить ещё занятие</Button>
       </div>
     </Specimen>
     <Specimen label="Частично выполнено" surface="none" width={360}>
       <div className="wk-month-layer__sessions" style={{ width: '100%' }}>
-        <DayDock variant="partial" dateLabel="Выполнено 3 из 4 · сегодня">
+        <DayDock variant="partial" dateLabel="Выполнено 3 из 4 · сегодня" onResume={() => {}}>
           <SessionRow image={plans['balance-15'].thumb} status="partial" overline="Выполнено 3 из 4 · сегодня" title="Подвижность и баланс"
-            caption="15 мин · 4 упражнения" onClick={() => {}}
-            action={<IconButton icon="arrow-right" size={40} corner="rounded" label="Продолжить тренировку" />} />
+            caption="15 мин · 4 упражнения" onClick={() => {}} />
         </DayDock>
         <Button variant="secondary" size="medium" block iconAfter="plus">Добавить ещё занятие</Button>
       </div>

@@ -20,12 +20,14 @@ export function Button({ variant = 'primary', size = 'large', icon, iconAfter, l
   </motion.button>;
 }
 
-export function IconButton({ icon, label, variant = 'secondary', size = 44, className, onClick, disabled, ...rest }) {
+export function IconButton({ icon, label, variant = 'secondary', size = 44, iconSize = Math.round(size * 0.5),
+  corner = 'pill', className, onClick, disabled, ...rest }) {
   return <motion.button type="button" className={['wk-icon-button', 'wk-icon-button--' + variant, className].filter(Boolean).join(' ')}
-    style={{ '--size': size + 'px' }} aria-label={label} title={label} disabled={disabled}
+    style={{ '--size': size + 'px' }} data-corner={corner === 'rounded' ? 'rounded' : undefined}
+    aria-label={label} title={label} disabled={disabled}
     whileTap={disabled ? undefined : tapSmall} transition={spring}
     onClick={event => { haptic.tap(); onClick?.(event); }} {...rest}>
-    <Icon name={icon} size={Math.round(size * 0.5)} />
+    <Icon name={icon} size={iconSize} />
   </motion.button>;
 }
 

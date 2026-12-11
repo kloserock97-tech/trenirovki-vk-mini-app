@@ -98,7 +98,7 @@ export function WorkoutCatalog({ app }) {
 
   return <Screen app={app} className="wk-screen--account wk-catalog" onBack={goBackInApp}>
     <ScreenHeader title={title} onBack={goBackInApp} action={controls ?
-      <IconButton icon="heart" variant="plain" label="Сохранённые комплексы" onClick={() => go('saved')} /> : undefined
+      <IconButton icon="heart" iconSize={30} variant="plain" label="Сохранённые комплексы" onClick={() => go('saved')} /> : undefined
     } />
     <ElasticScroll className="wk-screen__scroll" contentClassName="wk-catalog__content">
       {description && <p className="wk-catalog__topic-description">{description}</p>}
@@ -170,7 +170,7 @@ function CatalogControls({ app }) {
           input.current?.focus();
         }} />}
       </div>
-      <IconButton icon="sort" variant="outline" aria-haspopup="dialog" aria-pressed={Boolean(sort)}
+      <IconButton icon="sort" variant="outline" corner="rounded" iconSize={24} aria-haspopup="dialog" aria-pressed={Boolean(sort)}
         label={'Сортировка: ' + (catalogSorts.find(item => item.id === sort)?.label ?? 'По умолчанию')}
         onClick={() => setSheet('sort')} />
     </div>
@@ -186,7 +186,7 @@ function CatalogControls({ app }) {
 function CatalogCards({ items, onOpen }) {
   return <div className="wk-catalog__cards">
     {items.map(plan => <CollectionCard key={plan.key} image={plan.cover} title={plan.title} showChevron
-      caption={plan.minutes + ' мин' + (plan.setupLabel ? ' · ' + plan.setupLabel : '')}
+      imageAnchor={plan.needsMat ? 'center' : undefined} caption={plan.minutes + ' мин' + (plan.setupLabel ? ' · ' + plan.setupLabel : '')}
       onClick={() => onOpen(plan)} />)}
   </div>;
 }

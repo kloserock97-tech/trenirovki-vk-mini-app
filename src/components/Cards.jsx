@@ -152,10 +152,10 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
   </div>;
 }
 
-export function CollectionCard({ image, title, caption, right, onClick, action, showChevron = false }) {
+export function CollectionCard({ image, title, caption, right, onClick, action, showChevron = false, imageAnchor }) {
   return <article className="wk-collection-card">
     <motion.button type="button" className="wk-collection-card__main" data-right={right || undefined} data-chevron={showChevron || undefined} onClick={onClick} whileTap={{ scale: 0.98 }}>
-      <img src={image} alt="" draggable={false} />
+      <img src={image} alt="" draggable={false} data-anchor={imageAnchor} />
       <span><strong>{title}</strong><span className="wk-caption">{caption}</span></span>
       {showChevron && <Icon name="chevron-right" size={18} className="wk-collection-card__chevron" />}
     </motion.button>
@@ -230,7 +230,7 @@ export function ComplexCover({ image, overline, title, tags = [], children, onBa
     <div className="wk-cover__bar">
       {onBack ? <IconButton icon="arrow-left" label="Назад" variant="frost" onClick={onBack} /> : <span />}
       <span className="wk-cover__actions">
-        {onLike && <IconButton icon="heart" variant="plain" className="wk-cover__favorite" aria-pressed={liked}
+        {onLike && <IconButton icon="heart" iconSize={32} variant="plain" className="wk-cover__favorite" aria-pressed={liked}
           label={liked ? 'Убрать из избранного' : 'В избранное'} onClick={onLike} />}
         {onShare && <IconButton icon="share" label="Поделиться" variant="frost" onClick={onShare} />}
       </span>

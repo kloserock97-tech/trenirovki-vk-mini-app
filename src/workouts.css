@@ -52,6 +52,7 @@
   width: var(--size, 44px); height: var(--size, 44px); display: inline-grid; place-items: center; border: 0; border-radius: 50%;
   cursor: pointer; flex: none; transition: transform .12s var(--wk-ease), background-color .2s;
 }
+.wk-icon-button[data-corner="rounded"] { border-radius: var(--wk-radius-control); }
 .wk-icon-button:active:not(:disabled) { transform: scale(.94); }
 .wk-icon-button--secondary { background: var(--wk-bg-secondary); color: var(--wk-text-primary); }
 .wk-icon-button--outline { background: var(--wk-bg-screen); color: var(--wk-text-primary); box-shadow: inset 0 0 0 1px var(--wk-border-divider); }

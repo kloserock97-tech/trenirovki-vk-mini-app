@@ -902,12 +902,12 @@ function Complex({ app }) {
         {state.limits && <NoticeCard title="У вас указаны физические ограничения" action="Посмотреть ограничения" onAction={() => go('limits')}>
           Сверьте список упражнений с вашими ограничениями перед началом.
         </NoticeCard>}
-        <div className="wk-complex__head"><h2>Упражнения</h2><span className="wk-caption">{p.moves.length} · {p.minutes} мин</span></div>
+        <div className="wk-complex__head"><h2>Упражнения</h2></div>
         {p.moves.map((m, i) => <ExerciseRow key={m.id} index={i} image={m.poster} title={m.name} dose={m.dose + ' · ~' + m.estimate + ' мин'}
           onClick={() => setSheet('technique:' + m.id)} />)}
       </section>
     </ElasticScroll>
-    <div className="wk-sticky-cta">
+    <div className={catalog ? 'wk-sticky-cta wk-complex__catalog-cta' : 'wk-sticky-cta'}>
       {view?.forSchedule ? <Button block onClick={() => app.chooseScheduleComplex(p.key)}>Выбрать для расписания</Button>
         : catalog ? <Button block icon="calendar" onClick={() => setSheet('place')}>Добавить в календарь</Button>
         : future ? <Button block onClick={() => app.manageSession(session)}>Управлять занятием</Button>
@@ -1206,8 +1206,8 @@ function SavedCollections({ app }) {
     <ElasticScroll className="wk-screen__scroll" contentClassName="wk-explore__content">
       {results.length ? <section className="wk-catalog__cards">{results.map(p =>
         <CollectionCard key={p.key} image={p.cover} title={p.title} caption={p.meta} right={p.focus === 'balance'}
-          onClick={() => openComplex(p.key, null, null, false, 'catalog')} action={<IconButton icon="heart" variant="plain" label={'Убрать из сохранённых: ' + p.title}
-            size={40} className="wk-collection-card__favorite" onClick={() => toggleSaved(p.key)} />} />)}</section>
+          imageAnchor={p.needsMat ? 'center' : undefined} onClick={() => openComplex(p.key, null, null, false, 'catalog')} action={<IconButton icon="heart" variant="plain" label={'Убрать из сохранённых: ' + p.title}
+            size={40} iconSize={30} className="wk-collection-card__favorite" onClick={() => toggleSaved(p.key)} />} />)}</section>
         : <>
           <div className="wk-saved-empty"><Icon name="heart" size={32} /><h2>Пока ничего не сохранено</h2>
             <p className="wk-secondary-sm">Нажмите на сердце в карточке комплекса, чтобы вернуться к нему позже.</p></div>

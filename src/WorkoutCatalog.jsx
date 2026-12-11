@@ -5,7 +5,7 @@ import { ElasticScroll } from './components/ElasticScroll';
 import { Icon } from './components/Icon';
 import { Screen, ScreenHeader } from './components/Screen';
 import { ChoiceChip } from './components/Sheet';
-import { catalogPlans, plans, pluralize } from './data';
+import { catalogPlans, exercisesLabel, plans, pluralize } from './data';
 import { topics } from './catalog-programs';
 
 export const catalogTitle = 'Подборки тренировок';
@@ -186,7 +186,16 @@ function CatalogControls({ app }) {
 function CatalogCards({ items, onOpen }) {
   return <div className="wk-catalog__cards">
     {items.map(plan => <CollectionCard key={plan.key} image={plan.cover} title={plan.title} showChevron
-      imageAnchor={plan.needsMat ? 'center' : undefined} caption={plan.minutes + ' мин' + (plan.setupLabel ? ' · ' + plan.setupLabel : '')}
+      imageAnchor={plan.needsMat ? 'center' : undefined} caption={<CatalogCardMeta plan={plan} />}
       onClick={() => onOpen(plan)} />)}
   </div>;
+}
+
+export function CatalogCardMeta({ plan, exercises = false }) {
+  const label = exercises ? exercisesLabel(plan.moves.length) : plan.setupLabel;
+  const icon = exercises ? 'list' : plan.setupIcon;
+  return <span className="wk-catalog-card-meta">
+    <span><Icon name="clock" size={16} />{plan.minutes} мин</span>
+    {label && <span><Icon name={icon} size={16} />{label}</span>}
+  </span>;
 }

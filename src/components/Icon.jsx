@@ -60,6 +60,11 @@ const paths = {
   balance: <><circle cx="10" cy="4.8" r="2" /><path d="M10 7.3 11 13l-3.5 7M11 13l5 2.5M7 10.5l4-1.5 5.5-2" /></>,
   bolt: <path d="M13 3 6 13.5h5L10 21l7-10.5h-5z" />,
   clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+  chair: <path d="M7 12V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v7M7 12h10a2 2 0 0 1 2 2v2H5v-2a2 2 0 0 1 2-2Zm0 4v5m10-5v5" />,
+  wall: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 12h18M9 5v7m6 0v7" /></>,
+  support: <path d="M3 8h18v3H3zM5 11v8m14-8v8M5 16h14" />,
+  mat: <><path d="M7 7h11a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H7" /><ellipse cx="7" cy="12" rx="4" ry="5" /><path d="M7 10.5v3" /></>,
+  equipment: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5h8v2M3 12h18m-11 0v2h4v-2" /></>,
   wifi: <><path d="M3.5 9a12 12 0 0 1 17 0M6.5 12.2a7.5 7.5 0 0 1 11 0M9.5 15.3a3.2 3.2 0 0 1 5 0" /><circle cx="12" cy="18.5" r="1" fill="currentColor" /></>,
 };
 

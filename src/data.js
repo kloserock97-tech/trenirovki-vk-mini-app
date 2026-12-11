@@ -14,8 +14,6 @@ const workoutArtwork = import.meta.glob('./assets/catalog/workouts/*.webp', { ea
 const workoutThumbnails = import.meta.glob('./assets/catalog/workout-thumbs/*.webp', { eager: true, import: 'default', query: '?url' });
 const illustrations = import.meta.glob('./illustrations/[0-9]*.{jpg,webp}', { eager: true, import: 'default', query: '?url' });
 
-const demonstrations = import.meta.glob('./media/[0-9]*.webp', { eager: true, import: 'default', query: '?url' });
-
 const programs = {
   body: { title: 'Занятие на всё тело', caption: 'Основные группы мышц', minutes: 20, cover: bodyCover, thumb: squatThumb,
     ids: ['1689', '3132', '0659', '1373', '1407'] },
@@ -108,7 +106,6 @@ function createPlan({ key, focus, title, cover, thumb, minutes, ids, short }) {
       estimate: short ? Math.max(1, Math.round(detail.estimate / 2)) : detail.estimate,
       poster: exerciseArtwork['./assets/catalog/exercises/' + id + '.webp']
         ?? illustrations['./illustrations/' + id + '.jpg'] ?? illustrations['./illustrations/' + id + '.webp'],
-      demo: demonstrations['./media/' + id + '.webp'],
     };
   });
   const setup = Object.entries(setupOptions).filter(([, option]) => ids.some(id => option.ids.includes(id)));
@@ -117,6 +114,7 @@ function createPlan({ key, focus, title, cover, thumb, minutes, ids, short }) {
     thumb: workoutThumbnails['./assets/catalog/workout-thumbs/' + key + '.webp'] ?? thumb,
     needsMat: setup.some(([id]) => id === 'mat'), usesSupport: setup.some(([id]) => id === 'support' || id === 'wall'),
     setupLabel: setup.map(([, option]) => option.label).join(' и ').toLowerCase(),
+    setupIcon: setup.length === 1 ? setup[0][0] : 'equipment',
     meta: minutes + ' мин · ' + exercisesLabel(moves.length),
   };
 }

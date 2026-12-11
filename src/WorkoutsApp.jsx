@@ -21,7 +21,7 @@ import { addDays, addSession, buildMonth, buildWeek, cancelledSessionsOn, DAY_LI
   normalizeScheduleCapacity, periodTitle, recordCancellation, removeSession, restoreCancellation, scheduleChange, sessionsOn, startOfWeek, undoDismissedCancellation, weekday, weekdayAccusative, weekdayFull, weekdayShort, weekdayTitle } from './calendar';
 import { catalogPlans, covers, exercisesLabel, focuses, plans, pluralize, stepsFor } from './data';
 import { topics } from './catalog-programs';
-import { catalogScreens, catalogSorts, catalogTitle, collectionCount, collectionResults, showCatalogControls, WorkoutCatalog } from './WorkoutCatalog';
+import { CatalogCardMeta, catalogScreens, catalogSorts, catalogTitle, collectionCount, collectionResults, showCatalogControls, WorkoutCatalog } from './WorkoutCatalog';
 import { haptic, spring, swiped } from './motion';
 import { useBackNavigation, useModalFocus } from './navigation';
 
@@ -1205,7 +1205,7 @@ function SavedCollections({ app }) {
     <ScreenHeader title="Сохранённые" onBack={back} />
     <ElasticScroll className="wk-screen__scroll" contentClassName="wk-explore__content">
       {results.length ? <section className="wk-catalog__cards">{results.map(p =>
-        <CollectionCard key={p.key} image={p.cover} title={p.title} caption={p.meta} right={p.focus === 'balance'}
+        <CollectionCard key={p.key} image={p.cover} title={p.title} caption={<CatalogCardMeta plan={p} exercises />} right={p.focus === 'balance'}
           imageAnchor={p.needsMat ? 'center' : undefined} onClick={() => openComplex(p.key, null, null, false, 'catalog')} action={<IconButton icon="heart" variant="plain" label={'Убрать из сохранённых: ' + p.title}
             size={40} iconSize={30} className="wk-collection-card__favorite" onClick={() => toggleSaved(p.key)} />} />)}</section>
         : <>
@@ -1490,14 +1490,28 @@ function TechniqueSheet({ app, id }) {
   const fromCatalog = catalogScreens.has(screen);
   const move = fromCatalog ? catalogPlans.flatMap(p => p.moves).find(item => item.id === id)
     : activePlan.moves.find(item => item.id === id);
-  const [showDemo, setShowDemo] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const close = () => setSheet(null);
   if (!move) return null;
-  return <Sheet title="Техника упражнения" scrimClassName="wk-technique__scrim" onClose={() => setSheet(null)} footer={<SheetFooter primary="Понятно" onPrimary={() => setSheet(null)} />}>
-    <div className="wk-technique__heading"><h3>{move.name}</h3><p className="wk-secondary-sm">{[move.muscles, !fromCatalog && move.dose].filter(Boolean).join(' · ')}</p></div>
-    <img className="wk-technique__media" src={showDemo ? move.demo : move.poster} alt={move.name}
-      onError={showDemo ? () => setShowDemo(false) : undefined} />
-    {move.demo && <Button className="wk-technique__demo" variant="secondary" size="small" icon={showDemo ? 'pause' : 'play'}
-      onClick={() => setShowDemo(current => !current)}>{showDemo ? 'Остановить показ' : 'Показать движение'}</Button>}
-    <ol className="wk-technique__steps">{move.steps.map((s, i) => <motion.li key={s} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ ...spring, delay: 0.1 + i * 0.05 }}>{s}</motion.li>)}</ol>
+  return <Sheet title="Техника упражнения" divider={false} scrimClassName="wk-technique__scrim" onClose={close}
+    footer={<SheetFooter primary="Закрыть" onPrimary={close} divider={false} />}>
+    <div className="wk-technique__heading">
+      <h3>{move.name}</h3>
+      <div className="wk-technique__labels">
+        {!fromCatalog && <span className="wk-technique__dose">{move.seconds && <Icon name="clock" size={14} />}{move.dose}</span>}
+        {move.muscles && <span className="wk-secondary-sm">{move.muscles}</span>}
+      </div>
+    </div>
+    <div className="wk-technique__media" style={{ '--wk-technique-poster': 'url("' + move.poster + '")' }}>
+      <img src={move.poster} alt={move.name} fetchPriority="high" />
+    </div>
+    <ol className="wk-technique__steps" role="list">
+      {move.steps.map((step, index) => <motion.li key={step}
+        initial={reduceMotion ? false : { opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: .2, delay: index * .035 }}>
+        <span className="wk-technique__step-number" aria-hidden="true">{index + 1}</span>
+        <span>{step}</span>
+      </motion.li>)}
+    </ol>
   </Sheet>;
 }

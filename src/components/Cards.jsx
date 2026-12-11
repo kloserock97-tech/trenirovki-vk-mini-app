@@ -230,9 +230,9 @@ export function ComplexCover({ image, overline, title, tags = [], children, onBa
     <div className="wk-cover__bar">
       {onBack ? <IconButton icon="arrow-left" label="Назад" variant="frost" onClick={onBack} /> : <span />}
       <span className="wk-cover__actions">
-        {onLike && <IconButton icon="heart" iconSize={32} variant="plain" className="wk-cover__favorite" aria-pressed={liked}
+        {onShare && <IconButton icon="share" label="Поделиться" variant="plain" className="wk-cover__share" onClick={onShare} />}
+        {onLike && <IconButton icon="heart" iconSize={32} variant="frost" className="wk-cover__favorite" aria-pressed={liked}
           label={liked ? 'Убрать из избранного' : 'В избранное'} onClick={onLike} />}
-        {onShare && <IconButton icon="share" label="Поделиться" variant="frost" onClick={onShare} />}
       </span>
     </div>
     <div className="wk-cover__content">

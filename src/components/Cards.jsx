@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Icon, WorkoutKindIcon } from './Icon';
 import { Button, IconButton } from './Button';
 import { LoadingImage } from './LoadingImage';
-import { Tooltip } from './Popup';
+import { HintTrigger } from './Popup';
 import planStartCover from '../assets/plan-start.webp';
 import { weekdayTitle } from '../calendar';
 import { haptic, pop, spring } from '../motion';
@@ -71,21 +71,19 @@ export function CancelledList({ items }) {
 }
 
 function CancelledCard({ item }) {
-  const hintId = useId();
-  const blocked = item.onRestore && item.restoreDisabled;
   return <motion.div layout transition={spring} exit={{ opacity: 0, height: 0 }}>
     <div className="wk-cancelled__row">
       <LoadingImage className="wk-cancelled__thumb" src={item.image} loading="lazy" />
       <span className="wk-cancelled__text"><strong>{item.title}</strong><span className="wk-caption">{item.caption}</span></span>
-      {item.onRestore && <Button size="compact" variant="secondary" disabled={item.restoreDisabled}
-        aria-label={'Вернуть занятие: ' + item.title} aria-describedby={blocked ? hintId : undefined}
-        onClick={item.onRestore}>Вернуть</Button>}
-      <IconButton icon="trash" variant="plain" size={40} corner="rounded"
+      {item.onRestore && (item.restoreDisabled
+        ? <HintTrigger label={'Почему нельзя вернуть занятие: ' + item.title}>
+          Уже три занятия. Освободите место, чтобы вернуть отменённое.
+        </HintTrigger>
+        : <Button size="compact" variant="secondary" aria-label={'Вернуть занятие: ' + item.title}
+          onClick={item.onRestore}>Вернуть</Button>)}
+      <IconButton icon="trash" variant="plain" size={40} corner="rounded" className="wk-cancelled__delete"
         label={'Удалить отменённое занятие: ' + item.title} onClick={item.onDelete} />
     </div>
-    {blocked && <Tooltip id={hintId} role="note" className="wk-cancelled__hint">
-      На этот день уже запланировано три занятия. Освободите место, чтобы вернуть это занятие.
-    </Tooltip>}
   </motion.div>;
 }
 

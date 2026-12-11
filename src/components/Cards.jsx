@@ -223,8 +223,8 @@ export function CoverTag({ icon, children }) {
 }
 
 /** Комплекс / Обложка (2.1) — illustration hero with date, title and chips. Like and share sit on the right. */
-export function ComplexCover({ image, overline, title, tags = [], children, onBack, onShare, liked = false, onLike, imageStyle }) {
-  return <header className="wk-cover">
+export function ComplexCover({ image, overline, title, tags = [], children, onBack, onShare, liked = false, onLike, imageStyle, portrait = false }) {
+  return <header className="wk-cover" data-portrait={portrait || undefined}>
     <motion.img className="wk-cover__image" src={image} alt="" style={imageStyle} draggable={false} />
     <div className="wk-cover__bar">
       {onBack ? <IconButton icon="arrow-left" label="Назад" variant="frost" onClick={onBack} /> : <span />}

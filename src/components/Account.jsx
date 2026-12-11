@@ -32,7 +32,7 @@ export function ProfileScreen({ app }) {
       <h2>Тренировки</h2>
       <div className="wk-card wk-profile__rows">
         <ProfileRow icon="reminder-calendar" title="Расписание"
-          caption={plan ? schedule.days.map(day => weekdayTitle[day]).join(' и ') + ' · ' + (plan.focus === 'body' ? 'всё тело' : 'баланс') + ', ' + plan.minutes + ' мин' : 'Не настроено'}
+          caption={plan ? schedule.days.map(day => weekdayTitle[day]).join(' и ') + ' · ' + (plan.focus === 'body' ? 'всё тело' : plan.focus === 'balance' ? 'баланс' : plan.title) + ', ' + plan.minutes + ' мин' : 'Не настроено'}
           onClick={() => setSheet('schedule')} />
         <ProfileRow icon="profile-bell" title="Напоминания" caption={mode.label} onClick={() => go('reminder-settings')} />
       </div>

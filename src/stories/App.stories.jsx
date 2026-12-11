@@ -150,10 +150,24 @@ export const MoveOccupied = { name: '4.6 · Перенос на день с др
   },
 };
 export const CancelWorkout = { name: '4.8 · Подтверждение отмены занятия', args: { ...Today.args, initialSheet: 'confirm-cancel' }, parameters: layout('229-2669') };
-export const Explore = { name: '6.14 · Подборки · все комплексы', args: { initialScreen: 'explore', initialState: withPlan }, parameters: layout('230-8721') };
-export const ExploreShort = { name: '6.15 · Подборки · до 10 минут', args: { ...Explore.args, initialFilter: 10 }, parameters: layout('230-9515') };
-export const ExploreBalance = { name: '6.16 · Подборки · баланс', args: { ...Explore.args, initialFilter: 'balance' }, parameters: layout('230-9611') };
-export const ExploreSort = { name: '6.18 · Сортировка подборок', args: { ...Explore.args, initialSheet: 'sort' }, parameters: layout('996-17708') };
+export const Explore = { name: '6.14 · Подборки тренировок · темы', args: { initialScreen: 'explore', initialState: withPlan } };
+export const ExploreShort = { name: '6.15 · Подборки тренировок · до 10 минут', args: { ...Explore.args, initialFilter: 10 } };
+export const ExploreShortList = { name: 'Короткие тренировки · все комплексы', args: { ...Explore.args, initialFilter: 'short' } };
+export const ExploreBalance = { name: '6.16 · Подборки тренировок · баланс и шаги', args: { ...Explore.args, initialFilter: 'balance' } };
+export const ExploreSort = { name: '6.18 · Сортировка комплексов', args: { ...Explore.args, initialSheet: 'sort' } };
+export const ExploreCancelControls = {
+  name: '6.19 · Отмена фильтра и сортировки', args: Explore.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^Сортировка:/ }));
+    await canvas.findByRole('dialog', { name: 'Сортировка' });
+    await userEvent.keyboard('{Escape}');
+    await canvas.findByRole('heading', { name: 'По темам' });
+    await userEvent.click(await canvas.findByRole('button', { name: 'Без коврика' }));
+    await canvas.findByRole('heading', { name: '15 комплексов' });
+    await userEvent.click(await canvas.findByRole('button', { name: 'Все', exact: true }));
+    await canvas.findByRole('heading', { name: 'По темам' });
+  },
+};
 export const RemindersRead = { name: '8.5 · Все уведомления прочитаны', args: Reminders.args, parameters: layout('1002-18873'),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Прочитать все' }));
@@ -169,7 +183,13 @@ export const FirstOneOffAdded = { name: '1.7 · Разовое занятие с
 export const CancelledDay = { name: '4.9 · Занятие отменено · отдельный блок', args: {
   initialState: { ...withPlan, cancelled: [today] },
 }, parameters: layout('230-45') };
-export const ExploreHelp = { name: '6.17 · Как выбрать комплекс', args: { ...Explore.args, initialSheet: 'collection-help' }, parameters: layout('230-9707') };
+export const ExploreSearch = {
+  name: '6.17 · Поиск по упражнениям', args: Explore.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByRole('searchbox'), 'разгибание ноги');
+    await canvas.findByRole('heading', { name: '2 комплекса' });
+  },
+};
 export const Saved = { name: '7.1 · Сохранённые комплексы', args: {
   initialScreen: 'saved', initialState: { ...withPlan, saved: ['body-20', 'balance-10'] },
 }, parameters: layout('230-5182') };

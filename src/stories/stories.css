@@ -36,3 +36,12 @@
 .wk-phone__status img { flex: none; }
 .wk-phone__indicator { position: absolute; bottom: 8px; z-index: 50; height: 5px; width: 140px; left: 50%; transform: translateX(-50%);
   background: #0d0d0d; border-radius: 4px; pointer-events: none; }
+
+.wk-asset-gallery { display: grid; gap: 32px; padding: 24px 16px 48px; max-width: 1120px; margin-inline: auto; }
+.wk-asset-gallery__section { display: grid; gap: 12px; }
+.wk-asset-gallery__section > div { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 144px), 1fr)); }
+.wk-asset-gallery figure { margin: 0; overflow: clip; border-radius: 16px; background: var(--wk-bg-secondary); }
+.wk-asset-gallery img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.wk-asset-gallery [data-kind="topics"] img { aspect-ratio: 3 / 2; }
+.wk-asset-gallery [data-kind="workouts"] img { aspect-ratio: 2 / 3; }
+.wk-asset-gallery figcaption { display: grid; gap: 2px; padding: 8px; }

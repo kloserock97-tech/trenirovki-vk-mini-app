@@ -106,13 +106,10 @@ function TodayWithoutPlan({ app }) {
 
 const startSession = (app, session) => app.startRun(session.key, session.day, null, session.id);
 
-function HomeLinks({ app, compact = false }) {
-  const { go, state, openComplex } = app;
-  const last = state.history.find(entry => entry.completed >= entry.total);
+function HomeLinks({ app }) {
+  const { go } = app;
   return <div className="wk-card wk-group">
     <ListRow icon="grid" title="Подборки тренировок" caption="По времени и типу занятия" onClick={() => go('explore')} />
-    {last && !compact && <ListRow icon="refresh" title="Повторить последнее занятие" caption={plans[last.key].title}
-      onClick={() => openComplex(last.key)} />}
     <ListRow icon="profile" title="Профиль и настройки" onClick={() => go('profile')} />
   </div>;
 }
@@ -181,7 +178,8 @@ function TodayWithPlan({ app, planSaved, firstPlan }) {
       <PlanWorkout flash={app.flash === featured.id} onFinish={stopWorkoutAnimation}>
         <WorkoutSwipeSession app={app} session={featured} scope="featured">{swiped =>
           <ScheduledCard image={p.thumb} overline={workoutLabel(featured, today)} title={p.title} caption={p.meta}
-            swiped={swiped} onOpen={() => startSession(app, featured)} onMore={() => manageSession(featured)} />}
+            swiped={swiped} onOpen={() => startSession(app, featured)}
+            onDetails={() => app.openComplex(featured.key, featured.day, featured.id)} onMore={() => manageSession(featured)} />}
         </WorkoutSwipeSession>
       </PlanWorkout>
     </motion.div>}</AnimatePresence>
@@ -206,7 +204,7 @@ function TodayWithPlan({ app, planSaved, firstPlan }) {
       {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
     </NoticeCard>],
     ['upcoming', completedToday && upcoming && <UpcomingSection app={app} />],
-    ['links', <HomeLinks app={app} compact={oneOffOnly} />],
+    ['links', <HomeLinks app={app} />],
   ].filter(([, content]) => content);
 
   return blocks.map(([name, content], order) =>
@@ -279,7 +277,7 @@ function SelectedDay({ app, date }) {
     </ScheduleSection></div>}
     <CancelledBlock app={app} day={day} />
     {!sessions.length && <UpcomingSection app={app} />}
-    <HomeLinks app={app} compact={scheduled.length > 0} />
+    <HomeLinks app={app} />
   </>;
 }
 

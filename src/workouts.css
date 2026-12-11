@@ -360,7 +360,6 @@ button.wk-date-chip { cursor: pointer; }
 .wk-toggle span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .15); transition: transform .2s var(--wk-ease); }
 .wk-toggle input:checked + span { background: var(--wk-accent); }
 .wk-toggle input:checked + span::after { transform: translateX(20px); }
-.wk-toggle span > svg { position: absolute; z-index: 1; top: 6px; right: 6px; color: var(--wk-text-primary); }
 .wk-toggle input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--wk-accent) 55%, transparent); outline-offset: 2px; }
 
 .wk-setting { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 0; border: 0; background: none; text-align: left; cursor: pointer; }
@@ -470,6 +469,8 @@ div.wk-setting { cursor: default; }
 
 .wk-scheduled { position: relative; padding: 12px; display: grid; gap: 12px; background: var(--wk-bg-surface); border-radius: 26px; }
 .wk-scheduled__body { display: flex; align-items: center; gap: 14px; }
+button.wk-scheduled__body { width: 100%; border: 0; border-radius: var(--wk-radius-control); padding: 0;
+  background: transparent; text-align: left; cursor: pointer; }
 .wk-scheduled__body .wk-session-thumb { width: 96px; height: 96px; border-radius: 16px; }
 .wk-scheduled__body .wk-session-text strong { font: var(--wk-type-section); letter-spacing: var(--wk-tracking-title); }
 .wk-scheduled__body .wk-session-overline { font: var(--wk-type-overline); }
@@ -598,8 +599,8 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-cancelled__text strong { font: var(--wk-type-row-title); font-size: 14px; overflow-wrap: anywhere; }
 .wk-cancelled__row > :is(.wk-button, .wk-icon-button) { flex: none; }
 @keyframes wk-session-highlight {
-  0%, 35% { box-shadow: 0 0 0 2px var(--wk-accent); background-color: var(--wk-accent-soft); }
-  to { box-shadow: 0 0 0 2px transparent; }
+  0%, 35% { box-shadow: inset 0 0 0 2px var(--wk-accent); background-color: var(--wk-accent-soft); }
+  to { box-shadow: inset 0 0 0 2px transparent; }
 }
 [data-flash] :is(.wk-session-row, .wk-scheduled) { animation: wk-session-highlight 2.4s ease-out both; }
 
@@ -845,14 +846,19 @@ button.wk-session-row__body { cursor: pointer; }
 
 .wk-session-actions { display: flex; flex: none; align-items: center; gap: 4px; margin-inline-end: 4px; }
 
-.wk-workout-time { display: grid; gap: 8px; min-width: 0; }
+.wk-workout-time { display: grid; gap: 12px; min-width: 0; }
 .wk-workout-time__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .wk-workout-time__header h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--wk-type-row-title); }
 .wk-workout-time__header > .wk-link { min-height: 44px; }
 .wk-workout-time__choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .wk-workout-time__choices > button { flex: 1 0 auto; justify-content: center; min-height: 44px; padding-inline: 10px; }
+.wk-workout-time__choices > .wk-workout-time__exact { flex: 1 1 100%; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px; border: 0; border-radius: var(--wk-radius-control); background: var(--wk-bg-secondary);
+  color: var(--wk-text-primary); cursor: pointer; text-align: start; }
+.wk-workout-time__exact > span { flex: 1; font: var(--wk-type-caption); }
+.wk-workout-time__exact > strong { font: var(--wk-type-action); font-variant-numeric: tabular-nums; }
 .wk-workout-time__reminder {
-  min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  min-width: 0; display: grid; gap: 12px; padding: 12px; margin-top: 4px;
   border-radius: var(--wk-radius-control); background: var(--wk-bg-secondary);
 }
 .wk-time-wheel { min-width: 0; padding: 8px; border-radius: var(--wk-radius-button-large); background: var(--wk-bg-secondary); }
@@ -874,10 +880,14 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-time-wheel__option[data-selected] { color: var(--wk-text-primary); }
 .wk-time-wheel__column:focus-visible .wk-time-wheel__option[data-selected] { color: var(--wk-text-accent); }
 .wk-time-wheel__separator { position: relative; text-align: center; font: var(--wk-type-section); color: var(--wk-text-secondary); }
-.wk-workout-time__reminder > div { flex: 1; min-width: 0; }
+.wk-workout-time__reminder-row { display: flex; align-items: center; gap: 12px; }
+.wk-workout-time__reminder-row > div { flex: 1; min-width: 0; }
+.wk-workout-time__reminder-choice { display: grid; gap: 8px; }
+.wk-workout-time__reminder-choice .wk-workout-time__choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+.wk-workout-time__reminder-choice .wk-choice-chip { padding-inline: 4px; }
 .wk-workout-time__reminder strong { font: var(--wk-type-body); font-weight: 600; }
 .wk-workout-time__reminder p { margin: 2px 0 0; }
-.wk-workout-time__reminder > .wk-icon, .wk-workout-time__reminder > .wk-toggle { flex: none; }
-.wk-workout-time__reminder > .wk-toggle { min-height: 44px; align-content: center; }
+.wk-workout-time__reminder-row > .wk-icon, .wk-workout-time__reminder-row > .wk-toggle { flex: none; }
+.wk-workout-time__reminder-row > .wk-toggle { min-height: 44px; align-content: center; }
 .wk-workout-time__error { font: var(--wk-type-caption); margin: 0; color: var(--wk-action-destructive); }
-.wk-workout-time__reminder > .wk-toggle span { inset-block: 6px 7px; }
+.wk-workout-time__reminder-row > .wk-toggle span { inset-block: 6px 7px; }

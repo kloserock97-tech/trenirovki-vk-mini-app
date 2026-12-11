@@ -1,6 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { haptic } from '../motion';
-import { canScheduleWorkoutAt, earliestWorkoutTime, workoutTimePresets } from '../workoutTiming';
+import { motion, useReducedMotion } from 'motion/react';
+import { haptic, spring } from '../motion';
+import { dayMonth } from '../scheduleText';
+import { parse } from '../calendar';
+import { canScheduleReminderAt, canScheduleWorkoutAt, earliestWorkoutTime, workoutReminderAt, workoutReminderOptions, workoutTimePresets } from '../workoutTiming';
 import { Icon } from './Icon';
 import { ChoiceChip, Toggle } from './Sheet';
 
@@ -23,7 +26,7 @@ function TimeWheelColumn({ label, min, max, value, onChange }) {
     const selected = clamp(next);
     last.current = { min, value: selected };
     wheel.current.scrollTop = (selected - min) * wheelRowHeight;
-    onChange(selected);
+    if (selected !== value) onChange(selected);
   }
 
   return <div className="wk-time-wheel__column" ref={wheel} data-contained-scroll=""
@@ -47,13 +50,21 @@ function TimeWheelColumn({ label, min, max, value, onChange }) {
   </div>;
 }
 
-function WorkoutTimeWheel({ time, min, onChange, errorId }) {
+function WorkoutTimeWheel({ id, time, min, onChange, errorId }) {
+  const lastPulse = useRef(-Infinity);
   const [firstHour, firstMinute] = (min || '00:00').split(':').map(Number);
   const [hour, minute] = time.split(':').map(Number);
   const minuteMin = hour === firstHour ? firstMinute : 0;
-  const select = (h, m) => onChange(timePart(h) + ':' + timePart(m));
+  const select = (h, m) => {
+    onChange(timePart(h) + ':' + timePart(m));
+    const now = performance.now();
+    if (now - lastPulse.current >= 55) {
+      lastPulse.current = now;
+      haptic.select();
+    }
+  };
 
-  return <div role="group" aria-label="Точное время" className="wk-time-wheel"
+  return <div id={id} role="group" aria-label="Точное время" className="wk-time-wheel"
     aria-invalid={errorId ? true : undefined} aria-describedby={errorId}
     style={{ '--wk-time-wheel-row': wheelRowHeight + 'px' }}>
     <div className="wk-time-wheel__labels" aria-hidden="true"><span>Часы</span><span>Минуты</span></div>
@@ -70,20 +81,28 @@ function WorkoutTimeWheel({ time, min, onChange, errorId }) {
 export function useWorkoutTiming(day, remindersOff, initialTime = '') {
   const [time, setTime] = useState(initialTime);
   const [remind, setRemind] = useState(!remindersOff);
+  const [lead, setLead] = useState(0);
   const min = earliestWorkoutTime(day);
-  return { time, setTime, remind, setRemind, remindersOff, min, valid: canScheduleWorkoutAt(time, min) };
+  const reminderOptions = workoutReminderOptions.filter(option => canScheduleReminderAt(day, time, option.minutes));
+  const reminderLead = reminderOptions.some(option => option.minutes === lead) ? lead : 0;
+  return { day, time, setTime, remind, setRemind, reminderLead, setLead, reminderOptions, remindersOff, min,
+    valid: canScheduleWorkoutAt(time, min) };
 }
 
 export function WorkoutTimeFields({ timing }) {
-  const { time, setTime, remind, setRemind, remindersOff, min, valid } = timing;
+  const { day, time, setTime, remind, setRemind, reminderLead, setLead, reminderOptions, remindersOff, min, valid } = timing;
   const [custom, setCustom] = useState(() => Boolean(time && !workoutTimePresets.includes(time)));
+  const reduced = useReducedMotion();
   const titleId = useId();
   const errorId = useId();
+  const wheelId = useId();
   const available = workoutTimePresets.filter(value => value >= min);
   const customTime = time && !workoutTimePresets.includes(time);
   const wheelTime = (valid && time) || min || '12:00';
+  const reminder = time && valid ? workoutReminderAt(day, time, reminderLead) : null;
 
   function toggleCustom() {
+    haptic.select();
     if (!custom && wheelTime !== time) setTime(wheelTime);
     setCustom(!custom);
   }
@@ -95,22 +114,34 @@ export function WorkoutTimeFields({ timing }) {
         : <span className="wk-caption">По желанию</span>}
     </div>
     <div className="wk-workout-time__choices" role="group" aria-label="Выбрать время занятия">
-      {available.map(value => <ChoiceChip key={value} selected={!custom && time === value}
+      {!custom && available.map(value => <ChoiceChip key={value} selected={time === value}
         onClick={() => { setCustom(false); setTime(value); }}>{value}</ChoiceChip>)}
-      <ChoiceChip selected={custom || Boolean(customTime)} onClick={toggleCustom}>{customTime && !custom ? time : 'Другое'}</ChoiceChip>
+      <motion.button key="exact" type="button" layout={!reduced} transition={spring}
+        className={custom ? 'wk-workout-time__exact' : 'wk-choice-chip'}
+        aria-expanded={custom} aria-controls={custom ? wheelId : undefined}
+        aria-pressed={custom ? undefined : Boolean(customTime)} onClick={toggleCustom}>
+        {custom ? <><span>Точное время</span><strong>{wheelTime}</strong><Icon name="chevron-up" size={16} /></> : customTime ? time : 'Другое'}
+      </motion.button>
     </div>
-    {custom && <WorkoutTimeWheel time={wheelTime} min={min} onChange={setTime} errorId={!valid ? errorId : undefined} />}
+    {custom && <WorkoutTimeWheel id={wheelId} time={wheelTime} min={min} onChange={setTime} errorId={!valid ? errorId : undefined} />}
     {!valid && <p className="wk-workout-time__error" id={errorId}>Выберите время позже или добавьте занятие без времени.</p>}
-    {time && valid && <div className="wk-workout-time__reminder">
-      <Icon name="profile-bell" size={20} />
-      <div>
-        <strong>{remindersOff ? 'Включить напоминания' : 'Напомнить о занятии'}</strong>
-        <p className="wk-caption">{remindersOff
-          ? 'Для разовых занятий и тренировок в расписании.'
-          : 'В уведомлениях приложения в ' + time + '.'}</p>
+    {reminder && <div className="wk-workout-time__reminder">
+      <div className="wk-workout-time__reminder-row">
+        <Icon name="profile-bell" size={20} />
+        <div>
+          <strong>{remindersOff ? 'Включить напоминания' : 'Напомнить о занятии'}</strong>
+          {remindersOff && !remind && <p className="wk-caption">Напоминания включатся и для занятий в плане.</p>}
+        </div>
+        <Toggle label={remindersOff ? 'Включить напоминания для всех занятий' : 'Напомнить о занятии'}
+          checked={remind} onChange={value => { haptic.select(); setRemind(value); }} />
       </div>
-      <Toggle label={remindersOff ? 'Включить напоминания для всех занятий' : 'Напомнить о занятии'}
-        checked={remind} onChange={value => { haptic.select(); setRemind(value); }} />
+      {remind && <div className="wk-workout-time__reminder-choice">
+        <div role="group" aria-label="За сколько напомнить" className="wk-workout-time__choices">
+          {reminderOptions.map(option => <ChoiceChip key={option.minutes} selected={reminderLead === option.minutes}
+            mark={false} onClick={() => setLead(option.minutes)}>{option.label}</ChoiceChip>)}
+        </div>
+        <p className="wk-caption">Напоминание {reminder.day === day ? '' : dayMonth(parse(reminder.day)) + ' '}в {reminder.time}</p>
+      </div>}
     </div>}
   </section>;
 }

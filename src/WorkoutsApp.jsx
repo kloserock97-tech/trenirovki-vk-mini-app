@@ -28,7 +28,7 @@ import { Home, MonthLayer } from './screens/CalendarScreens';
 import { DeferredScreen } from './screens/DeferredScreen';
 import { emptyState, readStoredState, STORAGE_KEY } from './state';
 import { advanceWorkout, clock2 } from './workoutProgress';
-import { canScheduleWorkoutAt, earliestWorkoutTime } from './workoutTiming';
+import { canScheduleReminderAt, canScheduleWorkoutAt, earliestWorkoutTime } from './workoutTiming';
 
 export { emptyState } from './state';
 
@@ -394,8 +394,10 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     const sessions = selectSessions(selection.day, selection.ids);
     if (!sessions.length || to < todayKey || to === selection.day || sessionsOn(state, parse(to), today).length + sessions.length > DAY_LIMIT) return false;
     setState(current => sessions.reduce((next, session) => {
-      const { id, key, oneOff, time, reminder, entry } = session;
-      const moved = addSession(removeSession(next, session), to, { id, key, oneOff, ...(time ? { time } : {}), reminder, movedFrom: selection.day });
+      const { id, key, oneOff, time, reminder, reminderLead, entry } = session;
+      const moved = addSession(removeSession(next, session), to, {
+        id, key, oneOff, ...(time ? { time } : {}), reminder, ...(reminderLead ? { reminderLead } : {}), movedFrom: selection.day,
+      });
       if (entry?.completed || entry?.checkpoint) moved.history = [{ ...entry, day: to, sessionId: id }, ...moved.history];
       return withScheduleUpdate(moved, 'moved', selection.day, to, todayKey, session);
     }, current));
@@ -419,7 +421,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     setTarget({ day });
     setSheet('add');
   }
-  function commitExtra(day, key, { time, remind }) {
+  function commitExtra(day, key, { time, remind, reminderLead }) {
     if (!hasScheduleOn(state.schedule, todayKey)) {
       setMoving(null);
       setSheet('schedule');
@@ -433,13 +435,18 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       notify('Выберите время позже или добавьте занятие без времени');
       return;
     }
+    if (time && remind && !canScheduleReminderAt(day, time, reminderLead)) {
+      notify('Выберите время напоминания, которое ещё не прошло');
+      return;
+    }
     const id = 'one-off:' + crypto.randomUUID();
     setState(current => {
       if (!hasScheduleOn(current.schedule, todayKey) || sessionsOn(current, parse(day), today).length >= DAY_LIMIT) return current;
       const reminder = time && remind ? time : 'off';
       const settings = reminder !== 'off' && reminderMode(current).id === 'off'
         ? { ...current, reminderMode: 'day' } : current;
-      return addSession(settings, day, { id, key, oneOff: true, time: time || null, reminder });
+      return addSession(settings, day, { id, key, oneOff: true, time: time || null, reminder,
+        ...(reminder !== 'off' && reminderLead ? { reminderLead } : {}) });
     });
     if (screen !== 'home' || moving?.placeKey) home();
     setSheet(null); setMoving(null); showWeekDay(day); setFlash(id);
@@ -550,9 +557,9 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
               </div>
             </div>
           </Sheet>}
-          {sheet === 'start-limits' && pendingRun && <Sheet key="start-limits" title="Учтите ограничения"
+          {sheet === 'start-limits' && pendingRun && <Sheet key="start-limits" title="Учтите ограничения" divider={false}
             onClose={() => { setPendingRun(null); setSheet(null); }}
-            footer={<SheetFooter primary={pendingRun.completed.length || pendingRun.completedSides.length || pendingRun.left != null ? 'Продолжить тренировку' : 'Начать тренировку'}
+            footer={<SheetFooter divider={false} primary={pendingRun.completed.length || pendingRun.completedSides.length || pendingRun.left != null ? 'Продолжить тренировку' : 'Начать тренировку'}
               onPrimary={() => beginRun(pendingRun)} />}>
             <NoticeCard title="Ваши ограничения">{state.limits}</NoticeCard>
             <p className="wk-secondary-sm">Учитывайте их при выполнении упражнений. Ненужное упражнение можно пропустить.</p>

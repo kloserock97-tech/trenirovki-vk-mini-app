@@ -7,6 +7,7 @@ import { ChoiceChip } from './Sheet';
 import { ReminderModeOptions } from './ReminderModeOptions';
 import { Screen, ScreenHeader } from './Screen';
 import { ElasticScroll } from './ElasticScroll';
+import { MeasurementSheet } from './MeasurementSheet';
 import { cancelledSessionsOn, DAY_LIMIT, formatWeekdayDay, monthGenitive, parse, sessionsOn, weekdayTitle } from '../calendar';
 import { plans } from '../data';
 import { reminderMode, scheduledReminders } from '../reminders';
@@ -116,8 +117,8 @@ export function LimitEditor({ app }) {
   </AccountPage>;
 }
 
-const basicMeasurements = [['height', 'Рост', 'см'], ['weight', 'Вес', 'кг']];
-const circumferenceMeasurements = [['chest', 'Грудь', 'см'], ['waist', 'Талия', 'см'], ['hips', 'Бёдра', 'см']];
+const basicMeasurements = [['height', 'Рост', 'см', 17000, 100], ['weight', 'Вес', 'кг', 6500, 10]];
+const circumferenceMeasurements = [['chest', 'Грудь', 'см', 9000, 10], ['waist', 'Талия', 'см', 7500, 10], ['hips', 'Бёдра', 'см', 9500, 10]];
 const measurementGroups = [
   { title: 'Рост и вес', fields: basicMeasurements },
   { title: 'Обхваты', fields: circumferenceMeasurements },
@@ -150,25 +151,21 @@ export function MeasurementsScreen({ app }) {
   </AccountPage>;
 }
 
-function validMeasurement(value) {
-  return !value || (/^\d{1,3}(?:[.,]\d{1,2})?$/.test(value) && Number(value.replace(',', '.')) > 0);
-}
-
 export function MeasurementsEditor({ app }) {
   const initial = app.state.measurements ?? {};
   const [values, setValues] = useState(() => Object.fromEntries(
     measurementGroups.flatMap(({ fields }) => fields.map(([id]) => [id, String(initial[id] ?? '')])),
   ));
   const [showCircumferences, setShowCircumferences] = useState(() => circumferenceMeasurements.some(([id]) => initial[id]));
+  const [editing, setEditing] = useState(null);
   const reducedMotion = useReducedMotion();
   const formId = useId();
   const optionalId = formId + '-circumferences';
   const normalized = Object.fromEntries(Object.entries(values).map(([id, value]) => [id, value.trim()]));
-  const valid = Object.values(normalized).every(validMeasurement);
   const changed = Object.entries(normalized).some(([id, value]) => value !== String(initial[id] ?? ''));
   const save = event => {
     event.preventDefault();
-    if (!valid || !changed) return;
+    if (!changed) return;
     app.setState(current => {
       const next = { ...current.measurements };
       for (const [id, value] of Object.entries(normalized)) {
@@ -180,24 +177,23 @@ export function MeasurementsEditor({ app }) {
     app.back();
     app.notify('Измерения сохранены', undefined, 'success');
   };
-  const renderField = ([id, name, unit]) => {
-    const invalid = !validMeasurement(normalized[id]);
-    const errorId = formId + '-' + id + '-error';
-    return <div className="wk-account__field-group" key={id}>
-      <label className="wk-account__field" data-invalid={invalid || undefined}>
-        <span className="wk-account__field-label">{name}</span>
-        <span className="wk-account__field-entry">
-          <input aria-label={name + ', ' + unit} inputMode="decimal" placeholder="—" value={values[id]} maxLength={6}
-            aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined}
-            onChange={event => setValues(current => ({ ...current, [id]: event.target.value }))} />
-          <span aria-hidden="true">{unit}</span>
-        </span>
-      </label>
-      {invalid && <p id={errorId} className="wk-account__field-error">Введите число больше нуля, до двух знаков после запятой.</p>}
-    </div>;
-  };
-  return <AccountPage app={app} title="Измерения тела"
-    footer={<div className="wk-account__footer"><Button block type="submit" form={formId} disabled={!valid || !changed}>Сохранить измерения</Button></div>}>
+  const close = () => app.setSheet(null);
+  function apply(value) {
+    setValues(current => ({ ...current, [editing.id]: value }));
+    close();
+  }
+  const renderField = ([id, name, unit, fallback, step]) => <button key={id} type="button"
+    className="wk-account__field" aria-haspopup="dialog" onClick={() => {
+      const saved = Math.round(Number(values[id].replace(',', '.')) * 100);
+      setEditing({ id, name, unit, step, value: saved > 0 && saved <= 99999 ? saved : fallback });
+      app.setSheet('measurement-value');
+    }}>
+    <span className="wk-account__field-label">{name}</span>
+    <span className="wk-account__field-entry">{values[id] ? values[id].replace('.', ',') + ' ' + unit : 'Не указано'}</span>
+    <Icon name="profile-chevron" />
+  </button>;
+  return <><AccountPage app={app} title="Измерения тела"
+    footer={<div className="wk-account__footer"><Button block type="submit" form={formId} disabled={!changed}>Сохранить измерения</Button></div>}>
     <form id={formId} onSubmit={save} className="wk-account__form wk-measurement-form">
       <p className="wk-secondary-sm">Заполните только те поля, которые хотите сохранить.</p>
       <section className="wk-account__measurements">
@@ -223,7 +219,14 @@ export function MeasurementsEditor({ app }) {
         </div>
       </section>
     </form>
-  </AccountPage>;
+  </AccountPage>
+    <AnimatePresence>{app.sheet === 'measurement-value' && editing && <MeasurementSheet key={editing.id}
+      name={editing.name} unit={editing.unit} step={editing.step} value={editing.value}
+      onChange={value => setEditing(current => ({ ...current, value }))} onClose={close}
+      onConfirm={() => apply(String(editing.value / 100).replace('.', ','))}
+      onClear={values[editing.id] ? () => apply('') : undefined} />}
+    </AnimatePresence>
+  </>;
 }
 
 const dateLabel = (day, short = false) => {
@@ -236,9 +239,11 @@ const dateLabel = (day, short = false) => {
 function reminderContents(item) {
   if (item.type === 'workout') {
     if (item.scheduled) return { icon: 'profile-bell', tone: 'blue', title: item.plan.title,
-      caption: formatWeekdayDay(parse(item.day)) + ' · ' + item.plan.minutes + ' мин' };
+      caption: formatWeekdayDay(parse(item.day)) + ' · ' + item.plan.minutes + ' мин' + (item.workoutTime ? ' · в ' + item.workoutTime : '') +
+        (item.reminderDay && item.reminderDay !== item.day ? '. Напомним ' + dateLabel(item.reminderDay) : '') };
     const title = item.offset ? 'Завтра — ' + item.plan.title : 'Тренировка сегодня';
-    const caption = item.offset ? formatWeekdayDay(parse(item.day)) + ' · ' + item.plan.minutes + ' минут.' + (item.nextMorning ? ' Напомним утром' : '')
+    const caption = item.offset ? formatWeekdayDay(parse(item.day)) + ' · ' + item.plan.minutes + ' минут' +
+      (item.workoutTime ? ' · в ' + item.workoutTime : '') + (item.nextMorning ? '. Напомним утром' : '')
       : item.plan.title + ' · ' + item.plan.minutes + ' мин' + (item.workoutTime ? ' · в ' + item.workoutTime : item.time === '09:00' ? '. Лучше начать до 20:00' : '.');
     return { icon: item.offset ? 'reminder-calendar' : 'profile-bell', tone: 'blue', title, caption };
   }
@@ -352,7 +357,7 @@ export function ReminderSettings({ app }) {
       <h2>Когда напоминать</h2>
       <ReminderModeOptions selected={reminderMode(app.state).id}
         onSelect={id => app.setState(current => ({ ...current, reminderMode: id }))} />
-      <p className="wk-secondary-sm">Для всех занятий, в том числе разовых.</p>
+      <p className="wk-secondary-sm">Общий режим действует для занятий без своего напоминания. Если время напоминания выбрано в занятии, используем его. Режим «Не напоминать» выключает все напоминания о тренировках.</p>
     </section>
   </AccountPage>;
 }

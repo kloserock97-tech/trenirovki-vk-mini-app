@@ -6,6 +6,7 @@ import {
   undoDismissedCancellation,
 } from '../../src/calendar.js';
 import { decodeState, emptyState } from '../../src/state.js';
+import { canScheduleReminderAt, workoutReminderAt } from '../../src/workoutTiming.js';
 
 const thursday = '2026-12-03';
 const friday = '2026-12-04';
@@ -63,7 +64,7 @@ test('keeps the current day when editing a plan and reports a capacity conflict 
 });
 
 test('cancellation can be dismissed, recovered, and restored with the original metadata', () => {
-  const original = addSession(stateWithPlan, friday, extra);
+  const original = addSession(stateWithPlan, friday, { ...extra, time: '19:00', reminderLead: 15 });
   const session = sessionsOn(original, parse(friday), today).find(item => item.id === extra.id);
   const cancelled = recordCancellation(removeSession(original, session), session);
   assert.equal(cancelledSessionsOn(cancelled, friday).length, 1);
@@ -71,8 +72,17 @@ test('cancellation can be dismissed, recovered, and restored with the original m
   assert.deepEqual(cancelledSessionsOn(dismissed, friday), []);
   const recovered = undoDismissedCancellation(dismissed, cancelled, friday, extra.id);
   assert.equal(cancelledSessionsOn(recovered, friday)[0].reminder, extra.reminder);
+  assert.equal(cancelledSessionsOn(recovered, friday)[0].reminderLead, 15);
   const restored = restoreCancellation(recovered, friday, extra.id, today);
   assert.deepEqual(sessionsOn(restored, parse(friday), today), sessionsOn(original, parse(friday), today));
+});
+
+test('workout reminder offsets cross midnight and exclude times that have already passed', () => {
+  const now = new Date(2026, 11, 3, 23, 35);
+  assert.deepEqual(workoutReminderAt(friday, '00:15', 60), { day: thursday, time: '23:15' });
+  assert.equal(canScheduleReminderAt(friday, '00:15', 60, now), false);
+  assert.equal(canScheduleReminderAt(friday, '00:15', 15, now), true);
+  assert.equal(canScheduleReminderAt(thursday, '23:50', 15, now), true);
 });
 
 test('migrates legacy over-capacity days without mutating the original data', () => {

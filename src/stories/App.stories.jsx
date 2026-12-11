@@ -115,30 +115,38 @@ export const LimitsEdit = { name: '9.3 · Ввод физических огра
 export const LimitsSaved = { name: '9.5 · Физические ограничения указаны', args: { initialScreen: 'limits', initialState: health }, parameters: layout('230-9934') };
 export const LimitsNone = { name: '9.6 · Ограничений нет', args: { initialScreen: 'limits', initialState: { limits: '' } }, parameters: layout('230-9967') };
 export const MeasurementsEmpty = { name: '9.7 · Измерений пока нет', args: { initialScreen: 'measurements' }, parameters: layout('230-10090') };
-export const MeasurementsEdit = { name: '9.8 · Изменение измерений', args: { initialScreen: 'edit-measurements' }, parameters: layout('230-10121') };
-export const MeasurementsInvalid = {
-  name: '9.8 · Ошибка в поле измерения',
+export const MeasurementsEdit = { name: '9.8 · Изменение измерений', args: { initialScreen: 'edit-measurements' },
+  parameters: { ...layout('230-10121'), fitPhone: true } };
+export const MeasurementsValue = {
+  name: '9.8 · Выбор роста на шкале',
   args: MeasurementsEdit.args,
+  parameters: MeasurementsEdit.parameters,
   play: async ({ canvas, userEvent }) => {
-    const input = await canvas.findByRole('textbox', { name: 'Рост, см' });
-    await userEvent.type(input, '0');
-    const error = await canvas.findByText('Введите число больше нуля, до двух знаков после запятой.');
-    const save = canvas.getByRole('button', { name: 'Сохранить измерения' });
-    if (input.getAttribute('aria-describedby') !== error.id || !save.disabled) throw new Error('Ошибка измерения не связана с полем или сохранение доступно.');
+    await userEvent.click(await canvas.findByRole('button', { name: /^Рост/ }));
+    const sheet = await canvas.findByRole('dialog', { name: 'Рост' });
+    if (!sheet.querySelector('[role="slider"]')) throw new Error('Шкала роста недоступна.');
   },
 };
 export const MeasurementsAddFlow = {
   name: '9.8 · Добавление измерений · весь сценарий',
   args: MeasurementsEmpty.args,
+  parameters: { fitPhone: true },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Добавить измерения' }));
-    await userEvent.type(await canvas.findByRole('textbox', { name: 'Вес, кг' }), '64,5');
+    await userEvent.click(await canvas.findByRole('button', { name: /^Вес/ }));
+    const weight = await canvas.findByRole('slider', { name: 'Вес, кг' });
+    await userEvent.click(weight);
+    for (let i = 0; i < 5; i++) await userEvent.keyboard('{ArrowLeft}');
+    await userEvent.click(canvas.getByRole('button', { name: 'Готово' }));
     await userEvent.click(canvas.getByRole('button', { name: /Обхваты/ }));
-    await userEvent.type(await canvas.findByRole('textbox', { name: 'Талия, см' }), '72');
+    await userEvent.click(await canvas.findByRole('button', { name: /^Талия/ }));
+    await userEvent.click(await canvas.findByRole('slider', { name: 'Талия, см' }));
+    await userEvent.keyboard('{PageDown}{PageDown}{PageDown}');
+    await userEvent.click(canvas.getByRole('button', { name: 'Готово' }));
     await userEvent.click(canvas.getByRole('button', { name: 'Сохранить измерения' }));
     await canvas.findByText('Измерения сохранены');
-    await canvas.findByText(/64,5/);
-    await canvas.findByText('Талия');
+    await canvas.findByText(/64,5/, { selector: 'dd' });
+    await canvas.findByText('Талия', { selector: 'dt' });
   },
 };
 export const MeasurementsSaved = { name: '9.9 · Измерения сохранены', args: { initialScreen: 'measurements', initialState: health }, parameters: layout('230-10191') };
@@ -314,6 +322,12 @@ export const TripleToday = {
   name: '1.19.1 · Три занятия · статистика над списком',
   args: { initialState: triple },
   parameters: layout('1040-78'),
+};
+export const FullDayWithCancellation = {
+  name: 'Три занятия · отменённое можно вернуть после освобождения места',
+  args: { initialState: { ...triple, cancelledSessions: { [today]: [
+    { sessionId: 'cancelled-balance', key: 'balance-15', oneOff: true, reminder: 'off' },
+  ] } } },
 };
 export const TripleMonthCompact = {
   ...compactPhone,
@@ -905,13 +919,17 @@ export const WorkoutTimeInReminders = {
   name: 'Время занятия в уведомлениях',
   parameters: layout('230-5320'),
   args: { initialScreen: 'reminders', initialState: {
-    ...withPlan, addedSessions: { [today]: [timedExtra], '2026-12-06': [{ ...timedExtra, id: 'sunday-timed', time: '17:45', reminder: '17:45' }] },
+    ...withPlan, addedSessions: {
+      [today]: [timedExtra],
+      '2026-12-06': [{ ...timedExtra, id: 'sunday-timed', time: '17:45', reminder: '17:45' }],
+      '2026-12-07': [{ ...timedExtra, id: 'monday-timed', time: '00:15', reminder: '00:15', reminderLead: 60 }],
+    },
   } },
 };
 
 export const AddWorkoutTime = {
   name: 'Добавление занятия с временем и напоминанием',
-  parameters: layout('997-17653'),
+  parameters: { ...layout('997-17653'), fitPhone: true },
   args: { ...AddToday.args, initialState: { ...withPlan, reminderMode: 'off' } },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: '19:00', exact: true }));

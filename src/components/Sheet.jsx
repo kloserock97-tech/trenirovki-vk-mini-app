@@ -120,7 +120,7 @@ export function WeekdayToggle({ label, selected = false, onToggle, fullLabel }) 
 export function Toggle({ checked, onChange, label }) {
   return <label className="wk-toggle">
     <input type="checkbox" role="switch" className="wk-sr-only" checked={checked} onChange={event => onChange?.(event.target.checked)} aria-label={label} />
-    <span aria-hidden="true">{checked && <Icon name="check" size={19} />}</span>
+    <span aria-hidden="true" />
   </label>;
 }
 
@@ -205,10 +205,10 @@ export function DateOption({ weekday, date, state = 'free', note, onClick }) {
 }
 
 /** Чип выбора — choice chip (time, reasons). The check mark grows in when selected. */
-export function ChoiceChip({ children, selected = false, onClick, icon }) {
+export function ChoiceChip({ children, selected = false, onClick, icon, mark = true }) {
   return <motion.button type="button" className="wk-choice-chip" aria-pressed={selected} layout transition={spring}
     whileTap={tapSmall} onClick={() => { haptic.select(); onClick?.(); }}>
-    {selected ? <motion.span initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop} style={{ display: 'flex' }}>
+    {selected && mark ? <motion.span initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={pop} style={{ display: 'flex' }}>
       <Icon name="check" size={16} /></motion.span> : icon && <Icon name={icon} size={16} />}
     {children}
   </motion.button>;

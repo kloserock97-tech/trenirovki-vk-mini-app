@@ -63,6 +63,9 @@ export function CancelledList({ items }) {
   return <motion.section className="wk-cancelled" aria-label="Отменённые занятия" layout transition={spring}
     initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
     <h3 className="wk-cancelled__title">Отменено{items.length > 1 ? ' · ' + items.length : ''}</h3>
+    {items.some(item => item.onRestore && item.restoreDisabled) && <p className="wk-caption">
+      На этот день уже записано три занятия. Освободите место, чтобы вернуть отменённое.
+    </p>}
     <AnimatePresence initial={false}>
       {items.map(item => <motion.div key={item.id} className="wk-cancelled__row" layout transition={spring}
         exit={{ opacity: 0, height: 0 }}>
@@ -125,15 +128,16 @@ export function NoticeCard({ icon = 'info', title, children, action, onAction })
 }
 
 /** Первое запланированное занятие сегодня, с главным действием и управлением. */
-export function ScheduledCard({ image, overline, title, caption, action = 'Начать тренировку', onOpen, onMore, swiped }) {
+export function ScheduledCard({ image, overline, title, caption, action = 'Начать тренировку', onOpen, onDetails, onMore, swiped }) {
   const timer = useRef(null);
   const pointer = useRef(null);
   const longPressed = useRef(false);
   const clear = () => { clearTimeout(timer.current); pointer.current = null; };
+  const Body = onDetails ? 'button' : 'div';
   useEffect(() => clear, []);
   return <article className="wk-scheduled" onPointerDown={event => {
     longPressed.current = false;
-    if (!onMore || swiped || !event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+    if (!onMore || swiped || !event.isPrimary || event.button !== 0 || event.target.closest('.wk-scheduled__actions')) return;
     pointer.current = { x: event.clientX, y: event.clientY };
     timer.current = setTimeout(() => { longPressed.current = true; haptic.press(); onMore(); }, 550);
   }} onPointerMove={event => {
@@ -141,7 +145,11 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
     if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) clear();
   }} onPointerUp={clear} onPointerLeave={clear} onPointerCancel={clear}
     onClickCapture={event => { if (longPressed.current) { event.stopPropagation(); longPressed.current = false; } }}>
-    <div className="wk-scheduled__body"><SessionContent image={image} overline={overline} title={title} caption={caption} accent /></div>
+    <Body className="wk-scheduled__body" type={onDetails ? 'button' : undefined}
+      aria-label={onDetails ? 'Открыть занятие: ' + title : undefined} onClick={onDetails}
+      inert={swiped || undefined} aria-hidden={swiped || undefined}>
+      <SessionContent image={image} overline={overline} title={title} caption={caption} accent />
+    </Body>
     <div className="wk-scheduled__actions" data-swipe-front-action="" inert={Boolean(swiped)} aria-hidden={swiped || undefined}>
       <Button block size="medium" corner="rounded" onClick={onOpen}>{action}</Button>
       {onMore && <IconButton icon="more" label="Управлять занятием" corner="rounded" data-swipe-menu="" onClick={onMore} />}

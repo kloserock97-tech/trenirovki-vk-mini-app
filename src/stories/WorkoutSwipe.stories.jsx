@@ -53,7 +53,7 @@ function Session({ row, todayView, swiped, onMenu, onMove, onDetails }) {
       : row.time ? 'Сегодня · в ' + row.time
         : todayView ? 'Сегодня по плану' : 'Запланировано';
   if (featured) return <ScheduledCard image={plan.thumb} overline={overline} title={plan.title}
-    caption={plan.meta} onOpen={onDetails} onMore={onMenu} swiped={swiped} />;
+    caption={plan.meta} onOpen={onDetails} onDetails={onDetails} onMore={onMenu} swiped={swiped} />;
   const menu = !missed && !done && <IconButton icon="more" label={'Действия · ' + plan.title}
     corner="rounded" aria-haspopup="dialog" data-swipe-menu="" onClick={onMenu} />;
   const move = missed && <Button variant="secondary" size="compact" onClick={onMove}>Перенести</Button>;

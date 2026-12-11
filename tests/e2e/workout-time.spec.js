@@ -20,11 +20,17 @@ test('saves custom workout time, then enables reminders explicitly', async ({ pa
   await expect(minutes).toHaveAttribute('aria-valuenow', '45');
   await reminder.press('Space');
   await expect(reminder).toBeChecked();
+  await expect(sheet.getByRole('button', { name: '13:00', exact: true })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: /Точное время.*17:45/ })).toBeVisible();
+  await sheet.getByRole('button', { name: 'За 15 мин', exact: true }).click();
+  await expect(sheet.getByText('Напоминание в 17:30', { exact: true })).toBeVisible();
   await sheet.getByRole('button', { name: 'Добавить на сегодня', exact: true }).click();
   await expect(page.getByText('Сегодня · в 17:45', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Уведомления', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Уведомления', exact: true })).toBeVisible();
-  await expect(page.locator('.wk-notification').filter({ hasText: 'Тренировка сегодня' }).filter({ hasText: '17:45' })).toBeVisible();
+  const notification = page.locator('.wk-notification').filter({ hasText: 'Тренировка сегодня' }).filter({ hasText: '17:45' });
+  await expect(notification).toHaveCount(1);
+  await expect(notification.getByText('17:30', { exact: true })).toBeVisible();
 });
 
 test('leaves only available times on the wheels when scheduling for today', async ({ page }) => {
@@ -56,6 +62,8 @@ test('keeps training time on Home with reminders off and opens a future reminder
 
   await page.goto(story('workout-time-in-reminders'));
   const scheduled = page.locator('.wk-notifications').filter({ has: page.getByRole('heading', { name: 'Запланировано', exact: true }) });
+  const overnight = scheduled.getByRole('button', { name: /в 00:15.*Напомним 6 декабря.*23:15/ });
+  await expect(overnight).toBeVisible();
   const item = scheduled.getByRole('button', { name: /Подвижность и баланс.*17:45/ });
   await expect(item).toBeVisible();
   await expect(item.getByLabel('Не прочитано')).toHaveCount(0);

@@ -65,6 +65,16 @@ test('moves a scheduled session, undoes the move, and restores a cancellation', 
   await expect(page.getByRole('button', { name: 'Начать тренировку', exact: true })).toBeVisible();
 });
 
+test('opens details from the featured card and keeps a cancellation on a full day', async ({ page }) => {
+  await page.goto(story('full-day-with-cancellation'));
+  const cancelled = page.getByRole('region', { name: 'Отменённые занятия' });
+  await expect(cancelled.getByText(/На этот день уже записано три занятия/)).toBeVisible();
+  await expect(cancelled.getByRole('button', { name: /^Вернуть занятие:/ })).toBeDisabled();
+  await expect(page.getByText('Повторить последнее занятие', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: /Открыть занятие: Занятие на всё тело/ }).click();
+  await expect(page.getByRole('heading', { name: 'Упражнения', exact: true })).toBeVisible();
+});
+
 test('uses the full swipe in the app and restores the original session with Undo', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
   await page.addInitScript(key => {
@@ -212,7 +222,7 @@ test('uses a secondary action for a future free day and shows a single date on a
   await expect(month.getByRole('button', { name: 'Добавить занятие', exact: true })).toHaveCount(0);
 });
 
-test('validates measurements and persists a decimal value', async ({ page }) => {
+test('edits a measurement in its slider sheet and persists a decimal value', async ({ page }) => {
   await page.addInitScript(key => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, '{"welcomed":true,"measurements":{"weight":64}}');
   }, storageKey);
@@ -220,15 +230,25 @@ test('validates measurements and persists a decimal value', async ({ page }) => 
   await page.getByRole('button', { name: 'Профиль', exact: true }).click();
   await page.getByRole('button', { name: /Измерения тела/ }).click();
   await page.getByRole('button', { name: 'Изменить измерения' }).click();
-  const weight = page.getByRole('textbox', { name: 'Вес, кг' });
-  await expect(weight).toHaveValue('64');
-  await weight.fill('0');
-  await expect(weight).toHaveAttribute('aria-invalid', 'true');
+  const weight = page.getByRole('button', { name: /^Вес/ });
+  await expect(weight).toContainText('64 кг');
+  await weight.click();
+  const sheet = page.getByRole('dialog', { name: 'Вес', exact: true });
+  const ruler = sheet.getByRole('slider', { name: 'Вес, кг' });
+  await expect(ruler).toHaveAttribute('aria-valuenow', '64');
+  await ruler.scrollIntoViewIfNeeded();
+  const bounds = await ruler.boundingBox();
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 31, y, { steps: 7 });
+  await page.mouse.up();
+  await expect(ruler).toHaveAttribute('aria-valuenow', '64.5');
+  await sheet.getByRole('button', { name: 'Готово', exact: true }).click();
   const save = page.getByRole('button', { name: 'Сохранить измерения' });
-  await expect(save).toBeDisabled();
-  await weight.fill('64,5');
   await save.click();
-  await expect(page.getByText(/64,5/)).toBeVisible();
+  await expect(page.locator('.wk-measurement-summary dd')).toContainText('64,5');
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)).measurements.weight, storageKey)).toBe('64,5');
 });
 

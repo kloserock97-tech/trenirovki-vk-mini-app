@@ -115,13 +115,10 @@ function createPlan({ key, focus, title, cover, thumb, minutes, ids, short }) {
   });
   const setup = Object.entries(setupOptions).filter(([, option]) => ids.some(id => option.ids.includes(id)));
   const portrait = workoutArtwork['./assets/catalog/workouts/' + key + '.webp'];
-  const scheduled = Object.hasOwn(programs, focus) && key === focus + '-' + minutes;
-  const catalogCover = portrait ?? cover;
-  return { key, focus, title, minutes, moves, portrait: Boolean(portrait), catalogCover, cover: scheduled ? cover : catalogCover,
-    thumb: scheduled ? thumb : workoutThumbnails['./assets/catalog/workout-thumbs/' + key + '.webp'] ?? thumb,
+  return { key, focus, title, minutes, moves, portrait: Boolean(portrait), cover: portrait ?? cover,
+    thumb: workoutThumbnails['./assets/catalog/workout-thumbs/' + key + '.webp'] ?? thumb,
     needsMat: setup.some(([id]) => id === 'mat'), usesSupport: setup.some(([id]) => id === 'support' || id === 'wall'),
     setupLabel: setup.map(([, option]) => option.label).join(' и ').toLowerCase(),
-    setupIcon: setup.length === 1 ? setup[0][0] : 'equipment',
     meta: minutes + ' мин · ' + exercisesLabel(moves.length),
   };
 }

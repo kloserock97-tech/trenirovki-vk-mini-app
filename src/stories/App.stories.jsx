@@ -175,7 +175,11 @@ export const ExerciseElastic = { name: 'Плеер на компактном э�
 export const AddToday = { name: '1.18 · Ещё одно занятие на сегодня', args: { initialState: withPlan, initialSheet: 'add' }, parameters: layout('997-17653') };
 export const AddWorkoutPicker = {
   name: '1.18 · Выбор комплекса для разового занятия',
-  args: { ...AddToday.args, initialSheet: 'add-pick' },
+  args: AddToday.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: /^Выбрать комплекс/ }));
+    await canvas.findByRole('heading', { name: 'По темам', exact: true });
+  },
 };
 
 export const DoubleToday = { name: '1.19 · Два занятия сегодня', args: { initialState: doubleToday }, parameters: layout('998-17994') };

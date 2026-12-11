@@ -99,6 +99,7 @@
 .wk-month-card { position: relative; margin-inline: clamp(2px, calc((100% - 316px) / 2), 8px); }
 .wk-month-layer__content > .wk-mode-banner { margin-inline: 8px; }
 .wk-month-card__handle { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; cursor: grab; }
+.wk-month-card__handle .wk-calendar-handle__hint { position: relative; top: 8px; }
 .wk-month-layer .wk-month { padding-bottom: 32px; }
 .wk-month-layer .wk-month__header { padding-bottom: 4px; }
 .wk-month-layer:focus-visible { outline: none; }
@@ -113,13 +114,12 @@
 .wk-screen--complex { display: flex; flex-direction: column; overflow: hidden; overflow: clip; padding-bottom: 0; background: var(--wk-bg-screen); }
 .wk-complex__sheet { position: relative; z-index: 2; margin-top: -28px; background: var(--wk-bg-screen); border-radius: var(--wk-radius-sheet) var(--wk-radius-sheet) 0 0;
   padding: 20px 24px 16px; display: grid; }
-.wk-complex__sheet > .wk-notice { margin-bottom: 16px; }
 .wk-complex__head { padding-bottom: 6px; }
 .wk-complex__head h2 { font: var(--wk-type-section); font-size: 22px; letter-spacing: var(--wk-tracking-title); }
 .wk-sticky-cta { position: relative; flex: none; z-index: 6; padding: 16px 24px calc(var(--wk-safe-bottom, 0px) + 16px); display: grid; gap: 4px;
   background: var(--wk-bg-surface); box-shadow: 0 -4px 24px rgba(0, 0, 0, .06); }
 .wk-screen--complex > .wk-sticky-cta { background: transparent; }
-.wk-complex__catalog-cta { box-shadow: none; }
+.wk-complex__cta { box-shadow: none; }
 .wk-sticky-cta--plain { position: sticky; bottom: 0; margin-top: auto; background: var(--wk-bg-screen); }
 
 /* Player keeps foreground artwork and scrolling exercise in the row below the header. */
@@ -271,7 +271,7 @@ button.wk-notification__body { cursor: pointer; }
 .wk-notification__meta { display: flex; gap: 7px; align-items: center; font: var(--wk-type-counter); font-weight: 400;
   font-size: 12px; color: var(--wk-text-tertiary); white-space: nowrap; }
 .wk-notification__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wk-accent); }
-.wk-notification__actions { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 14px 0 70px; padding-bottom: 14px; }
+.wk-notification__actions { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 14px 0; padding-bottom: 14px; }
 .wk-notification__link { color: var(--wk-text-accent); font: var(--wk-type-caption); }
 .wk-notification[data-change] { border: 1px solid var(--wk-border-divider); border-radius: 12px; background: var(--wk-bg-surface); box-shadow: none; }
 .wk-notification[data-change] .wk-notification__body { grid-template-columns: minmax(0, 1fr) auto; padding: 16px; }
@@ -280,7 +280,6 @@ button.wk-notification__body { cursor: pointer; }
 .wk-notification[data-change] .wk-notification__dot { width: 6px; height: 6px; margin-top: 7px; background: var(--wk-text-primary); }
 .wk-notification[data-compact][data-type='workout'] .wk-notification__body { grid-template-columns: 24px minmax(0, 1fr) auto; padding: 10px 12px; }
 .wk-notification[data-compact][data-type='workout'] .wk-notification__icon { align-self: center; width: 24px; height: 24px; background: transparent; }
-.wk-notification[data-compact][data-type='workout'] .wk-notification__actions { margin-inline-start: 48px; }
 .wk-reminder-settings { display: grid; gap: var(--wk-space-section); }
 .wk-reminder-settings h2 { font: var(--wk-type-section); }
 .wk-reminder-settings .wk-option:has(> .wk-radio) { padding-block: 12px; }
@@ -426,7 +425,8 @@ button.wk-notification__body { cursor: pointer; }
 .wk-collection-card__chevron { position: absolute; inset-inline-end: 10px; top: 50%; transform: translateY(-50%); color: var(--wk-text-secondary); }
 .wk-catalog__empty { display: grid; justify-items: start; gap: 16px; padding: 16px; background: var(--wk-bg-surface); border-radius: var(--wk-radius-card); }
 .wk-catalog__empty p { font: var(--wk-type-body); color: var(--wk-text-secondary); }
-.wk-complex__setup { margin-bottom: 12px; padding: 12px 16px; color: var(--wk-text-secondary); background: var(--wk-bg-secondary); border-radius: var(--wk-radius-control); font: var(--wk-type-body); }
+.wk-complex__setup { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; padding: 12px 16px; color: var(--wk-text-secondary); background: var(--wk-bg-secondary); border-radius: var(--wk-radius-control); font: var(--wk-type-body); }
+.wk-complex__setup > .wk-icon { flex: none; margin-top: 1px; }
 .wk-complex__setup strong { color: var(--wk-text-primary); }
 
 @media (hover: hover) and (pointer: fine) {

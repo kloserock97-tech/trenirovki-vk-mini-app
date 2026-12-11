@@ -229,7 +229,7 @@ function TodayWithPlan({ app, planSaved, firstPlan }) {
         overline={session.status === 'partial' ? 'Незавершено · ' + session.entry.completed + ' из ' + session.entry.total : undefined} />)}</div>
     </ScheduleSection>],
     ['cancelled', cancelledItems.length > 0 && <CancelledBlock app={app} day={todayKey} items={cancelledItems} />],
-    ['limits', planSaved && state.limits !== '' && <NoticeCard title={state.limits ? 'У вас указаны физические ограничения' : 'Уточните физические ограничения'}
+    ['limits', planSaved && state.limits !== '' && <NoticeCard icon="restrictions" title={state.limits ? 'У вас указаны физические ограничения' : 'Уточните физические ограничения'}
       action={state.limits ? 'Посмотреть ограничения' : 'Уточнить ограничения'} onAction={() => go('limits')}>
       {state.limits ? 'Сверьте список упражнений с вашими ограничениями перед началом.' : 'Укажите травмы или движения, которых вам нужно избегать. Сверьте ограничения с упражнениями перед началом.'}
     </NoticeCard>],

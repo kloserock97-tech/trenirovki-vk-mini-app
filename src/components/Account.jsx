@@ -283,8 +283,8 @@ export function ReminderRow({ item, onClick, onStart, onMove, onRestore, compact
       </span>
     </Content>
     {item.unread && onStart && <div className="wk-notification__actions">
-      <Button size="medium" onClick={onStart}>Начать</Button>
-      {onMove && <Button size="medium" variant="secondary" onClick={onMove}>Перенести</Button>}
+      <Button size="medium" corner="rounded" onClick={onStart}>Начать</Button>
+      {onMove && <Button size="medium" corner="rounded" variant="secondary" onClick={onMove}>Перенести</Button>}
     </div>}
     {onRestore && <div className="wk-notification__actions"><Button size="medium" variant="secondary" onClick={onRestore}>Вернуть занятие</Button></div>}
   </article>;
@@ -300,13 +300,13 @@ function ReminderEmpty({ off, onClick }) {
 }
 
 export function RemindersScreen({ app }) {
-  const { state, go, readReminder, readAllReminders, openComplex, showCalendarDay, today, todayKey, reminders, startRun, manageSession, restoreCancelled } = app;
+  const { state, go, readReminder, readAllReminders, openCatalog, openComplex, showCalendarDay, today, todayKey, reminders, startRun, manageSession, restoreCancelled } = app;
   const settings = () => go('reminder-settings');
   const open = item => {
     if (item.scheduled) { showCalendarDay(item.day); return; }
     readReminder(item.id);
     if (item.type === 'workout') { openComplex(item.plan.key, item.day, item.sessionId); return; }
-    if (item.type === 'collection') { go('explore'); return; }
+    if (item.type === 'collection') { openCatalog(); return; }
     if (item.type === 'weekly' || item.type === 'streak') { showCalendarDay(item.created); return; }
     const position = state.reminderUpdates.findIndex(update => update.id === item.id);
     const later = state.reminderUpdates.slice(0, position).reverse();

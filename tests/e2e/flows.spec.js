@@ -144,9 +144,9 @@ test('waits for a workout swipe to finish before promoting its scheduled start',
   await page.goto('/');
   const featured = page.locator('[data-today-featured="evening"]');
   await expect(featured.getByText('В 19:00', { exact: true })).toBeVisible();
-  const card = await featured.locator('.wk-swipe-preview').boundingBox();
-  const x = card.x + card.width * .8;
-  const y = card.y + card.height * .45;
+  const menu = await featured.locator('[data-swipe-menu]').boundingBox();
+  const x = menu.x + menu.width / 2;
+  const y = menu.y + menu.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x - 30, y, { steps: 5 });
@@ -272,22 +272,26 @@ test('marks notifications as read and saves the reminder mode', async ({ page })
   await expect(disabled).toBeChecked();
 });
 
-test('adds a short workout to a planned day', async ({ page }) => {
+test('chooses a catalog workout and preserves the time already selected for the day', async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 3, 11, 0));
   await page.goto(story('add-today'));
   const add = page.getByRole('dialog', { name: 'Ещё одно занятие' });
   await add.getByRole('button', { name: '13:00', exact: true }).click();
   await add.getByRole('button', { name: /Выбрать комплекс/ }).click();
-  const picker = page.getByRole('dialog', { name: 'Выберите комплекс' });
-  await picker.getByRole('radio', { name: /Подвижность и баланс.*10 мин/ }).press('Space');
-  await picker.getByText('Упражнения в выбранном комплексе').click();
-  await expect(picker.getByRole('listitem')).toHaveCount(3);
-  await picker.getByRole('button', { name: 'Выбрать комплекс', exact: true }).click();
+
+  await expect(page.getByRole('heading', { name: 'По темам', exact: true })).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Поиск по тренировкам и упражнениям' });
+  await search.fill('перерыв на стуле');
+  await page.getByRole('button', { name: /^Перерыв на стуле/ }).click();
+  await expect(page.getByRole('heading', { name: 'Упражнения', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Выбрать для занятия', exact: true }).click();
+
+  await expect(add.getByRole('button', { name: /Выбрать комплекс.*Перерыв на стуле/ })).toBeVisible();
   await expect(add.getByRole('button', { name: '13:00', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await add.getByRole('button', { name: 'Добавить на сегодня' }).click();
   await expect(add).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Сегодня · 2 занятия' })).toBeVisible();
-  await expect(page.getByText('10 мин · 3 упражнения', { exact: true })).toBeVisible();
+  await expect(page.locator('main:not([inert]) .wk-session-row').getByText('Перерыв на стуле', { exact: true })).toBeVisible();
 });
 
 test('uses a secondary action for a future free day and shows a single date on a past free day', async ({ page }) => {

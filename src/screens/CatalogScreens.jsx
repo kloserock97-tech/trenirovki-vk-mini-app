@@ -14,7 +14,7 @@ const catalogTitle = 'Подборки тренировок';
 const previewCount = 3;
 
 export function WorkoutCatalog({ app }) {
-  const { screen, goBackInApp, go, setSheet, exploreTopic, openTopic, openComplex,
+  const { screen, goBackInApp, go, setSheet, exploreTopic, openTopic, openCatalogPlan,
     exploreQuery, hasCatalogControls, resetCatalogControls } = app;
   const listTopics = screen === 'catalog-topics';
   const listPlans = screen === 'catalog-plans';
@@ -38,11 +38,10 @@ export function WorkoutCatalog({ app }) {
   const title = topic?.title ?? collection?.title ?? catalogListTitles[screen] ?? (controls ? catalogTitle : 'Все комплексы');
   const description = topic?.description ?? collection?.description ??
     ((listPlans || listExercises) && (scopedTopic?.title ?? scopedCollection?.title));
-  const openPlan = plan => openComplex(plan.key, null, null, false, 'catalog');
 
   return <Screen app={app} className="wk-screen--account wk-catalog" onBack={goBackInApp}>
     <ScreenHeader title={title} onBack={goBackInApp} action={controls ?
-      <IconButton icon="heart" iconSize={30} variant="plain" label="Сохранённые комплексы" onClick={() => go('saved')} /> : undefined
+      <IconButton icon="heart" variant="plain" label="Сохранённые комплексы" onClick={() => go('saved')} /> : undefined
     } />
     <ElasticScroll className="wk-screen__scroll" contentClassName="wk-catalog__content">
       {description && <p className="wk-catalog__topic-description">{description}</p>}
@@ -64,7 +63,7 @@ export function WorkoutCatalog({ app }) {
             <h2 id={'catalog-' + item.id}>{item.title}</h2>
             <button type="button" className="wk-link" aria-label={'Все ' + item.title.toLowerCase()} onClick={() => openTopic(item.id)}>Все</button>
           </div>
-          <CatalogCards items={item.featured.map(key => plans[key])} onOpen={openPlan} />
+          <CatalogCards items={item.featured.map(key => plans[key])} onOpen={openCatalogPlan} />
         </section>)}
         <Button variant="secondary" block onClick={() => openTopic('all')}>Все комплексы</Button>
         <div className="wk-card wk-group"><ListRow icon="question" title="Как выбрать комплекс"
@@ -78,7 +77,7 @@ export function WorkoutCatalog({ app }) {
           {previewPlans && <button type="button" className="wk-link" aria-label="Все комплексы темы"
             onClick={() => go('catalog-plans')}>Все</button>}
         </div>
-        {results.length ? <CatalogCards items={visiblePlans} onOpen={openPlan} /> :
+        {results.length ? <CatalogCards items={visiblePlans} onOpen={openCatalogPlan} /> :
           <div className="wk-catalog__empty">
             <p>Попробуйте другой запрос или сбросьте условия.</p>
             <Button variant="secondary" size="medium" onClick={resetCatalogControls}>Сбросить условия</Button>
@@ -131,15 +130,15 @@ function CatalogControls({ app }) {
 
 function CatalogCards({ items, onOpen }) {
   return <div className="wk-catalog__cards">
-    {items.map(plan => <CollectionCard key={plan.key} image={plan.catalogCover} title={plan.title} showChevron
+    {items.map(plan => <CollectionCard key={plan.key} image={plan.cover} title={plan.title} showChevron
       imageAnchor={plan.needsMat ? 'center' : undefined} caption={<CatalogCardMeta plan={plan} />}
-      onClick={() => onOpen(plan)} />)}
+      onClick={() => onOpen(plan.key)} />)}
   </div>;
 }
 
 export function CatalogCardMeta({ plan, exercises = false }) {
   const label = exercises ? exercisesLabel(plan.moves.length) : plan.setupLabel;
-  const icon = exercises ? 'list' : plan.setupIcon;
+  const icon = exercises ? 'list' : 'equipment';
   return <span className="wk-catalog-card-meta">
     <span><Icon name="clock" size={16} />{plan.minutes} мин</span>
     {label && <span><Icon name={icon} size={16} />{label}</span>}
@@ -147,15 +146,15 @@ export function CatalogCardMeta({ plan, exercises = false }) {
 }
 
 export function SavedCollections({ app }) {
-  const { state, back, openComplex, toggleSaved } = app;
+  const { state, back, openCatalogPlan, toggleSaved } = app;
   const results = state.saved.map(key => plans[key]).filter(Boolean);
   return <Screen app={app} className="wk-screen--account" onBack={back}>
     <ScreenHeader title="Сохранённые" onBack={back} />
     <ElasticScroll className="wk-screen__scroll" contentClassName="wk-explore__content">
       {results.length ? <section className="wk-catalog__cards">{results.map(p =>
-        <CollectionCard key={p.key} image={p.catalogCover} title={p.title} caption={<CatalogCardMeta plan={p} exercises />} right={p.focus === 'balance'}
-          imageAnchor={p.needsMat ? 'center' : undefined} onClick={() => openComplex(p.key, null, null, false, 'catalog')} action={<IconButton icon="heart-filled" variant="plain" label={'Убрать из сохранённых: ' + p.title}
-            size={40} iconSize={30} className="wk-collection-card__favorite" aria-pressed="true" feedback={haptic.select} onClick={() => toggleSaved(p.key)} />} />)}</section>
+        <CollectionCard key={p.key} image={p.cover} title={p.title} caption={<CatalogCardMeta plan={p} exercises />} right={p.focus === 'balance'}
+          imageAnchor={p.needsMat ? 'center' : undefined} onClick={() => openCatalogPlan(p.key)} action={<IconButton icon="heart-filled" variant="plain" label={'Убрать из сохранённых: ' + p.title}
+            className="wk-collection-card__favorite" aria-pressed="true" feedback={haptic.select} onClick={() => toggleSaved(p.key)} />} />)}</section>
         : <>
           <EmptyList icon="heart" title="Сохранённых комплексов пока нет">Чтобы сохранить комплекс, нажмите на сердечко в его карточке.</EmptyList>
           <Button block variant="secondary" onClick={back}>К подборкам</Button>

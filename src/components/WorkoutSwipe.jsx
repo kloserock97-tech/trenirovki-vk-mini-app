@@ -6,11 +6,11 @@ import { haptic } from '../motion';
 import './workoutSwipe.css';
 
 const snap = { type: 'spring', stiffness: 460, damping: 32, mass: 0.75, restDelta: 0.4 };
-const actionWidth = 74;
+const actionWidth = 82;
 const actionGap = 8;
-const cardGap = 14;
+const cardGap = 12;
 const openThreshold = 0.48;
-const midpointClearance = 8;
+const midpointClearance = 6;
 const midpointHysteresis = 6;
 const moveFadeEnd = 0.45;
 
@@ -114,8 +114,7 @@ export function WorkoutSwipe({ id, mode, onOpenChange, onDragChange, onAction, o
 
   function start(event) {
     suppressClick.current = false;
-    if (!present || !event.isPrimary || event.button !== 0 || event.target.closest('[data-swipe-menu], [data-action]')) return;
-    if (event.pointerType === 'touch' && Math.min(event.clientX, innerWidth - event.clientX) < 20) return;
+    if (!present || !event.isPrimary || event.button !== 0 || event.target.closest('[data-action]')) return;
     const limits = swipeThresholds(event.currentTarget) ?? thresholds;
     setThresholds(limits);
     drag.current = {

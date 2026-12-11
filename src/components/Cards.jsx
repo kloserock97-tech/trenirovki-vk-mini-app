@@ -200,13 +200,13 @@ export function DayCard({ title, tag, caption, children, footer }) {
 }
 
 /** Карточка / Комплекс для выбора */
-export function ComplexPickCard({ image, title, meta, selected = false, onSelect, name, value, minutes, onPreview, priority = false }) {
+export function ComplexPickCard({ image, title, meta, selected = false, onSelect, name, value, minutes, onPreview, imageAnchor, priority = false }) {
   const radio = <input type="radio" className="wk-sr-only" name={name} value={value} checked={selected} onChange={onSelect} />;
   if (onPreview) {
     return <article className="wk-complex-pick wk-complex-pick--poster" data-selected={selected || undefined}>
       <label>
         {radio}
-        <span className="wk-complex-pick__poster"><LoadingImage className="wk-complex-pick__image" src={image}
+        <span className="wk-complex-pick__poster" data-anchor={imageAnchor}><LoadingImage className="wk-complex-pick__image" src={image}
           loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} />
           <span className="wk-complex-pick__duration"><Icon name="clock" size={16} />{minutes} мин</span>
           <span className="wk-complex-pick__radio" aria-hidden="true">{selected && <Icon name="check" size={18} />}</span>
@@ -275,7 +275,7 @@ export function ComplexCover({ image, overline, title, tags = [], children, onBa
       {onBack ? <IconButton icon="arrow-left" label="Назад" variant="frost" onClick={onBack} /> : <span />}
       <span className="wk-cover__actions">
         {onShare && <IconButton icon="share" label="Поделиться" variant="plain" className="wk-cover__share" onClick={onShare} />}
-        {onLike && <IconButton icon={liked ? 'heart-filled' : 'heart'} iconSize={32} variant="frost" className="wk-cover__favorite"
+        {onLike && <IconButton icon={liked ? 'heart-filled' : 'heart'} variant="frost" className="wk-cover__favorite"
           aria-pressed={liked} label={liked ? 'Убрать из избранного' : 'В избранное'}
           feedback={() => haptic.select(liked ? 'Комплекс убран из избранного' : 'Комплекс добавлен в избранное')} onClick={onLike} />}
       </span>

@@ -369,11 +369,6 @@ div.wk-setting { cursor: default; }
 .wk-setting__text { flex: 1; display: grid; gap: 2px; }
 .wk-setting__text strong { font: var(--wk-type-row-title); }
 .wk-add-complex { background: var(--wk-bg-secondary); border-radius: var(--wk-radius-card); padding: 12px; }
-.wk-add-complex__choices { display: grid; gap: 8px; }
-.wk-add-complex__exercises { padding: 0 12px; font: var(--wk-type-caption); color: var(--wk-text-secondary); }
-.wk-add-complex__exercises summary { padding-block: 12px; cursor: pointer; color: var(--wk-text-accent); }
-.wk-add-complex__exercises ol { margin: 0; padding: 0 0 8px 22px; }
-.wk-add-complex__exercises li + li { margin-top: 4px; }
 
 .wk-tip { display: flex; justify-content: center; }
 .wk-tip[data-align='start'] { justify-content: flex-start; }
@@ -508,6 +503,7 @@ button.wk-scheduled__body { width: 100%; border: 0; border-radius: var(--wk-radi
 .wk-complex-pick--poster label { display: grid; gap: 12px; cursor: pointer; }
 .wk-complex-pick__poster { position: relative; display: block; }
 .wk-complex-pick__poster .wk-complex-pick__image { width: 100%; height: auto; aspect-ratio: 2; border-radius: 18px; }
+.wk-complex-pick__poster[data-anchor='top'] img { object-position: center top; }
 .wk-complex-pick__duration, .wk-complex-pick__radio { display: flex; align-items: center; gap: 4px; position: absolute; background: var(--wk-bg-surface); }
 .wk-complex-pick__duration { bottom: 12px; left: 12px; padding: 5px 10px; border-radius: var(--wk-radius-pill); font: var(--wk-type-caption); }
 .wk-complex-pick__radio { top: 12px; right: 12px; width: 32px; height: 32px; justify-content: center; border: 1px solid var(--wk-border-divider); border-radius: 50%; }

@@ -9,7 +9,31 @@ import './exercise-transition.css';
 
 const choices = Object.values(plans);
 const initialPlan = plans['body-20'];
-const ease = 'cubic-bezier(.22,.72,.18,1)';
+// One clock for spatial motion. Opacity is staged separately in normalized time.
+const travelEase = 'cubic-bezier(.26,.04,.16,1)';
+
+function coverRect(box, aspect) {
+  const width = Math.max(box.width, box.height * aspect);
+  const height = width / aspect;
+  return { x: box.x + (box.width - width) / 2, y: box.y + (box.height - height) / 2, width, height };
+}
+
+function sharedPhoto(original, mask, image, stage, destination, timing) {
+  const box = original.getBoundingClientRect();
+  const source = { x: box.left - stage.left, y: box.top - stage.top, width: box.width, height: box.height };
+  const target = { x: 0, y: 0, width: destination.width, height: destination.height };
+  const thumbnail = original.querySelector('img');
+  const aspect = thumbnail?.naturalWidth / thumbnail?.naturalHeight || image.naturalWidth / image.naturalHeight || 1;
+  const first = coverRect(source, aspect);
+  const last = coverRect(target, aspect);
+  const clip = (rect, radius) => `inset(${rect.y}px ${stage.width - rect.x - rect.width}px ${stage.height - rect.y - rect.height}px ${rect.x}px round ${radius})`;
+  const size = { width: last.width + 'px', height: last.height + 'px' };
+  const place = (rect, scale) => `translate3d(${rect.x}px, ${rect.y}px, 0) scale(${scale})`;
+  return [
+    mask.animate([{ clipPath: clip(source, getComputedStyle(original).borderTopLeftRadius) }, { clipPath: clip(target, '0px') }], timing),
+    image.animate([{ ...size, transform: place(first, first.width / last.width) }, { ...size, transform: place(last, 1) }], timing),
+  ];
+}
 
 function Exercises({ plan, open }) {
   return <>
@@ -27,42 +51,52 @@ function Detail({ entry, open, goBack, duration, active }) {
   const navigation = useRef(null);
   const animations = useRef([]);
   const closing = useRef(false);
-  const [settings] = useState(() => ({
-    duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duration,
-    easing: ease,
-  }));
+  const mask = useRef(null);
+
+  function createTransition() {
+    const stage = layer.current.getBoundingClientRect();
+    const original = trigger.querySelector('.wk-exercise-row__thumb, .wk-collection-card__image');
+    const destination = hero.current.getBoundingClientRect();
+    const distance = stage.bottom - panel.current.getBoundingClientRect().top;
+    const travel = { duration, easing: travelEase };
+    const fade = { duration, easing: 'linear' };
+    return [
+      ...sharedPhoto(original, mask.current, hero.current, stage, destination, travel),
+      panel.current.animate([{ transform: 'translateY(' + distance + 'px)' }, { transform: 'translateY(0)' }], travel),
+      layer.current.querySelector('.wk-motion-demo__backdrop').animate([
+        { opacity: 0 }, { opacity: .88, offset: .38 }, { opacity: 1, offset: .7 }, { opacity: 1 },
+      ], fade),
+      panel.current.firstElementChild.animate([
+        { opacity: 0 }, { opacity: 0, offset: .18 }, { opacity: 1, offset: .78 }, { opacity: 1 },
+      ], fade),
+      navigation.current.animate([{ opacity: 0 }, { opacity: 0, offset: .36 }, { opacity: 1 }], fade),
+    ];
+  }
 
   useLayoutEffect(() => {
     if (!trigger) return;
     const original = trigger.querySelector('.wk-exercise-row__thumb, .wk-collection-card__image');
-    const bounds = layer.current.getBoundingClientRect();
-    const start = original.getBoundingClientRect();
-    const end = hero.current.getBoundingClientRect();
-    const from = { left: start.left - bounds.left + 'px', top: start.top - bounds.top + 'px',
-      width: start.width + 'px', height: start.height + 'px', borderRadius: getComputedStyle(original).borderRadius };
-    const to = { left: '0px', top: '0px', width: end.width + 'px', height: end.height + 'px', borderRadius: '0px' };
-    const distance = bounds.bottom - panel.current.getBoundingClientRect().top;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) animations.current = createTransition();
     original.style.visibility = 'hidden';
-    animations.current = [
-      hero.current.animate([from, to], settings),
-      panel.current.animate([{ transform: 'translateY(' + distance + 'px)' }, { transform: 'translateY(0)' }], settings),
-      layer.current.querySelector('.wk-motion-demo__backdrop').animate([{ opacity: 0 }, { opacity: 1 }], settings),
-      navigation.current.animate([{ opacity: 0 }, { opacity: 1 }], settings),
-    ];
     navigation.current.querySelector('button').focus({ preventScroll: true });
     return () => {
       original.style.removeProperty('visibility');
       animations.current.forEach(animation => animation.cancel());
     };
-  }, [trigger, settings]);
+  }, [trigger]);
 
   async function close() {
     if (closing.current || !trigger) return;
     closing.current = true;
-    const sequence = animations.current;
-    // Reverse from the current frame, including a back tap during the opening.
-    if (settings.duration) {
-      sequence.forEach(animation => animation.reverse());
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let sequence = animations.current;
+      if (!sequence.length || sequence.every(animation => animation.playState === 'finished')) {
+        // Remeasure both ends: orientation, viewport and list position can change while reading.
+        sequence.forEach(animation => animation.cancel());
+        sequence = animations.current = createTransition();
+        sequence.forEach(animation => { animation.currentTime = duration; });
+      }
+      sequence.forEach(animation => { animation.updatePlaybackRate(-1.25); animation.play(); });
       await Promise.allSettled(sequence.map(animation => animation.finished));
     }
     if (!layer.current) return;
@@ -80,18 +114,22 @@ function Detail({ entry, open, goBack, duration, active }) {
   const image = move ? move.techniquePoster ?? move.poster : plan.cover;
   return <section ref={layer} className="wk-motion-demo__detail" inert={!active}>
     <div className="wk-motion-demo__backdrop" />
-    <img ref={hero} className="wk-motion-demo__hero" src={image} alt={move?.name ?? plan.title} draggable={false} />
+    <div className="wk-motion-demo__mask" ref={mask}>
+      <img ref={hero} className="wk-motion-demo__hero" src={image} alt={move?.name ?? plan.title} draggable={false} />
+    </div>
     {trigger && <div ref={navigation} className="wk-motion-demo__back">
       <IconButton icon="arrow-left" label="Назад" variant="surface" onClick={close} />
     </div>}
     <section ref={panel} className="wk-motion-demo__panel">
-      <header><span className="wk-caption">{move ? 'Техника упражнения' : 'Комплекс'}</span>
-        <h1>{move?.techniqueTitle ?? plan.title}</h1>
-        <p className="wk-secondary-sm">{move?.techniqueDose ?? plan.meta}</p>
-      </header>
-      {move ? <ol className="wk-technique__steps">{move.steps.map((step, i) => <li key={step}>
-        <span className="wk-technique__step-number" aria-hidden="true">{i + 1}</span><span>{step}</span>
-      </li>)}</ol> : <Exercises plan={plan} open={(item, button) => { if (!closing.current) open(item, button); }} />}
+      <div className="wk-motion-demo__panel-content">
+        <header><span className="wk-caption">{move ? 'Техника упражнения' : 'Комплекс'}</span>
+          <h1>{move?.techniqueTitle ?? plan.title}</h1>
+          <p className="wk-secondary-sm">{move?.techniqueDose ?? plan.meta}</p>
+        </header>
+        {move ? <ol className="wk-technique__steps">{move.steps.map((step, i) => <li key={step}>
+          <span className="wk-technique__step-number" aria-hidden="true">{i + 1}</span><span>{step}</span>
+        </li>)}</ol> : <Exercises plan={plan} open={(item, button) => { if (!closing.current) open(item, button); }} />}
+      </div>
     </section>
   </section>;
 }

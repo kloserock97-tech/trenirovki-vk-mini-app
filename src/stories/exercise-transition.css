@@ -8,7 +8,9 @@
 .wk-motion-demo__catalog .wk-collection-card { margin-top: 12px; }
 .wk-motion-demo__detail { --hero-height: 40%; isolation: isolate; overflow: hidden; }
 .wk-motion-demo__backdrop { background: var(--wk-bg-screen); }
+.wk-motion-demo__mask { position: absolute; inset: 0; clip-path: inset(0 0 calc(100% - var(--hero-height)) 0); pointer-events: none; }
 .wk-motion-demo__hero {
+  transform-origin: top left;
   position: absolute; top: 0; left: 0; display: block; width: 100%; height: var(--hero-height);
   object-fit: cover; object-position: center; background: var(--wk-bg-image);
 }

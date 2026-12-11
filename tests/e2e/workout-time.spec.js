@@ -25,7 +25,7 @@ test('saves custom workout time, then enables reminders explicitly', async ({ pa
   await sheet.getByRole('button', { name: 'За 15 мин', exact: true }).click();
   await expect(sheet.getByText('Напоминание в 17:30', { exact: true })).toBeVisible();
   await sheet.getByRole('button', { name: 'Добавить на сегодня', exact: true }).click();
-  await expect(page.getByText('Сегодня · в 17:45', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-plan-reveal="today"]').getByText(/^(В |По плану в )?17:45$/)).toBeVisible();
   await page.getByRole('button', { name: 'Уведомления', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Уведомления', exact: true })).toBeVisible();
   const notification = page.locator('.wk-notification').filter({ hasText: 'Тренировка сегодня' }).filter({ hasText: '17:45' });
@@ -55,7 +55,7 @@ test('leaves only available times on the wheels when scheduling for today', asyn
 
 test('keeps training time on Home with reminders off and opens a future reminder date', async ({ page }) => {
   await page.goto(story('workout-time-on-home'));
-  await expect(page.getByText('Сегодня · в 19:00', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^(В |По плану в )?19:00$/)).toBeVisible();
   await page.getByRole('button', { name: 'Уведомления', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Уведомления', exact: true })).toBeVisible();
   await expect(page.locator('.wk-notification').filter({ hasText: '19:00' })).toHaveCount(0);

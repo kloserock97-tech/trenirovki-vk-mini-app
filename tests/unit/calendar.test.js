@@ -7,6 +7,7 @@ import {
 } from '../../src/calendar.js';
 import { decodeState, emptyState } from '../../src/state.js';
 import { canScheduleReminderAt, workoutReminderAt } from '../../src/workoutTiming.js';
+import { arrangeToday } from '../../src/todaySchedule.js';
 
 const thursday = '2026-12-03';
 const friday = '2026-12-04';
@@ -15,6 +16,38 @@ const body = 'body-20';
 const balance = 'balance-15';
 const stateWithPlan = { ...emptyState, schedule: { days: [3, 4], key: body } };
 const extra = { id: 'extra', key: balance, oneOff: true, reminder: '19:00', movedFrom: thursday };
+
+test('recommends the latest actionable slot or saved workout without changing the order of the rest', () => {
+  const morning = { id: 'morning', day: thursday, time: '09:00', status: 'partial', entry: {
+    completed: 1, total: 5, savedAt: new Date(2026, 11, 3, 9, 10).getTime(),
+  } };
+  const evening = { id: 'evening', day: thursday, time: '19:00', status: 'planned' };
+  const flexible = { id: 'flexible', day: thursday, status: 'planned', reminder: '08:00' };
+  const arrange = (hour, minute, sessions = [evening, flexible, morning]) =>
+    arrangeToday(sessions, new Date(2026, 11, 3, hour, minute), item => item === flexible ? 10 : 20);
+
+  assert.equal(arrange(15, 0).featured.session, morning);
+  assert.equal(arrange(18, 45).featured.session, flexible);
+  assert.equal(arrange(18, 55).featured.ready, false);
+  const atSlot = arrange(19, 0);
+  assert.equal(atSlot.featured.session, evening);
+  assert.deepEqual(atSlot.remaining.map(item => item.session), [morning, flexible]);
+  const left = { ...morning, entry: { ...morning.entry, leftUnfinished: true } };
+  const unfinishedDay = arrange(20, 0, [{ ...evening, status: 'done' }, left]);
+  assert.equal(unfinishedDay.results.length, 2);
+  assert.equal(unfinishedDay.featured, undefined);
+  assert.equal(unfinishedDay.allDone, false);
+});
+
+test('preserves the saved exercise and planned time when a cancelled workout is restored', () => {
+  const entry = { day: thursday, key: balance, sessionId: extra.id, completed: 1, total: 4, checkpoint: { step: 1 } };
+  const scheduled = { ...stateWithPlan, addedSessions: { [thursday]: [{ ...extra, time: '19:00' }] }, history: [entry] };
+  const [, session] = sessionsOn(scheduled, today, today);
+  const cancelled = recordCancellation(removeSession(scheduled, session), session);
+  const restored = restoreCancellation(cancelled, thursday, session.id, today);
+  assert.equal(sessionsOn(restored, today, today)[1].time, '19:00');
+  assert.deepEqual(sessionsOn(restored, today, today)[1].entry, entry);
+});
 
 test('assigns history by session ID and uses each legacy entry at most once', () => {
   const legacy = { day: thursday, key: body, completed: 5, total: 5 };

@@ -9,6 +9,7 @@ import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, RepsCounter, TimerRing,
 import { Screen } from '../components/Screen';
 import { WorkoutRow, workoutLabel } from '../components/WorkoutRow';
 import { hasScheduleOn, parse, sessionsOn } from '../calendar';
+import { timeMinutes } from '../workoutTiming';
 import { plans, pluralize, stepsFor } from '../data';
 import { haptic, spring, swiped } from '../motion';
 import { resumeWorkout, workoutCheckpoint } from '../resume';
@@ -31,6 +32,9 @@ export function Complex({ app }) {
   const session = day && sessionsOn(state, day, today).find(item => item.id === view.sessionId);
   const resumeEntry = session && resumeWorkout(session.entry);
   const future = session && session.day > app.todayKey;
+  const startMinute = timeMinutes(session?.time);
+  const early = session?.day === app.todayKey && startMinute !== null
+    && startMinute > app.clock.getHours() * 60 + app.clock.getMinutes();
   const missed = session?.status === 'missed';
   const catalog = view?.source === 'catalog';
   const ref = useRef(null);
@@ -68,7 +72,7 @@ export function Complex({ app }) {
         : future ? <Button block onClick={() => app.manageSession(session)}>Управлять занятием</Button>
         : resumeEntry ? <Button block onClick={() => app.resumeRun({ ...session.entry, sessionId: session.id })}>Продолжить тренировку</Button>
           : <Button block onClick={() => session?.status === 'done' ? startRun(p.key) : startRun(p.key, view?.day ?? undefined, null, view?.sessionId)}>
-            {session?.status === 'done' ? 'Повторить тренировку' : 'Начать тренировку'}
+            {session?.status === 'done' ? 'Повторить тренировку' : early ? 'Начать раньше' : 'Начать тренировку'}
           </Button>}
     </div>
   </Screen>;

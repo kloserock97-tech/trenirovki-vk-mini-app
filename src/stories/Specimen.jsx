@@ -18,15 +18,16 @@ export function Gallery({ title, description, children, columns }) {
 }
 
 /** iPhone-sized frame for screen-level stories. */
-export function Phone({ children, insets, hideStatus, fitViewport }) {
+export function Phone({ children, insets, hideStatus, fitViewport, time = '09:41' }) {
   return <div className="wk-phone" data-fit-viewport={fitViewport || undefined}>
     <div className="wk-phone__screen">
       {children}
-      {!!insets?.top && !hideStatus && <div className="wk-phone__status" style={{ height: insets.top }} aria-hidden="true"><span>09:41</span><img src={statusLevels} alt="" /></div>}
+      {!!insets?.top && !hideStatus && <div className="wk-phone__status" style={{ height: insets.top }} aria-hidden="true"><span>{time}</span><img src={statusLevels} alt="" /></div>}
       {!!insets?.bottom && <div className="wk-phone__indicator" aria-hidden="true" />}
     </div>
   </div>;
 }
 export const phoneDecorator = (Story, context) => context.parameters.phone === false ? <Story />
-  : <Phone insets={context.args.insets} hideStatus={context.parameters.hideStatus} fitViewport={context.parameters.fitPhone}><Story /></Phone>;
+  : <Phone insets={context.args.insets} hideStatus={context.parameters.hideStatus} fitViewport={context.parameters.fitPhone}
+    time={context.args.today instanceof Date ? context.args.today.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : undefined}><Story /></Phone>;
 export const surfaceDecorator = Story => <div className="wk-root wk-story-surface"><Story /></div>;

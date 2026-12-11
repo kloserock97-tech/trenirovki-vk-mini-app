@@ -78,18 +78,18 @@ function WorkoutTimeWheel({ id, time, min, onChange, errorId }) {
   </div>;
 }
 
-export function useWorkoutTiming(day, remindersOff, initialTime = '') {
+export function useWorkoutTiming(day, remindersOff, initialTime = '', clock = new Date()) {
   const [time, setTime] = useState(initialTime);
   const [remind, setRemind] = useState(!remindersOff);
   const [lead, setLead] = useState(0);
-  const min = earliestWorkoutTime(day);
-  const reminderOptions = workoutReminderOptions.filter(option => canScheduleReminderAt(day, time, option.minutes));
+  const min = earliestWorkoutTime(day, clock);
+  const reminderOptions = workoutReminderOptions.filter(option => canScheduleReminderAt(day, time, option.minutes, clock));
   const reminderLead = reminderOptions.some(option => option.minutes === lead) ? lead : 0;
   return { day, time, setTime, remind, setRemind, reminderLead, setLead, reminderOptions, remindersOff, min,
     valid: canScheduleWorkoutAt(time, min) };
 }
 
-export function WorkoutTimeFields({ timing }) {
+export function WorkoutTimeFields({ timing, occupiedTimes = [] }) {
   const { day, time, setTime, remind, setRemind, reminderLead, setLead, reminderOptions, remindersOff, min, valid } = timing;
   const [custom, setCustom] = useState(() => Boolean(time && !workoutTimePresets.includes(time)));
   const reduced = useReducedMotion();
@@ -125,6 +125,7 @@ export function WorkoutTimeFields({ timing }) {
     </div>
     {custom && <WorkoutTimeWheel id={wheelId} time={wheelTime} min={min} onChange={setTime} errorId={!valid ? errorId : undefined} />}
     {!valid && <p className="wk-workout-time__error" id={errorId}>Выберите время позже или добавьте занятие без времени.</p>}
+    {time && valid && occupiedTimes.includes(time) && <p className="wk-caption" role="status">На это время уже запланировано другое занятие.</p>}
     {reminder && <div className="wk-workout-time__reminder">
       <div className="wk-workout-time__reminder-row">
         <Icon name="profile-bell" size={20} />

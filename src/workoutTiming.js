@@ -18,6 +18,12 @@ export function canScheduleWorkoutAt(time, min = '') {
   return !time || (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) && time >= min);
 }
 
+export function timeMinutes(time) {
+  if (!time || !canScheduleWorkoutAt(time)) return null;
+  const [hour, minute] = time.split(':').map(Number);
+  return hour * 60 + minute;
+}
+
 export function workoutReminderAt(day, time, lead = 0) {
   const [hour, minute] = time.split(':').map(Number);
   const offset = workoutReminderOptions.some(option => option.minutes === lead) ? lead : 0;

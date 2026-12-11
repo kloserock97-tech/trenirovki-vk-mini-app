@@ -52,7 +52,7 @@ function signalCancel(state) {
   state.canVibrate = false;
 }
 
-export function WorkoutSwipe({ id, mode, onOpenChange, onAction, onSwipeCancel, children }) {
+export function WorkoutSwipe({ id, mode, onOpenChange, onDragChange, onAction, onSwipeCancel, children }) {
   const card = useRef(null);
   const present = useIsPresent();
   const [thresholds, setThresholds] = useState({ expand: 178, commit: 240 });
@@ -77,6 +77,10 @@ export function WorkoutSwipe({ id, mode, onOpenChange, onAction, onSwipeCancel, 
   });
   const drag = useRef(null);
   const suppressClick = useRef(false);
+
+  useEffect(() => () => {
+    if (drag.current?.captured) onDragChange?.(false);
+  }, [onDragChange]);
 
   useLayoutEffect(() => {
     const element = card.current;
@@ -132,6 +136,7 @@ export function WorkoutSwipe({ id, mode, onOpenChange, onAction, onSwipeCancel, 
         return;
       }
       state.captured = true;
+      onDragChange?.(true);
       state.base = x.get();
       state.exitDistance = event.currentTarget.offsetWidth + cardGap;
       x.stop();
@@ -155,6 +160,7 @@ export function WorkoutSwipe({ id, mode, onOpenChange, onAction, onSwipeCancel, 
     if (distance < state.limits.commit) return;
 
     drag.current = null;
+    onDragChange?.(false);
     if (!reduced) animate(x, -state.exitDistance, snap);
     onSwipeCancel();
   }
@@ -164,6 +170,7 @@ export function WorkoutSwipe({ id, mode, onOpenChange, onAction, onSwipeCancel, 
     if (!state || state.id !== event.pointerId) return;
     drag.current = null;
     if (!state.captured) return;
+    onDragChange?.(false);
     const travelled = Math.abs(event.clientX - state.x);
     const flicked = travelled >= 28 && event.timeStamp - state.at < 90 && Math.abs(state.velocity) >= 0.5;
     let next = mode;

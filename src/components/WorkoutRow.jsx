@@ -29,7 +29,7 @@ export function workoutLabel(session, today) {
 export function WorkoutSwipeSession({ app, session, scope, children }) {
   const id = scope + ':' + session.day + ':' + session.id;
   const mode = app.workoutSwipe?.id === id ? app.workoutSwipe.mode : null;
-  return <WorkoutSwipe id={id} mode={mode} onOpenChange={app.setWorkoutSwipe} onAction={action => {
+  return <WorkoutSwipe id={id} mode={mode} onOpenChange={app.setWorkoutSwipe} onDragChange={app.setWorkoutDragging} onAction={action => {
     app.setWorkoutSwipe(null);
     app.manageSession(session, action === 'move' ? 'move' : 'confirm-cancel');
   }} onSwipeCancel={() => {
@@ -41,7 +41,7 @@ export function WorkoutSwipeSession({ app, session, scope, children }) {
 export function WorkoutRow({ app, session, tone, overline, action, onClick, onMove, moveVariant, resume = true, resumeVariant = 'secondary', showChevron, swipeScope, ref }) {
   const p = plans[session.key];
   const entry = session.entry;
-  const mayResume = resume && resumeWorkout(entry);
+  const mayResume = resume && !entry?.leftUnfinished && resumeWorkout(entry);
   const caption = session.status === 'done' ? p.minutes + ' мин · ' + entry.completed + ' из ' + entry.total + ' упражнений' : p.meta;
   const open = session.status === 'missed' ? undefined : onClick ?? (() => app.openComplex(session.key, session.day, session.id));
   const row = <SessionRow image={p.thumb} overline={overline ?? workoutLabel(session, app.today)} title={p.title} caption={caption}

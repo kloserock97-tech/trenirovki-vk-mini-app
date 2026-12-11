@@ -143,7 +143,7 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
   const clear = () => { clearTimeout(timer.current); pointer.current = null; };
   const Body = onDetails ? 'button' : 'div';
   useEffect(() => clear, []);
-  return <article className="wk-scheduled" onPointerDown={event => {
+  return <article className="wk-scheduled" data-details-only={!onOpen || undefined} onPointerDown={event => {
     longPressed.current = false;
     if (!onMore || swiped || !event.isPrimary || event.button !== 0 || event.target.closest('.wk-scheduled__actions')) return;
     pointer.current = { x: event.clientX, y: event.clientY };
@@ -154,14 +154,14 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
   }} onPointerUp={clear} onPointerLeave={clear} onPointerCancel={clear}
     onClickCapture={event => { if (longPressed.current) { event.stopPropagation(); longPressed.current = false; } }}>
     <Body className="wk-scheduled__body" type={onDetails ? 'button' : undefined}
-      aria-label={onDetails ? 'Открыть занятие: ' + title : undefined} onClick={onDetails}
+      aria-label={onDetails ? 'Открыть занятие: ' + title : undefined} aria-description={onDetails ? overline : undefined} onClick={onDetails}
       inert={swiped || undefined} aria-hidden={swiped || undefined}>
       <SessionContent image={image} overline={overline} title={title} caption={caption} accent />
     </Body>
-    <div className="wk-scheduled__actions" data-swipe-front-action="" inert={Boolean(swiped)} aria-hidden={swiped || undefined}>
-      <Button block size="medium" corner="rounded" onClick={onOpen}>{action}</Button>
+    {(onOpen || onMore) && <div className="wk-scheduled__actions" data-swipe-front-action="" inert={Boolean(swiped)} aria-hidden={swiped || undefined}>
+      {onOpen && <Button block size="medium" corner="rounded" onClick={onOpen}>{action}</Button>}
       {onMore && <IconButton icon="more" label="Управлять занятием" corner="rounded" data-swipe-menu="" onClick={onMore} />}
-    </div>
+    </div>}
   </article>;
 }
 

@@ -107,6 +107,52 @@ test('opens details from the featured card and keeps a cancellation on a full da
   await expect(page.getByRole('heading', { name: 'Упражнения', exact: true })).toBeVisible();
 });
 
+test('surfaces the right workout, keeps one primary action, and reopens a saved result', async ({ page }) => {
+  const featured = page.locator('[data-today-featured]');
+  await page.goto(story('today-scheduled-slot'));
+  await expect(featured.getByText('19:00', { exact: true })).toBeVisible();
+  await expect(featured.getByRole('button', { name: 'Начать тренировку', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Продолжить', exact: true })).toHaveCount(0);
+
+  await page.goto(story('today-free-window'));
+  await expect(featured.getByText('В любое время', { exact: true })).toBeVisible();
+  await expect(page.getByText('В 19:00', { exact: true })).toBeVisible();
+  await page.goto(story('today-upcoming-slot'));
+  await expect(featured.getByText('В 19:00', { exact: true })).toBeVisible();
+  await expect(featured.getByRole('button', { name: 'Начать тренировку', exact: true })).toHaveCount(0);
+  await featured.getByRole('button', { name: /^Открыть занятие:/ }).click();
+  await expect(page.getByRole('button', { name: 'Начать раньше', exact: true })).toBeVisible();
+
+  await page.goto(story('today-continue'));
+  await expect(featured.getByRole('button', { name: 'Продолжить', exact: true })).toBeVisible();
+  await featured.getByRole('button', { name: 'Управлять занятием', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Оставить незавершённой/ }).click();
+  await expect(page.getByRole('heading', { name: 'Итоги дня', exact: true })).toBeVisible();
+  await page.locator('[data-plan-reveal="today-results"]').getByRole('button', { name: /Незавершено.*1 из 5/ }).click();
+  await expect(page.getByRole('button', { name: 'Продолжить тренировку', exact: true })).toBeVisible();
+});
+
+test('waits for a workout swipe to finish before promoting its scheduled start', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 3, 18, 59, 50) });
+  await page.addInitScript(key => {
+    localStorage.setItem(key, JSON.stringify({ welcomed: true, schedule: { days: [4], key: 'body-20' },
+      addedSessions: { '2026-12-03': [{ id: 'evening', key: 'balance-15', time: '19:00', oneOff: true }] } }));
+  }, storageKey);
+  await page.goto('/');
+  const featured = page.locator('[data-today-featured="evening"]');
+  await expect(featured.getByText('В 19:00', { exact: true })).toBeVisible();
+  const card = await featured.locator('.wk-swipe-preview').boundingBox();
+  const x = card.x + card.width * .8;
+  const y = card.y + card.height * .45;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 30, y, { steps: 5 });
+  await page.clock.fastForward(15_000);
+  await expect(featured.getByText('В 19:00', { exact: true })).toBeVisible();
+  await page.mouse.up();
+  await expect(featured.getByRole('button', { name: 'Начать тренировку', exact: true })).toBeVisible();
+});
+
 test('uses the full swipe in the app and restores the original session with Undo', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
   await page.addInitScript(key => {

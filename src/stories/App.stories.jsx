@@ -330,6 +330,54 @@ export const FullDayWithCancellation = {
     { sessionId: 'cancelled-balance', key: 'balance-15', oneOff: true, reminder: 'off' },
   ] } } },
 };
+
+const todayAt = (hours, minutes = 0) => new Date(2026, 11, 3, hours, minutes);
+const morningWorkout = { id: 'today-morning', key: 'body-20', time: '09:00', oneOff: true };
+const eveningWorkout = { id: 'today-evening', key: 'balance-15', time: '19:00', oneOff: true };
+const flexibleWorkout = { id: 'today-flexible', key: 'body-10', oneOff: true };
+const timedDay = { schedule: { days: [4], key: 'body-20' }, addedSessions: { [today]: [eveningWorkout, morningWorkout, flexibleWorkout] } };
+const morningProgress = { day: today, key: morningWorkout.key, sessionId: morningWorkout.id, completed: 1, total: 5, savedAt: todayAt(9, 10).getTime() };
+const todayScenario = (clock, state) => ({ parameters: { fitPhone: true }, args: { today: clock, initialState: state } });
+
+export const TodayScheduledSlot = {
+  name: 'Сегодня · наступил следующий слот',
+  ...todayScenario(todayAt(19), { ...timedDay, history: [morningProgress] }),
+};
+
+export const TodayContinue = {
+  name: 'Сегодня · продолжить начатую тренировку',
+  ...todayScenario(todayAt(15), { ...timedDay, history: [morningProgress] }),
+};
+
+const beforeEvening = { ...timedDay, addedSessions: { [today]: [eveningWorkout, flexibleWorkout] } };
+
+export const TodayFreeWindow = {
+  name: 'Сегодня · короткая тренировка помещается в окно',
+  ...todayScenario(todayAt(18, 45), beforeEvening),
+};
+
+export const TodayUpcomingSlot = {
+  name: 'Сегодня · ближайшее занятие позже',
+  ...todayScenario(todayAt(18, 55), beforeEvening),
+};
+
+export const TodayResults = {
+  name: 'Сегодня · выполненное и оставленное незавершённым',
+  ...todayScenario(todayAt(20), { ...timedDay, addedSessions: { [today]: [eveningWorkout, morningWorkout] }, history: [
+    { day: today, key: eveningWorkout.key, sessionId: eveningWorkout.id, completed: 4, total: 4 },
+    { ...morningProgress, leftUnfinished: true },
+  ] }),
+};
+
+export const TodayTimeCollision = {
+  name: 'Сегодня · совпало время занятий',
+  ...todayScenario(todayAt(12), { ...timedDay, addedSessions: { [today]: [eveningWorkout] } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Добавить тренировку' }));
+    await userEvent.click(await canvas.findByRole('button', { name: '19:00', exact: true }));
+    await canvas.findByText('На это время уже запланировано другое занятие.');
+  },
+};
 export const TripleMonthCompact = {
   ...compactPhone,
   name: '1.20.1 · Три занятия · прокрутка календаря и списка',
@@ -354,16 +402,14 @@ const mixedReview = {
 };
 
 export const WorkoutActionPriority = {
-  name: '1.19.1 · Главное действие и вторичное продолжение',
+  name: '1.19.1 · Продолжение в главной карточке',
   args: { initialState: mixedReview },
   parameters: layout('1023-18935'),
   play: async ({ canvas, canvasElement }) => {
-    await canvas.findByRole('button', { name: 'Начать тренировку', exact: true });
-    await canvas.findByRole('button', { name: 'Продолжить тренировку', exact: true });
+    await canvas.findByRole('button', { name: 'Продолжить', exact: true });
     if (canvasElement.querySelectorAll('.wk-home__day .wk-schedule-section > .wk-schedule-section__content .wk-button--primary').length !== 1) {
       throw new Error('На главной должно быть одно главное действие');
     }
-    if (!canvasElement.querySelector('.wk-resume-panel .wk-button--secondary')) throw new Error('Продолжение должно быть вторичным');
   },
 };
 

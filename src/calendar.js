@@ -200,8 +200,9 @@ export function undoDismissedCancellation(state, before, day, id) {
 }
 
 export function recordCancellation(state, session) {
-  const { id: sessionId, day, key, oneOff, time, reminder, reminderLead, movedFrom } = session;
-  const record = { sessionId, key, oneOff, ...(time ? { time } : {}), reminder, ...(reminderLead ? { reminderLead } : {}), movedFrom };
+  const { id: sessionId, day, key, oneOff, time, reminder, reminderLead, movedFrom, entry } = session;
+  const record = { sessionId, key, oneOff, ...(time ? { time } : {}), reminder, ...(reminderLead ? { reminderLead } : {}), movedFrom,
+    ...(entry ? { entry } : {}) };
   return { ...state, cancelledSessions: {
     ...state.cancelledSessions, [day]: [...(state.cancelledSessions[day] ?? []), record],
   } };
@@ -218,6 +219,7 @@ export function restoreCancellation(state, day, id, today) {
     ...state, cancelled: original ? state.cancelled.filter(key => key !== day) : state.cancelled,
     cancelledSessions: { ...state.cancelledSessions, [day]: (state.cancelledSessions[day] ?? []).filter(record => record.sessionId !== id) },
     reminderUpdates: state.reminderUpdates.filter(item => !sameCancellation(item, day, id)),
+    history: cancelled.entry ? [{ ...cancelled.entry, day, sessionId: id }, ...state.history] : state.history,
   };
   if (original || legacyMove) {
     const restored = { ...next, hiddenSessions: next.hiddenSessions.filter(key => key !== id) };

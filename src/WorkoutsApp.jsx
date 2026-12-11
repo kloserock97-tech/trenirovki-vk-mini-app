@@ -33,6 +33,8 @@ import { canScheduleReminderAt, canScheduleWorkoutAt, earliestWorkoutTime } from
 export { emptyState } from './state';
 
 const isOneOffSheet = sheet => sheet === 'add' || sheet === 'add-pick' || sheet === 'place' || sheet === 'place-confirm';
+const occupiedWorkoutTimes = sessions => sessions.filter(session => session.time &&
+  (session.status === 'planned' || session.status === 'partial' && !session.entry.leftUnfinished)).map(session => session.time);
 
 const pickerArt = { 'body-20': scheduleArt.body, 'body-10': scheduleArt.short, 'balance-15': scheduleArt.balance, 'balance-10': scheduleArt.balance };
 const lazyScreen = (load, name) => lazy(() => load().then(screens => ({ default: screens[name] })));
@@ -70,20 +72,30 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   initialTarget = null, initialActionDate = null, initialMoving = null, initialMovedHint = null }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    if (todayProp) return;
-    const updateDate = () => setNow(previous => {
+    if (todayProp instanceof Date) return;
+    let timer;
+    const updateClock = () => {
+      clearTimeout(timer);
       const current = new Date();
-      return iso(current) === iso(previous) ? previous : current;
-    });
-    const timer = setInterval(updateDate, 60_000);
-    document.addEventListener('visibilitychange', updateDate);
+      setNow(previous => Math.floor(previous.getTime() / 60_000) === Math.floor(current.getTime() / 60_000) ? previous : current);
+      timer = setTimeout(updateClock, 60_000 - current.getTime() % 60_000);
+    };
+    updateClock();
+    document.addEventListener('visibilitychange', updateClock);
     return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', updateDate);
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', updateClock);
     };
   }, [todayProp]);
-  const today = useMemo(() => todayProp ? (typeof todayProp === 'string' ? parse(todayProp) : todayProp) : now, [todayProp, now]);
-  const todayKey = iso(today);
+  const todayKey = typeof todayProp === 'string' ? todayProp : iso(todayProp ?? now);
+  const today = useMemo(() => parse(todayKey), [todayKey]);
+  const clock = useMemo(() => {
+    if (todayProp instanceof Date) return todayProp;
+    if (!todayProp) return now;
+    const value = new Date(today);
+    value.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+    return value;
+  }, [today, todayProp, now]);
   const stored = persist && !initialState;
   const [state, setState] = useStoredState(initialState, stored);
   /** Pull-to-refresh: re-read saved progress and roll «today» over if the date changed while the app was open. */
@@ -121,6 +133,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   }
   const [toast, setToast] = useState(null);
   const [workoutSwipe, setWorkoutSwipe] = useState(null);
+  const [workoutDragging, setWorkoutDragging] = useState(false);
   const [selected, setSelectedRaw] = useState(() => initialSelected ?? (initialScreen === 'month' ? todayKey : null));
   const [weekOffset, setWeekOffset] = useState(() => initialSelected ? weeksBetween(parse(initialSelected), today) : 0);
   const [weekDir, setWeekDir] = useState(0);
@@ -210,6 +223,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     const next = {
       key, day: runDay, sessionId: session?.id ?? crypto.randomUUID(),
       step: 0, phase: 'work', left: null, reps: null, elapsed: 0, completed: [], completedSides: [], paused: false, ...progress,
+      ...(session?.entry?.leftUnfinished ? { reopenEntry: session.entry } : {}),
     };
     if (state.limits) {
       setPendingRun(next);
@@ -218,7 +232,10 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   }
 
   function beginRun(next) {
-    setPendingRun(null); setRun(next);
+    const { reopenEntry, ...active } = next;
+    if (reopenEntry) setState(current => ({ ...current, history: current.history.map(entry => entry === reopenEntry
+      ? { ...entry, sessionId: active.sessionId, leftUnfinished: false, savedAt: todayProp ? clock.getTime() : Date.now() } : entry) }));
+    setPendingRun(null); setRun(active);
     setSheet(null); setExpanded(false);
     go('player');
   }
@@ -240,7 +257,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       const existing = sessionsOn(s, parse(r.day), today).find(session => session.id === r.sessionId)?.entry;
       const history = s.history.filter(item => item !== existing);
       const entry = { day: r.day, key: r.key, sessionId: r.sessionId, completed: r.completed.length,
-        total: p.moves.length, checkpoint };
+        total: p.moves.length, checkpoint, savedAt: todayProp ? clock.getTime() : Date.now() };
       return { ...s, history: [entry, ...history] };
     });
     setRun({ ...r, finished: true, paused: true });
@@ -300,6 +317,15 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     setTarget({ day: session.day, ids: [session.id] });
     setSheet(session.status === 'missed' ? 'move' : nextSheet);
   }
+  function leaveUnfinished(session) {
+    const original = session.entry;
+    const entry = { ...original, sessionId: session.id, leftUnfinished: true };
+    setState(current => ({ ...current, history: current.history.map(item => item === original ? entry : item) }));
+    setSheet(null);
+    notify('Занятие оставлено незавершённым', { label: 'Вернуть', run: () => setState(current => ({
+      ...current, history: current.history.map(item => item === entry ? original : item),
+    })) });
+  }
   function undoSchedule(before, affected) {
     setState(current => ({
       ...current, addedSessions: before.addedSessions, hiddenSessions: before.hiddenSessions, cancelledSessions: before.cancelledSessions,
@@ -312,7 +338,6 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     }));
   }
   function cancelSession(day, id, { withHaptic = true } = {}) {
-    const before = state;
     const session = selectSessions(day, id ? [id] : null)[0];
     if (!session) return;
     if (session.status === 'missed') {
@@ -322,7 +347,10 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     setState(s => withScheduleUpdate(recordCancellation(removeSession(s, session), session), 'cancelled', day, null, todayKey, session));
     setSheet(null);
     if (withHaptic) haptic.warning();
-    notify('Занятие ' + dayMonth(parse(day)) + ' отменено', { label: 'Вернуть', run: () => undoSchedule(before, [session]) });
+    notify('Занятие ' + dayMonth(parse(day)) + ' отменено', { label: 'Вернуть', run: () => {
+      setState(current => restoreCancellation(current, day, session.id, today) ?? current);
+      setFlash(session.id);
+    } });
   }
   function restoreCancelled(day, id) {
     if (!restoreCancellation(state, day, id, today)) {
@@ -403,6 +431,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     }, current));
     setSheet(null); setMoving(null);
     showWeekDay(to);
+    setFlash(sessions[0].id);
     if (expanded) {
       const date = parse(to);
       setMonthOffset((date.getFullYear() - today.getFullYear()) * 12 + date.getMonth() - today.getMonth());
@@ -431,11 +460,11 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
       notify('Для этого дня нельзя добавить занятие');
       return;
     }
-    if (!canScheduleWorkoutAt(time, earliestWorkoutTime(day))) {
+    if (!canScheduleWorkoutAt(time, earliestWorkoutTime(day, clock))) {
       notify('Выберите время позже или добавьте занятие без времени');
       return;
     }
-    if (time && remind && !canScheduleReminderAt(day, time, reminderLead)) {
+    if (time && remind && !canScheduleReminderAt(day, time, reminderLead, clock)) {
       notify('Выберите время напоминания, которое ещё не прошло');
       return;
     }
@@ -500,11 +529,11 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
 
   useBackNavigation(stored, Boolean(sheet || workoutSwipe || expanded || (screen !== 'home' && stack.length > 1)), goBackInApp);
 
-  const app = { state, setState, today, todayKey, plan, week, todaysSessions, upcoming, weekPlanned, weekDone, go, back, home, sheet, setSheet, moveParent, notify,
+  const app = { state, setState, today, todayKey, clock, plan, week, todaysSessions, upcoming, weekPlanned, weekDone, go, back, home, sheet, setSheet, moveParent, notify,
     selected, setSelected, weekOffset, setWeekOffset, weekDir, setWeekDir, monthOffset, setMonthOffset, monthDir, setMonthDir, moving, setMoving,
     target, setTarget, view, run, setRun, startRun, resumeRun, finishRun, openComplex, chooseScheduleComplex, returnToComplex, openMonth, closeMonth,
-    manageSession, selectSessions, cancelSession, restoreCancelled, deleteCancelled, replaceComplex, pickPlaceDay, confirmPlaceDay, flash, moveSessions, openAdd, commitExtra, toggleSaved, showWeekDay,
-    workoutSwipe, setWorkoutSwipe,
+    manageSession, selectSessions, cancelSession, restoreCancelled, deleteCancelled, leaveUnfinished, replaceComplex, pickPlaceDay, confirmPlaceDay, flash, moveSessions, openAdd, commitExtra, toggleSaved, showWeekDay,
+    workoutSwipe, setWorkoutSwipe, workoutDragging, setWorkoutDragging,
     duration, setDuration, workoutType, setWorkoutType, sort, setSort, showUpcomingSession, upcomingTarget, setUpcomingTarget,
     mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, readAllReminders, showCalendarDay, movedHint, setMovedHint, planNotice, setPlanNotice, celebration, setCelebration,
     initialActionDate };
@@ -691,7 +720,7 @@ function AddSessionSheet({ app }) {
   const current = existing[0] && plans[existing[0].key];
   const [key, setKey] = useState(() => now && current?.focus === 'body' ? 'balance-15' : app.plan.key);
   const [picked, setPicked] = useState(key);
-  const timing = useWorkoutTiming(day, reminderMode(state).id === 'off');
+  const timing = useWorkoutTiming(day, reminderMode(state).id === 'off', '', app.clock);
   const choicesId = useId();
   const plan = plans[key];
   const choosing = sheet === 'add-pick';
@@ -717,7 +746,7 @@ function AddSessionSheet({ app }) {
     </> : <>
       <SettingRow className="wk-add-complex" label="Выбрать комплекс" value={plan.title + ' · ' + plan.minutes + ' мин'}
         image={plan.thumb} divider={false} onClick={openPicker} />
-      <WorkoutTimeFields timing={timing} />
+      <WorkoutTimeFields timing={timing} occupiedTimes={occupiedWorkoutTimes(existing)} />
     </>}
   </Sheet>;
 }
@@ -809,7 +838,8 @@ function ManageSheet({ app }) {
       onPrimary={() => moveSessions(selection, to)} />}>
     {p ? <SessionSummary image={p.thumb} overline={moving ? shortDate(from) : undefined}
       title={multiple ? countLabel(sessions.length) : p.title}
-      caption={multiple ? sessions.map(item => plans[item.key].title).join(' · ') : (session.status === 'missed' ? 'Пропущено · ' : 'Запланировано · ') + p.minutes + ' мин'} />
+      caption={multiple ? sessions.map(item => plans[item.key].title).join(' · ')
+        : (session.status === 'missed' ? 'Пропущено · ' : session.status === 'partial' ? 'Незавершено · ' : 'Запланировано · ') + p.minutes + ' мин'} />
       : <p className="wk-secondary-sm">Занятие уже недоступно.</p>}
     {session && (moving ? <>
       <div className="wk-sheet-section"><h3>На какой день?</h3><p className="wk-secondary-sm">{sameWeek ? 'Ближайшие дни на этой неделе' : 'Ближайшие дни'}</p></div>
@@ -826,6 +856,8 @@ function ManageSheet({ app }) {
       {destination > 0 && <p className="wk-move-warning"><Icon name="info" size={18} />На {dayMonth(parse(to))} уже запланировано {countLabel(destination)}.</p>}
     </> : <div className="wk-action-list">
       {session.status === 'planned' && !multiple && <ActionRow icon="sort" title="Заменить комплекс" caption="Только на этот день" onClick={() => setSheet('replace')} />}
+      {session.status === 'partial' && !session.entry.leftUnfinished && <ActionRow icon="clock" title="Оставить незавершённой"
+        caption="Прогресс сохранится в итогах дня" onClick={() => app.leaveUnfinished(session)} />}
       <ActionRow icon="reminder-calendar" title="Перенести на другой день" caption="Покажем ближайшие дни" onClick={() => setSheet('move')} />
       <ActionRow icon="trash" title="Отменить занятие" caption="Остальные дни плана не изменятся" destructive onClick={() => app.manageSession(session, 'confirm-cancel')} />
     </div>)}
@@ -859,9 +891,10 @@ function PlaceSheet({ app }) {
   const p = plans[view?.key] ?? app.plan;
   const [to, setTo] = useState(app.initialActionDate);
   const options = Array.from({ length: 3 }, (_, i) => addDays(today, i));
-  const busy = to ? sessionsOn(state, parse(to), today).length : 0;
+  const sessions = to ? sessionsOn(state, parse(to), today) : [];
+  const busy = sessions.length;
   const label = key => key === todayKey ? 'сегодня' : dayMonth(parse(key));
-  const timing = useWorkoutTiming(to, reminderMode(state).id === 'off');
+  const timing = useWorkoutTiming(to, reminderMode(state).id === 'off', '', app.clock);
   return <Sheet title="Добавить в календарь" onClose={() => setSheet(null)} divider={false}
     footer={<SheetFooter primary={to ? 'Добавить на ' + label(to) : 'Выберите день'} disabled={!to || busy >= DAY_LIMIT || !timing.valid}
       onPrimary={() => commitExtra(to, p.key, timing)} />}>
@@ -878,7 +911,7 @@ function PlaceSheet({ app }) {
       })}
       <DateOption state="other" onClick={() => pickPlaceDay(p.key)} />
     </div>
-    {to && busy < DAY_LIMIT && <WorkoutTimeFields timing={timing} />}
+    {to && busy < DAY_LIMIT && <WorkoutTimeFields timing={timing} occupiedTimes={occupiedWorkoutTimes(sessions)} />}
     {busy > 0 && <p className="wk-move-warning"><Icon name="info" size={18} />
       {to === todayKey ? 'Сегодня' : dayMonth(parse(to))} уже запланировано {countLabel(busy)}.
     </p>}
@@ -890,9 +923,10 @@ function PlaceDateConfirm({ app }) {
   const day = target?.day ?? todayKey;
   const date = parse(day);
   const p = plans[view?.key] ?? app.plan;
-  const full = sessionsOn(state, date, today).length >= DAY_LIMIT;
+  const sessions = sessionsOn(state, date, today);
+  const full = sessions.length >= DAY_LIMIT;
   const dayName = weekdayFull[weekday(date)];
-  const timing = useWorkoutTiming(day, reminderMode(state).id === 'off');
+  const timing = useWorkoutTiming(day, reminderMode(state).id === 'off', '', app.clock);
   return <Sheet title="Добавить в календарь" divider={false} onClose={() => setSheet(null)} onBack={() => pickPlaceDay(p.key, day)}
     footer={<SheetFooter primary="Добавить занятие" disabled={full || !timing.valid} onPrimary={() => commitExtra(day, p.key, timing)} />}>
     <SessionSummary image={p.thumb} overline="Разовое занятие" title={p.title} caption={p.meta} />
@@ -900,7 +934,7 @@ function PlaceDateConfirm({ app }) {
       <h3>{dayName[0].toUpperCase() + dayName.slice(1)}, {dayMonth(date)}</h3>
       <p className="wk-secondary-sm">{full ? 'На этот день уже запланировано три занятия.' : 'Добавим одно занятие. Расписание на другие дни сохранится.'}</p>
     </div>
-    {!full && <WorkoutTimeFields timing={timing} />}
+    {!full && <WorkoutTimeFields timing={timing} occupiedTimes={occupiedWorkoutTimes(sessions)} />}
   </Sheet>;
 }
 

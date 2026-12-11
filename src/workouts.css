@@ -486,12 +486,13 @@ button.wk-scheduled__body { width: 100%; border: 0; border-radius: var(--wk-radi
 .wk-scheduled__body .wk-session-text strong { font: var(--wk-type-section); letter-spacing: var(--wk-tracking-title); }
 .wk-scheduled__body .wk-session-overline { font: var(--wk-type-overline); }
 .wk-scheduled__actions { display: flex; justify-content: flex-end; gap: 8px; }
-.wk-scheduled[data-details-only] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
-.wk-scheduled[data-details-only] .wk-scheduled__body { container-type: inline-size; gap: 12px; }
+.wk-scheduled[data-details-only] { container: scheduled-card / inline-size; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.wk-scheduled[data-details-only] .wk-scheduled__body { gap: 12px; }
 .wk-scheduled[data-details-only] .wk-scheduled__body .wk-session-thumb { width: 80px; height: 80px; }
 .wk-scheduled[data-details-only] .wk-session-text { overflow-wrap: anywhere; }
-@container (max-width: 220px) {
-  .wk-scheduled[data-details-only] .wk-scheduled__body .wk-session-thumb { width: 64px; height: 64px; }
+@container scheduled-card (max-width: 280px) {
+  .wk-scheduled[data-details-only] .wk-scheduled__body { gap: 8px; }
+  .wk-scheduled[data-details-only] .wk-scheduled__body .wk-session-thumb { width: 60px; height: 60px; }
   .wk-scheduled[data-details-only] .wk-scheduled__body .wk-session-text strong { font-size: 16px; line-height: 20px; }
 }
 .wk-scheduled__actions .wk-button { flex: 1; width: auto; }

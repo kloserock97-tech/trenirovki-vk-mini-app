@@ -1,0 +1,22 @@
+.wk-motion-demo {
+  position: relative; isolation: isolate; overflow: hidden; height: 100%; background: var(--wk-bg-screen);
+  color: var(--wk-text-primary); font-family: var(--wk-font);
+}
+.wk-motion-demo__catalog, .wk-motion-demo__detail, .wk-motion-demo__backdrop { position: absolute; inset: 0; }
+.wk-motion-demo__catalog { padding: 70px 16px 36px; overflow-y: auto; }
+.wk-motion-demo h1 { font: var(--wk-type-card-title); margin: 4px 0 8px; }
+.wk-motion-demo__catalog .wk-collection-card { margin-top: 12px; }
+.wk-motion-demo__detail { --hero-height: 40%; isolation: isolate; overflow: hidden; }
+.wk-motion-demo__backdrop { background: var(--wk-bg-screen); }
+.wk-motion-demo__hero {
+  position: absolute; top: 0; left: 0; display: block; width: 100%; height: var(--hero-height);
+  object-fit: cover; object-position: center; background: var(--wk-bg-image);
+}
+.wk-motion-demo__back { position: absolute; top: 52px; left: 16px; }
+.wk-motion-demo__panel {
+  position: absolute; inset: calc(var(--hero-height) - 18px) 0 0;
+  padding: 24px 16px 36px; border-radius: var(--wk-radius-sheet) var(--wk-radius-sheet) 0 0;
+  overflow-y: auto; overscroll-behavior: contain; background: var(--wk-bg-surface);
+}
+.wk-motion-demo__panel header { margin-bottom: 22px; }
+.wk-motion-demo__panel h2 { font: var(--wk-type-section); margin-bottom: 8px; }

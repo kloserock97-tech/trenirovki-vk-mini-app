@@ -4,7 +4,7 @@ import { storybookURL } from '../../playwright.config.js';
 const story = name => storybookURL + '/iframe.html?viewMode=story&id=' + encodeURIComponent('сценарии-мини-приложение--' + name);
 const storageKey = 'wk-state-v1';
 
-test('creates an onboarding plan and reloads it from storage', async ({ page }) => {
+test('creates an onboarding plan, reloads it, and opens the updated catalog', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.wk-ob-card__image')).toHaveCount(3);
   await page.getByRole('button', { name: 'Составить расписание' }).click();
@@ -23,6 +23,9 @@ test('creates an onboarding plan and reloads it from storage', async ({ page }) 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Тренировки', exact: true })).toBeVisible();
   await expect(page.locator('.wk-ob')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Подборки тренировок/ }).click();
+  await expect(page.getByRole('heading', { name: 'По темам', exact: true })).toBeVisible();
+  await expect(page.locator('.wk-catalog__topics .wk-collection-card')).toHaveCount(4);
 });
 
 test('opens the month from the compact calendar and restores the expanded header', async ({ page }) => {
@@ -203,18 +206,20 @@ test('uses the full swipe in the app and restores the original session with Undo
 
 test('filters the catalog and saves a complex through lazy screens', async ({ page }) => {
   await page.goto(story('explore'));
-  await expect(page.locator('.wk-collection-card')).toHaveCount(4);
-  await page.getByText('До 10 мин', { exact: true }).click();
-  await expect(page.locator('.wk-collection-card')).toHaveCount(2);
-  await page.locator('.wk-collection-card').getByRole('button', { name: /Занятие на всё тело/ }).click();
+  await expect(page.locator('.wk-catalog__topics .wk-collection-card')).toHaveCount(4);
+  await page.getByRole('button', { name: 'До 10 мин', exact: true }).click();
+  await expect(page.locator('.wk-catalog__topics')).toHaveCount(0);
+  await page.locator('.wk-catalog__cards').getByRole('button', { name: /Перерыв на стуле/ }).click();
   await expect(page.getByRole('heading', { name: 'Упражнения' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Добавить в календарь', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Начать/ })).toHaveCount(0);
   const save = page.getByRole('button', { name: 'В избранное' });
   await save.click();
   await expect(page.getByText('Комплекс сохранён', { exact: true })).toBeVisible();
   await page.locator('.wk-screen--complex').getByRole('button', { name: 'Назад' }).click();
   await page.getByRole('button', { name: 'Сохранённые комплексы' }).click();
   await expect(page.locator('.wk-collection-card')).toHaveCount(1);
-  await expect(page.locator('.wk-collection-card')).toContainText('Занятие на всё тело');
+  await expect(page.locator('.wk-collection-card')).toContainText('Перерыв на стуле');
 });
 
 test('freezes the timer in the pause sheet and advances through both sides of a timed exercise', async ({ page }) => {
@@ -268,6 +273,7 @@ test('marks notifications as read and saves the reminder mode', async ({ page })
 });
 
 test('adds a short workout to a planned day', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 3, 11, 0));
   await page.goto(story('add-today'));
   const add = page.getByRole('dialog', { name: 'Ещё одно занятие' });
   await add.getByRole('button', { name: '13:00', exact: true }).click();

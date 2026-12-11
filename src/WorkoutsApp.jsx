@@ -1,5 +1,5 @@
 import { lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import './workouts.css';
 import './app.css';
 import './onboarding.css';
@@ -16,8 +16,8 @@ import { Screen, ScreenHeader } from './components/Screen';
 import { ActionRow, ChoiceChip, ConfirmDialog, DateOption, OptionRow, ScheduleTip, SessionSummary, SettingRow, Sheet, SheetFooter, WeekdayToggle } from './components/Sheet';
 import { addDays, addSession, buildWeek, DAY_LIMIT, dismissCancellation, findUpcomingSession, hasScheduleOn, iso, parse,
   recordCancellation, removeSession, restoreCancellation, scheduleChange, sessionsOn, undoDismissedCancellation, weekday, weekdayFull, weekdayTitle } from './calendar';
-import { scheduleChoices, sorts } from './catalog';
-import { focuses, plans, pluralize, stepsFor } from './data';
+import { catalogScreens, catalogSorts, collectionCount, collectionResults, scheduleChoices, showCatalogControls } from './catalog';
+import { catalogPlans, focuses, plans, pluralize, stepsFor } from './data';
 import { haptic } from './motion';
 import { useBackNavigation } from './navigation';
 import { reminderMode, reminderItems, withScheduleUpdate } from './reminders';
@@ -32,11 +32,15 @@ import { canScheduleReminderAt, canScheduleWorkoutAt, earliestWorkoutTime } from
 
 export { emptyState } from './state';
 
-const isOneOffSheet = sheet => sheet === 'add' || sheet === 'add-pick' || sheet === 'place' || sheet === 'place-confirm';
+const isCatalogPlaceSheet = sheet => sheet === 'place' || sheet === 'place-confirm';
+const needsScheduleForSheet = (sheet, source) =>
+  sheet === 'add' || sheet === 'add-pick' || (source !== 'catalog' && isCatalogPlaceSheet(sheet));
 const occupiedWorkoutTimes = sessions => sessions.filter(session => session.time &&
   (session.status === 'planned' || session.status === 'partial' && !session.entry.leftUnfinished)).map(session => session.time);
 
 const pickerArt = { 'body-20': scheduleArt.body, 'body-10': scheduleArt.short, 'balance-15': scheduleArt.balance, 'balance-10': scheduleArt.balance };
+const scheduleCatalog = [...scheduleChoices, ...catalogPlans.filter(plan => !scheduleChoices.includes(plan))];
+const scheduleDurations = [...new Set(scheduleCatalog.map(plan => plan.minutes))].sort((a, b) => a - b);
 const lazyScreen = (load, name) => lazy(() => load().then(screens => ({ default: screens[name] })));
 const loadAccount = () => import('./components/Account');
 const loadCatalog = () => import('./screens/CatalogScreens');
@@ -49,7 +53,7 @@ const deferredScreens = {
   'edit-measurements': lazyScreen(loadAccount, 'MeasurementsEditor'),
   reminders: lazyScreen(loadAccount, 'RemindersScreen'),
   'reminder-settings': lazyScreen(loadAccount, 'ReminderSettings'),
-  explore: lazyScreen(loadCatalog, 'Explore'),
+  ...Object.fromEntries([...catalogScreens].map(screen => [screen, lazyScreen(loadCatalog, 'WorkoutCatalog')])),
   saved: lazyScreen(loadCatalog, 'SavedCollections'),
   complex: lazyScreen(loadWorkout, 'Complex'),
   player: lazyScreen(loadWorkout, 'Player'),
@@ -108,6 +112,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   }, [stored, setState]);
   const [stack, setStack] = useState(() => {
     if (initialScreen === 'welcome' || (showWelcome && !state.welcomed && !state.schedule && !state.history.length)) return ['welcome'];
+    if (initialScreen === 'explore' && typeof initialFilter === 'string') return ['home', 'explore', 'catalog-topic'];
     if (initialScreen === 'saved') return ['home', 'explore', 'saved'];
     if (initialScreen === 'edit-measurements') return ['home', 'measurements', initialScreen];
     return initialScreen === 'home' || initialScreen === 'month' ? ['home'] : ['home', initialScreen];
@@ -125,11 +130,11 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     }
   }, [screen, expanded]);
   const [initialMonthYear, initialMonth] = initialSelected?.split('-').map(Number) ?? [today.getFullYear(), today.getMonth() + 1];
-  const [sheet, setVisibleSheet] = useState(() => isOneOffSheet(initialSheet) && !hasScheduleOn(state.schedule, todayKey) ? 'schedule' : initialSheet);
+  const [sheet, setVisibleSheet] = useState(() => needsScheduleForSheet(initialSheet, initialView?.source) && !hasScheduleOn(state.schedule, todayKey) ? 'schedule' : initialSheet);
   const moveParent = useRef(initialSheet === 'move');
   function setSheet(next) {
     if (next === 'move' && sheet !== 'move') moveParent.current = sheet === 'manage';
-    setVisibleSheet(isOneOffSheet(next) && !hasScheduleOn(state.schedule, todayKey) ? 'schedule' : next);
+    setVisibleSheet(needsScheduleForSheet(next, view?.source) && !hasScheduleOn(state.schedule, todayKey) ? 'schedule' : next);
   }
   const [toast, setToast] = useState(null);
   const [workoutSwipe, setWorkoutSwipe] = useState(null);
@@ -166,9 +171,13 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     const timeout = setTimeout(() => setFlash(null), 2600);
     return () => clearTimeout(timeout);
   }, [flash]);
-  const [duration, setDuration] = useState([10, 'long'].includes(initialFilter) ? initialFilter : null);
-  const [workoutType, setWorkoutType] = useState(['body', 'balance'].includes(initialFilter) ? initialFilter : null);
-  const [sort, setSort] = useState('short');
+  const [exploreTopic, setExploreTopic] = useState(typeof initialFilter === 'string' ? initialFilter : null);
+  const [exploreShort, setExploreShort] = useState(initialFilter === 10);
+  const [exploreNoMat, setExploreNoMat] = useState(false);
+  const [exploreSupport, setExploreSupport] = useState(false);
+  const [exploreQuery, setExploreQuery] = useState('');
+  const [sort, setSort] = useState(null);
+  const hasCatalogControls = Boolean(exploreQuery.trim() || exploreShort || exploreNoMat || exploreSupport || sort);
   const [view, setView] = useState(initialView);
   const [pendingRun, setPendingRun] = useState(null);
   const [run, setRun] = useState(() => initialRun ? { step: 0, phase: 'work', elapsed: 0, completed: [], completedSides: [], paused: false, ...initialRun } : null);
@@ -182,7 +191,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(null), toast.action ? 4200 : 2600); return () => clearTimeout(t); }, [toast]);
   const setSelected = key => setSelectedRaw(key === todayKey ? null : key);
 
-  const plan = plans[state.focus + '-' + state.minutes] ?? plans['body-20'];
+  const plan = plans[state.schedule?.key] ?? plans[state.focus + '-' + state.minutes] ?? plans['body-20'];
   const thisWeek = useMemo(() => buildWeek(state, today), [state, today]);
   const week = useMemo(() => weekOffset ? buildWeek(state, today, weekOffset) : thisWeek, [state, today, weekOffset, thisWeek]);
   const todaysSessions = thisWeek[weekday(today)].sessions;
@@ -194,6 +203,24 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
 
   const style = {};
   for (const edge of ['top', 'bottom']) if (Number.isFinite(insets?.[edge])) style['--wk-safe-' + edge] = insets[edge] + 'px';
+
+  function resetCatalogControls() {
+    setExploreQuery('');
+    setExploreShort(false);
+    setExploreNoMat(false);
+    setExploreSupport(false);
+    setSort(null);
+  }
+
+  function openCatalog() {
+    resetCatalogControls();
+    go('explore');
+  }
+
+  function openTopic(id) {
+    setExploreTopic(id);
+    go('catalog-topic');
+  }
 
   function openComplex(key, day, sessionId, forSchedule, source) {
     setView({ key, day, sessionId, forSchedule, source }); setSheet(null); setExpanded(false); go('complex');
@@ -393,7 +420,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
   }
 
   function pickPlaceDay(key, day = todayKey) {
-    if (!hasScheduleOn(state.schedule, todayKey)) {
+    if (view?.source !== 'catalog' && !hasScheduleOn(state.schedule, todayKey)) {
       setSheet('schedule');
       return;
     }
@@ -450,8 +477,8 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     setTarget({ day });
     setSheet('add');
   }
-  function commitExtra(day, key, { time, remind, reminderLead }) {
-    if (!hasScheduleOn(state.schedule, todayKey)) {
+  function commitExtra(day, key, { time, remind, reminderLead }, fromCatalog = false) {
+    if (!fromCatalog && !hasScheduleOn(state.schedule, todayKey)) {
       setMoving(null);
       setSheet('schedule');
       return;
@@ -470,7 +497,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     }
     const id = 'one-off:' + crypto.randomUUID();
     setState(current => {
-      if (!hasScheduleOn(current.schedule, todayKey) || sessionsOn(current, parse(day), today).length >= DAY_LIMIT) return current;
+      if ((!fromCatalog && !hasScheduleOn(current.schedule, todayKey)) || sessionsOn(current, parse(day), today).length >= DAY_LIMIT) return current;
       const reminder = time && remind ? time : 'off';
       const settings = reminder !== 'off' && reminderMode(current).id === 'off'
         ? { ...current, reminderMode: 'day' } : current;
@@ -523,6 +550,7 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     if (expanded) { closeMonth(); return; }
     if (screen === 'player') { setSheet('pause'); return; }
     if (screen === 'result') { home(); return; }
+    if (showCatalogControls(screen, exploreTopic) && hasCatalogControls) { resetCatalogControls(); return; }
     back();
     if (screen === 'schedule-picker') setSheet('schedule');
   }
@@ -534,7 +562,9 @@ export function WorkoutsApp({ today: todayProp, initialState, initialScreen = 'h
     target, setTarget, view, run, setRun, startRun, resumeRun, finishRun, openComplex, chooseScheduleComplex, returnToComplex, openMonth, closeMonth,
     manageSession, selectSessions, cancelSession, restoreCancelled, deleteCancelled, leaveUnfinished, replaceComplex, pickPlaceDay, confirmPlaceDay, flash, moveSessions, openAdd, commitExtra, toggleSaved, showWeekDay,
     workoutSwipe, setWorkoutSwipe, workoutDragging, setWorkoutDragging,
-    duration, setDuration, workoutType, setWorkoutType, sort, setSort, showUpcomingSession, upcomingTarget, setUpcomingTarget,
+    sort, setSort, showUpcomingSession, upcomingTarget, setUpcomingTarget, goBackInApp, openCatalog, openTopic, exploreTopic,
+    exploreShort, setExploreShort, exploreNoMat, setExploreNoMat, exploreSupport, setExploreSupport, exploreQuery, setExploreQuery,
+    hasCatalogControls, resetCatalogControls,
     mediaState, screen, expanded, draft, pickerDraft, dir, refresh, reminders, readReminder, readAllReminders, showCalendarDay, movedHint, setMovedHint, planNotice, setPlanNotice, celebration, setCelebration,
     initialActionDate };
 
@@ -702,12 +732,13 @@ function SheetChoices({ options, selected, onSelect, label, mark = true }) {
 }
 
 function SortSheet({ app }) {
-  const [sort, setSort] = useState(app.sort);
+  const [sort, setSort] = useState(app.sort ?? catalogSorts[0].id);
   const close = () => app.setSheet(null);
-  return <Sheet title="Порядок комплексов" onClose={close} divider={false}
-    footer={<SheetFooter primary="Применить"
+  return <Sheet title="Сортировка" onClose={close} divider={false}
+    footer={<SheetFooter primary={'Показать ' + collectionCount(collectionResults(app, sort).length)}
       onPrimary={() => { app.setSort(sort); close(); }} />}>
-    <SheetChoices label="Порядок сортировки" options={sorts} selected={sort} onSelect={setSort} />
+    <div className="wk-sheet-section"><h3>Как показать комплексы?</h3><p className="wk-secondary-sm">Фильтры останутся как есть</p></div>
+    <SheetChoices options={catalogSorts} selected={sort} onSelect={setSort} label="Порядок сортировки" />
   </Sheet>;
 }
 
@@ -736,7 +767,7 @@ function AddSessionSheet({ app }) {
         disabled={existing.length >= DAY_LIMIT || !timing.valid} onPrimary={() => commitExtra(day, key, timing)} />}>
     {choosing ? <>
       <div className="wk-add-complex__choices" role="radiogroup" aria-label="Комплекс для разового занятия">
-        {scheduleChoices.map(item => <ComplexPickCard key={item.key} name={choicesId} value={item.key} title={item.title} image={item.thumb}
+        {scheduleCatalog.map(item => <ComplexPickCard key={item.key} name={choicesId} value={item.key} title={item.title} image={item.thumb}
           meta={item.meta} selected={item.key === picked} onSelect={() => { haptic.select(); setPicked(item.key); }} />)}
       </div>
       <details className="wk-add-complex__exercises" key={picked}>
@@ -801,13 +832,13 @@ function SchedulePicker({ app }) {
         <p className="wk-secondary-sm">Он будет в каждом занятии плана. Сменить можно в любой момент.</p>
       </div>
       <div className="wk-chip-row" role="group" aria-label="Длительность">
-        {[null, 10, 15, 20].map(minutes => <ChoiceChip key={minutes ?? 'all'} selected={filter === minutes}
+        {[null, ...scheduleDurations].map(minutes => <ChoiceChip key={minutes ?? 'all'} selected={filter === minutes}
           onClick={() => filterBy(minutes)}>{minutes ? minutes + ' мин' : 'Все'}</ChoiceChip>)}
       </div>
       <div className="wk-schedule-picker__list">
-        {scheduleChoices.filter(item => !filter || item.minutes === filter).map((item, index) =>
-          <ComplexPickCard key={item.key} name={optionsId} value={item.key} title={item.title} image={pickerArt[item.key]} priority={index === 0}
-            minutes={item.minutes} meta={item.meta.split(' · ')[1] + ' · ' + (item.focus === 'body' ? 'всё тело' : 'баланс') + ' · без инвентаря'}
+        {scheduleCatalog.filter(item => !filter || item.minutes === filter).map((item, index) =>
+          <ComplexPickCard key={item.key} name={optionsId} value={item.key} title={item.title} image={pickerArt[item.key] ?? item.catalogCover} priority={index === 0}
+            minutes={item.minutes} meta={item.meta.split(' · ')[1] + ' · ' + (item.setupLabel || 'без инвентаря')}
             selected={item.key === key} onSelect={() => select(item.key)} onPreview={() => openComplex(item.key, null, null, true)} />)}
       </div>
     </ElasticScroll>
@@ -878,7 +909,7 @@ function ReplaceSheet({ app }) {
       <div className="wk-sheet-section"><h3>Что будет {date}?</h3>
         <p className="wk-secondary-sm">Комплекс изменится только на эту дату.</p></div>
       <div className="wk-sheet-choices">
-        {scheduleChoices.map(item => <OptionRow key={item.key} name={optionsId} value={item.key} image={item.thumb} title={item.title}
+        {scheduleCatalog.map(item => <OptionRow key={item.key} name={optionsId} value={item.key} image={item.thumb} title={item.title}
           caption={item.key === session.key ? 'Сейчас в этот день · ' + item.minutes + ' мин' : item.meta}
           selected={picked === item.key} mark={false} onSelect={() => { haptic.select(); setPicked(item.key); }} />)}
       </div>
@@ -897,7 +928,7 @@ function PlaceSheet({ app }) {
   const timing = useWorkoutTiming(to, reminderMode(state).id === 'off', '', app.clock);
   return <Sheet title="Добавить в календарь" onClose={() => setSheet(null)} divider={false}
     footer={<SheetFooter primary={to ? 'Добавить на ' + label(to) : 'Выберите день'} disabled={!to || busy >= DAY_LIMIT || !timing.valid}
-      onPrimary={() => commitExtra(to, p.key, timing)} />}>
+      onPrimary={() => commitExtra(to, p.key, timing, view?.source === 'catalog')} />}>
     <SessionSummary image={p.thumb} overline="Разовое занятие" title={p.title} caption={p.meta} />
     <div className="wk-sheet-section"><h3>На какой день?</h3>
       <p className="wk-secondary-sm">Добавим отдельное занятие в расписание.</p>
@@ -928,7 +959,7 @@ function PlaceDateConfirm({ app }) {
   const dayName = weekdayFull[weekday(date)];
   const timing = useWorkoutTiming(day, reminderMode(state).id === 'off', '', app.clock);
   return <Sheet title="Добавить в календарь" divider={false} onClose={() => setSheet(null)} onBack={() => pickPlaceDay(p.key, day)}
-    footer={<SheetFooter primary="Добавить занятие" disabled={full || !timing.valid} onPrimary={() => commitExtra(day, p.key, timing)} />}>
+    footer={<SheetFooter primary="Добавить занятие" disabled={full || !timing.valid} onPrimary={() => commitExtra(day, p.key, timing, view?.source === 'catalog')} />}>
     <SessionSummary image={p.thumb} overline="Разовое занятие" title={p.title} caption={p.meta} />
     <div className="wk-sheet-section">
       <h3>{dayName[0].toUpperCase() + dayName.slice(1)}, {dayMonth(date)}</h3>
@@ -970,18 +1001,32 @@ function PauseSheet({ app }) {
 }
 
 function TechniqueSheet({ app, id }) {
-  const { setSheet } = app;
-  const move = Object.values(plans).flatMap(p => p.moves).find(m => m.id === id);
-  return <Sheet title="Техника упражнения" divider={false} scrimClassName="wk-technique__scrim" onClose={() => setSheet(null)}
-    footer={<SheetFooter primary="Закрыть" onPrimary={() => setSheet(null)} />}>
+  const { plan, run, screen, setSheet, view } = app;
+  const fromCatalog = catalogScreens.has(screen) || (screen === 'complex' && view?.source === 'catalog');
+  const activePlan = plans[screen === 'player' ? run?.key : view?.key] ?? plan;
+  const move = (catalogScreens.has(screen) ? catalogPlans.flatMap(item => item.moves) : activePlan.moves).find(item => item.id === id);
+  const reduceMotion = useReducedMotion();
+  const close = () => setSheet(null);
+  if (!move) return null;
+  const poster = fromCatalog ? move.catalogPoster : move.techniquePoster ?? move.poster;
+  return <Sheet title="Техника упражнения" divider={false} scrimClassName="wk-technique__scrim" onClose={close}
+    footer={<SheetFooter primary="Закрыть" onPrimary={close} divider={false} />}>
     <div className="wk-technique__heading">
-      <h3>{move.techniqueTitle}</h3>
-      <p className="wk-technique__dose">{move.seconds && <Icon name="time" size={14} />}{move.techniqueDose}</p>
+      <h3>{fromCatalog ? move.name : move.techniqueTitle ?? move.name}</h3>
+      <div className="wk-technique__labels">
+        {(!fromCatalog || screen === 'complex') && <span className="wk-technique__dose">
+          {move.seconds && <Icon name="clock" size={14} />}{fromCatalog ? move.dose : move.techniqueDose ?? move.dose}
+        </span>}
+        {move.muscles && <span className="wk-secondary-sm">{move.muscles}</span>}
+      </div>
     </div>
-    <LoadingImage className="wk-technique__media" src={move.techniquePoster ?? move.poster} alt={move.name} fetchPriority="high" />
-    <ol className="wk-technique__steps" role="list">{move.steps.map((step, index) => <li key={step}>
+    <LoadingImage className="wk-technique__media" src={poster} alt={move.name} fetchPriority="high"
+      style={{ '--wk-technique-poster': 'url("' + poster + '")' }} />
+    <ol className="wk-technique__steps" role="list">{(fromCatalog ? move.catalogSteps : move.steps).map((step, index) => <motion.li key={step}
+      initial={reduceMotion ? false : { opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: .2, delay: index * .035 }}>
       <span className="wk-technique__step-number" aria-hidden="true">{index + 1}</span>
       <span>{step}</span>
-    </li>)}</ol>
+    </motion.li>)}</ol>
   </Sheet>;
 }

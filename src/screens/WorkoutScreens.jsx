@@ -8,12 +8,13 @@ import { FeedbackCard, ResultCard } from '../components/Feedback';
 import { NextCard, PlayerHeader, PlayerMedia, PlayerNav, RepsCounter, TimerRing, TipRow, clock2 } from '../components/Player';
 import { Screen } from '../components/Screen';
 import { WorkoutRow, workoutLabel } from '../components/WorkoutRow';
-import { hasScheduleOn, parse, sessionsOn } from '../calendar';
+import { parse, sessionsOn } from '../calendar';
 import { timeMinutes } from '../workoutTiming';
 import { plans, pluralize, stepsFor } from '../data';
+import { topics } from '../catalog-programs';
 import { haptic, spring, swiped } from '../motion';
 import { resumeWorkout, workoutCheckpoint } from '../resume';
-import { needsSchedule, relDate, shortDate } from '../scheduleText';
+import { relDate, shortDate } from '../scheduleText';
 import { advanceWorkout, goToStep, nextWorkIndex, REST_SECONDS, tickWorkout } from '../workoutProgress';
 
 /** '2 × 8' → 8 раз · 2 подхода; '8 раз' → 8 раз. */
@@ -37,6 +38,7 @@ export function Complex({ app }) {
     && startMinute > app.clock.getHours() * 60 + app.clock.getMinutes();
   const missed = session?.status === 'missed';
   const catalog = view?.source === 'catalog';
+  const usesCatalogArt = catalog || p.cover === p.catalogCover;
   const ref = useRef(null);
   const { scrollY } = useScroll({ container: ref });
   const imageY = useTransform(scrollY, [0, 300], [0, 90]);
@@ -50,24 +52,23 @@ export function Complex({ app }) {
   };
   return <Screen app={app} className="wk-screen--complex" onBack={back}>
     <ElasticScroll className="wk-complex__scroll wk-screen__scroll" scrollRef={ref}>
-      <ComplexCover image={p.cover} title={p.title} onBack={back} onShare={missed ? undefined : share}
+      <ComplexCover image={usesCatalogArt ? p.catalogCover : p.cover} portrait={usesCatalogArt && p.portrait} title={p.title} onBack={back} onShare={missed ? undefined : share}
         liked={state.saved.includes(p.key)} onLike={missed ? undefined : () => toggleSaved(p.key)}
-        overline={view?.forSchedule ? 'Подбор для расписания' : catalog ? 'Подборки тренировок' : missed || session?.time ? workoutLabel(session, today) : day ? relDate(day, today) : 'Разовое занятие'} imageStyle={{ y: imageY, scale: imageScale }}
-        tags={[{ icon: 'clock', label: p.minutes + ' мин' }, { label: p.moves.length + ' ' + pluralize(p.moves.length, 'упражнение', 'упражнения', 'упражнений') }, { label: 'Без инвентаря' }]} />
+        overline={view?.forSchedule ? 'Подбор для расписания' : catalog ? topics.find(topic => topic.id === p.focus)?.title : missed || session?.time ? workoutLabel(session, today) : day ? relDate(day, today) : 'Разовое занятие'} imageStyle={{ y: imageY, scale: imageScale }}
+        tags={[{ icon: 'clock', label: p.minutes + ' мин' }, { label: p.moves.length + ' ' + pluralize(p.moves.length, 'упражнение', 'упражнения', 'упражнений') }, { label: 'Без прыжков' }]} />
       <section className="wk-complex__sheet">
         {state.limits && <NoticeCard title="У вас указаны физические ограничения" action="Посмотреть ограничения" onAction={() => go('limits')}>
           Сверьте список упражнений с вашими ограничениями перед началом.
         </NoticeCard>}
-        <div className="wk-complex__head"><h2>Упражнения</h2><span className="wk-caption">{p.moves.length} · {p.minutes} мин</span></div>
-        {p.moves.map((m, i) => <ExerciseRow key={m.id} index={i} image={m.poster} title={m.name} dose={m.dose + ' · ~' + m.estimate + ' мин'}
+        {p.setupLabel && <p className="wk-complex__setup"><strong>Что понадобится</strong><br />{p.setupLabel[0].toUpperCase() + p.setupLabel.slice(1)}</p>}
+        <div className="wk-complex__head"><h2>Упражнения</h2></div>
+        {p.moves.map((m, i) => <ExerciseRow key={m.id} index={i} image={usesCatalogArt ? m.catalogPoster : m.poster} title={m.name} dose={m.dose + ' · ~' + m.estimate + ' мин'}
           onClick={() => setSheet('technique:' + m.id)} />)}
       </section>
     </ElasticScroll>
-    <div className="wk-sticky-cta">
+    <div className={catalog ? 'wk-sticky-cta wk-complex__catalog-cta' : 'wk-sticky-cta'}>
       {view?.forSchedule ? <Button block onClick={() => app.chooseScheduleComplex(p.key)}>Выбрать для расписания</Button>
-        : catalog ? hasScheduleOn(state.schedule, app.todayKey)
-          ? <Button block icon="calendar" onClick={() => setSheet('place')}>Добавить в календарь</Button>
-          : <Button block onClick={() => { app.draft.current = { planKey: p.key }; setSheet('schedule'); }}>{needsSchedule(state).label}</Button>
+        : catalog ? <Button block icon="calendar" onClick={() => setSheet('place')}>Добавить в календарь</Button>
         : missed ? <Button block onClick={() => app.manageSession(session)}>Перенести занятие</Button>
         : future ? <Button block onClick={() => app.manageSession(session)}>Управлять занятием</Button>
         : resumeEntry ? <Button block onClick={() => app.resumeRun({ ...session.entry, sessionId: session.id })}>Продолжить тренировку</Button>

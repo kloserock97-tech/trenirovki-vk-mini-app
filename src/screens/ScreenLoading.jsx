@@ -14,6 +14,10 @@ export const deferredScreenTitles = {
   reminders: 'Уведомления',
   'reminder-settings': 'Настройки напоминаний',
   explore: 'Подборки тренировок',
+  'catalog-topic': 'Подборки тренировок',
+  'catalog-topics': 'Все темы',
+  'catalog-plans': 'Все комплексы',
+  'catalog-exercises': 'Все упражнения',
   saved: 'Сохранённые',
   result: 'Результат',
 };
@@ -68,6 +72,10 @@ function SkeletonContent({ route }) {
     case 'reminders':
       return <><Section width="25%" count={3} /><Section width="21%" /></>;
     case 'explore':
+    case 'catalog-topic':
+    case 'catalog-topics':
+    case 'catalog-plans':
+    case 'catalog-exercises':
     case 'saved':
       return <CatalogSkeleton filters={route === 'explore'} />;
     case 'complex':

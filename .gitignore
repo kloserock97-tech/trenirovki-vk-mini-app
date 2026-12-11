@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 dist/
 storybook-static/
 build.zip
@@ -8,3 +8,4 @@ build.zip
 vk-hosting-token*
 playwright-report/
 test-results/
+.vk-release/

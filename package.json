@@ -14,9 +14,10 @@
     "preview": "vite preview",
     "storybook": "storybook dev -p 6010",
     "build-storybook": "storybook build -o storybook-static",
-    "predeploy": "npm run build",
-    "deploy": "vk-miniapps-deploy",
-    "deploy:dev": "MINI_APPS_ENVIRONMENT=dev npm run deploy"
+    "deploy": "node scripts/release-vk.mjs",
+    "deploy:dev": "node scripts/release-vk.mjs dev",
+    "deploy:prod": "node scripts/release-vk.mjs production",
+    "release:check": "node scripts/release-vk.mjs check"
   },
   "dependencies": {
     "@vkontakte/vk-bridge": "3.0.2",

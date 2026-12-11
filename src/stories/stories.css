@@ -77,3 +77,11 @@
   .wk-button-matrix { gap: 4px; }
 }
 @media (max-width: 650px) { .wk-gallery__grid { grid-template-columns: minmax(0, 1fr); } }
+.wk-asset-gallery { display: grid; gap: 32px; padding: 24px 16px 48px; max-width: 1120px; margin-inline: auto; }
+.wk-asset-gallery__section { display: grid; gap: 12px; }
+.wk-asset-gallery__section > div { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 144px), 1fr)); }
+.wk-asset-gallery figure { margin: 0; overflow: clip; border-radius: 16px; background: var(--wk-bg-secondary); }
+.wk-asset-gallery img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.wk-asset-gallery [data-kind="topics"] img { aspect-ratio: 3 / 2; }
+.wk-asset-gallery [data-kind="workouts"] img { aspect-ratio: 2 / 3; }
+.wk-asset-gallery figcaption { display: grid; gap: 2px; padding: 8px; }

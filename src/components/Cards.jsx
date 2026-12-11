@@ -165,11 +165,12 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
   </article>;
 }
 
-export function CollectionCard({ image, title, caption, onClick, action }) {
+export function CollectionCard({ image, title, caption, right, onClick, action, showChevron = false, imageAnchor }) {
   return <article className="wk-collection-card">
-    <motion.button type="button" className="wk-collection-card__main" onClick={onClick} whileTap={{ scale: 0.98 }}>
-      <LoadingImage className="wk-collection-card__image" src={image} loading="lazy" />
+    <motion.button type="button" className="wk-collection-card__main" data-right={right || undefined} data-chevron={showChevron || undefined} onClick={onClick} whileTap={{ scale: 0.98 }}>
+      <span className="wk-collection-card__media" data-anchor={imageAnchor}><LoadingImage src={image} loading="lazy" /></span>
       <span className="wk-collection-card__text"><strong>{title}</strong><span className="wk-caption">{caption}</span></span>
+      {showChevron && <Icon name="chevron-right" size={18} className="wk-collection-card__chevron" />}
     </motion.button>
     {action}
   </article>;
@@ -267,20 +268,16 @@ export function CoverTag({ icon, children }) {
 }
 
 /** Комплекс / Обложка (2.1) — illustration hero with date, title and chips. Like and share sit on the right. */
-export function ComplexCover({ image, overline, title, tags = [], children, onBack, onShare, liked = false, onLike, imageStyle }) {
-  return <header className="wk-cover">
+export function ComplexCover({ image, overline, title, tags = [], children, onBack, onShare, liked = false, onLike, imageStyle, portrait = false }) {
+  return <header className="wk-cover" data-portrait={portrait || undefined}>
     <LoadingImage className="wk-cover__image" src={image} style={imageStyle} fetchPriority="high" />
     <div className="wk-cover__bar">
       {onBack ? <IconButton icon="arrow-left" label="Назад" variant="frost" onClick={onBack} /> : <span />}
       <span className="wk-cover__actions">
-        {onLike && <motion.button type="button" className="wk-icon-button wk-icon-button--frost" aria-pressed={liked} aria-label={liked ? 'Убрать из избранного' : 'В избранное'}
-          whileTap={{ scale: 0.85 }} animate={liked ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={pop}
-          onClick={() => {
-            onLike();
-            haptic.select(liked ? 'Комплекс убран из избранного' : 'Комплекс добавлен в избранное');
-          }}>
-          <Icon name="heart" size={22} variant={liked ? 'fill' : 'outline'} /></motion.button>}
-        {onShare && <IconButton icon="share" label="Поделиться" variant="frost" onClick={onShare} />}
+        {onShare && <IconButton icon="share" label="Поделиться" variant="plain" className="wk-cover__share" onClick={onShare} />}
+        {onLike && <IconButton icon={liked ? 'heart-filled' : 'heart'} iconSize={32} variant="frost" className="wk-cover__favorite"
+          aria-pressed={liked} label={liked ? 'Убрать из избранного' : 'В избранное'}
+          feedback={() => haptic.select(liked ? 'Комплекс убран из избранного' : 'Комплекс добавлен в избранное')} onClick={onLike} />}
       </span>
     </div>
     <div className="wk-cover__content">

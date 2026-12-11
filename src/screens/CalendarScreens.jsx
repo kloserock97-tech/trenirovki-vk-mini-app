@@ -98,7 +98,7 @@ function TodayWithoutPlan({ app }) {
       description={expired ? setup.caption : undefined}
       setupLabel={setup.label} onSetup={() => setSheet('schedule')} />
     <div className="wk-card wk-group">
-      <ListRow icon="grid" title="Подборки тренировок" caption="По времени и типу занятия" onClick={() => go('explore')} />
+      <ListRow icon="grid" title="Подборки тренировок" caption="По времени и типу занятия" onClick={app.openCatalog} />
       {state.limits == null && <ListRow icon="restrictions" title="Уточнить ограничения" caption="Каких движений стоит избегать" onClick={() => go('limits')} />}
       <ListRow icon="profile" title="Профиль и настройки" onClick={() => go('profile')} />
     </div>
@@ -110,7 +110,7 @@ const startSession = (app, session) => app.startRun(session.key, session.day, nu
 function HomeLinks({ app }) {
   const { go } = app;
   return <div className="wk-card wk-group">
-    <ListRow icon="grid" title="Подборки тренировок" caption="По времени и типу занятия" onClick={() => go('explore')} />
+    <ListRow icon="grid" title="Подборки тренировок" caption="По времени и типу занятия" onClick={app.openCatalog} />
     <ListRow icon="profile" title="Профиль и настройки" onClick={() => go('profile')} />
   </div>;
 }

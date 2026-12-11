@@ -352,6 +352,7 @@ test('loads account code only when opening the profile', async ({ page }) => {
   expect(chunks()).toEqual([]);
   await page.getByRole('button', { name: 'Профиль', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Профиль', exact: true })).toBeVisible();
+  await expect(page.getByText(/^Версия приложения \d+\.\d+\.\d+$/)).toBeVisible();
   expect(chunks()).toHaveLength(1);
   expect(chunks()[0]).toMatch(/\/Account-.*\.js$/);
 });

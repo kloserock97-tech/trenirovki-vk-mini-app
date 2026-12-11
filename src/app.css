@@ -177,6 +177,7 @@
 .wk-account__content > * { flex: none; }
 .wk-account__footer { flex: none; padding: 16px 24px calc(var(--wk-safe-bottom, 0px) + 16px); background: var(--wk-bg-screen); }
 .wk-profile__section { display: grid; gap: 4px; }
+.wk-profile__version { padding-inline: 4px; color: var(--wk-text-secondary); font: var(--wk-type-caption); }
 .wk-profile__section h2, .wk-account__measurements h2 { font: var(--wk-type-day-title); letter-spacing: var(--wk-tracking-title); }
 .wk-profile__rows { box-shadow: none; padding: 0 16px; }
 .wk-profile__rows .wk-list-row { min-height: 74px; gap: 16px; }

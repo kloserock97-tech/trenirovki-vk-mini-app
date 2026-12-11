@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { version as appVersion } from '../../package.json';
 import { Button, IconButton } from './Button';
 import { EmptyList, ListRow } from './Cards';
 import { Icon } from './Icon';
@@ -50,6 +51,7 @@ export function ProfileScreen({ app }) {
           onClick={() => go('measurements')} />
       </div>
     </section>
+    <p className="wk-profile__version">Версия приложения {appVersion}</p>
   </AccountPage>;
 }
 

@@ -13,20 +13,42 @@ const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8'
 const readJson = filename => JSON.parse(readFileSync(filename, 'utf8'));
 const sha256 = filename => createHash('sha256').update(readFileSync(filename)).digest('hex');
 
+const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const appVersion = readJson(path.join(root, 'package.json')).version;
+const compareVersions = (first, second) => {
+  const [a, b, c] = first.split('.').map(Number);
+  const [x, y, z] = second.split('.').map(Number);
+  return a - x || b - y || c - z;
+};
+
 function currentRelease() {
+  if (!versionPattern.test(appVersion)) throw new Error('Укажите версию приложения в формате major.minor.patch в package.json.');
+  const lock = readJson(path.join(root, 'package-lock.json'));
+  if (lock.version !== appVersion || lock.packages[''].version !== appVersion) {
+    throw new Error('Версии в package.json и package-lock.json должны совпадать.');
+  }
   if (git('status', '--porcelain')) throw new Error('Для релиза нужен чистый рабочий каталог.');
   const commit = git('rev-parse', 'HEAD');
   const [remoteCommit] = git('ls-remote', '--exit-code', 'origin', releaseRef).split(/\s+/);
   if (commit !== remoteCommit) throw new Error('Возьмите последний коммит origin/release/vk перед публикацией.');
-  const published = git('ls-remote', '--tags', 'origin', 'refs/tags/vk-*');
+  const published = git('ls-remote', '--tags', 'origin', 'refs/tags/vk-*', 'refs/tags/app-v*');
   const tags = [...published.matchAll(/^([a-f\d]+)\s+refs\/tags\/vk-(dev|prod)-(\d+)\^\{\}$/gm)];
+  let publishedProd = false;
   for (const environment of ['dev', 'prod']) {
     const latest = tags.filter(tag => tag[2] === environment).sort((a, b) => Number(b[3]) - Number(a[3]))[0];
     if (!latest) continue;
+    if (environment === 'prod') publishedProd = latest[1] === commit;
     try { git('merge-base', '--is-ancestor', latest[1], commit); }
     catch { throw new Error('Кандидат должен содержать исходник последней выкладки ' + environment + '.'); }
   }
-  return commit;
+  const versionTags = [...published.matchAll(/^([a-f\d]+)\s+refs\/tags\/app-v([\d.]+)\^\{\}$/gm)]
+    .filter(tag => versionPattern.test(tag[2]));
+  const latestVersion = versionTags.sort((a, b) => compareVersions(b[2], a[2]))[0];
+  const versionTag = versionTags.find(tag => tag[2] === appVersion);
+  if (latestVersion && (compareVersions(appVersion, latestVersion[2]) < 0 || (versionTag && versionTag[1] !== commit))) {
+    throw new Error('Версия ' + appVersion + ' уже занята. Укажите номер выше ' + latestVersion[2] + ' для новой сборки.');
+  }
+  return { commit, versionReserved: Boolean(versionTag), publishedProd };
 }
 
 async function verifyHosting(endpoint, commit) {
@@ -35,7 +57,7 @@ async function verifyHosting(endpoint, commit) {
     const response = await fetch(manifest, { cache: 'no-store', signal: AbortSignal.timeout(8000) }).catch(() => null);
     if (response?.ok) {
       const live = await response.json().catch(() => null);
-      if (live?.commit === commit) return;
+      if (live?.commit === commit && live.appVersion === appVersion) return;
     }
     await new Promise(resolve => setTimeout(resolve, 2000));
   }
@@ -76,9 +98,9 @@ function upload(directory, environment) {
 }
 
 async function release(environment) {
-  const commit = currentRelease();
+  const { commit, versionReserved, publishedProd } = currentRelease();
   if (environment === 'check') {
-    console.log('Актуальный коммит VK', commit);
+    console.log('Версия приложения', appVersion, '· актуальный коммит VK', commit);
     return;
   }
   const directory = path.join(root, '.vk-release', commit);
@@ -91,14 +113,14 @@ async function release(environment) {
 
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   if (environment === 'dev') {
-    if (existsSync(devReceipt)) throw new Error('Из этого коммита уже выпущен dev. Используйте его архив для prod.');
+    if (versionReserved || existsSync(devReceipt)) throw new Error('Версия ' + appVersion + ' уже опубликована в dev. Используйте её архив для prod.');
     execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--outDir', dist, '--emptyOutDir'], { cwd: root, stdio: 'inherit' });
-    writeFileSync(path.join(dist, 'release.json'), JSON.stringify({ commit }) + '\n');
+    writeFileSync(path.join(dist, 'release.json'), JSON.stringify({ commit, appVersion }) + '\n');
   } else {
-    if (existsSync(prodReceipt)) throw new Error('Из этого коммита уже выпущен prod. Проверьте запись о выкладке.');
-    if (!existsSync(devReceipt) || !existsSync(bundle)) throw new Error('Сначала опубликуйте этот коммит в dev.');
+    if (publishedProd || existsSync(prodReceipt)) throw new Error('Из этого коммита уже выпущен prod. Проверьте запись о выкладке.');
+    if (!versionReserved || !existsSync(devReceipt) || !existsSync(bundle)) throw new Error('Сначала опубликуйте этот коммит в dev.');
     const dev = readJson(devReceipt);
-    if (dev.commit !== commit || dev.archiveSha256 !== sha256(bundle)) throw new Error('Архив отличается от подтверждённой dev-сборки.');
+    if (dev.commit !== commit || dev.appVersion !== appVersion || dev.archiveSha256 !== sha256(bundle)) throw new Error('Архив отличается от подтверждённой dev-сборки.');
     await verifyHosting(dev.endpoint, commit);
     config.bundleFile = './build.zip';
   }
@@ -106,17 +128,22 @@ async function release(environment) {
   writeFileSync(path.join(directory, 'vk-hosting-config.json'), JSON.stringify({
     ...config, static_path: 'dist', update_dev: environment === 'dev', update_prod: environment === 'production', noprompt: true,
   }, null, 2) + '\n');
-  currentRelease();
+  const latest = currentRelease();
+  if (environment === 'dev' && latest.versionReserved) throw new Error('Версия приложения уже занята другой выкладкой.');
+  if (environment === 'production' && latest.publishedProd) throw new Error('Этот коммит уже опубликован в prod.');
   const result = await upload(directory, environment);
-  const receipt = { ...result, commit, environment, archiveSha256: sha256(bundle), publishedAt: new Date().toISOString() };
+  const receipt = { ...result, appVersion, commit, environment, archiveSha256: sha256(bundle), publishedAt: new Date().toISOString() };
   const receiptPath = environment === 'dev' ? devReceipt : prodReceipt;
   writeFileSync(receiptPath, JSON.stringify(receipt, null, 2) + '\n');
   await verifyHosting(result.endpoint, commit);
   const tag = 'vk-' + (environment === 'dev' ? 'dev' : 'prod') + '-' + result.version;
-  git('-c', 'user.name=VK Release', '-c', 'user.email=release@users.noreply.github.com',
-    'tag', '-a', tag, commit, '-m', JSON.stringify(receipt, null, 2));
-  git('push', 'origin', 'refs/tags/' + tag);
-  console.log('Подтверждённый релиз', tag, result.endpoint);
+  const tags = environment === 'dev' ? [tag, 'app-v' + appVersion] : [tag];
+  for (const name of tags) {
+    git('-c', 'user.name=VK Release', '-c', 'user.email=release@users.noreply.github.com',
+      'tag', '-a', name, commit, '-m', JSON.stringify(receipt, null, 2));
+  }
+  git('push', '--atomic', 'origin', ...tags.map(name => 'refs/tags/' + name));
+  console.log('Подтверждённый релиз', appVersion, tag, result.endpoint);
 }
 
 const mode = process.argv[2];

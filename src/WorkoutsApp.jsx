@@ -907,12 +907,9 @@ function Complex({ app }) {
           onClick={() => setSheet('technique:' + m.id)} />)}
       </section>
     </ElasticScroll>
-    <div className={catalog ? 'wk-sticky-cta wk-sticky-cta--catalog' : 'wk-sticky-cta'}>
+    <div className="wk-sticky-cta">
       {view?.forSchedule ? <Button block onClick={() => app.chooseScheduleComplex(p.key)}>Выбрать для расписания</Button>
-        : catalog ? <>
-          <Button block aria-label="Начать тренировку" onClick={() => startRun(p.key)}>Начать</Button>
-          <Button block variant="secondary" icon="calendar" aria-label="Добавить в календарь" onClick={() => setSheet('place')}>В календарь</Button>
-        </>
+        : catalog ? <Button block icon="calendar" onClick={() => setSheet('place')}>Добавить в календарь</Button>
         : future ? <Button block onClick={() => app.manageSession(session)}>Управлять занятием</Button>
         : resumeEntry ? <Button block onClick={() => app.resumeRun({ ...session.entry, sessionId: session.id })}>Продолжить тренировку</Button>
           : <Button block onClick={() => session?.status === 'done' ? startRun(p.key) : startRun(p.key, view?.day ?? undefined, null, view?.sessionId)}>
@@ -1207,8 +1204,8 @@ function SavedCollections({ app }) {
   return <Screen app={app} className="wk-screen--account" onBack={back}>
     <ScreenHeader title="Сохранённые" onBack={back} />
     <ElasticScroll className="wk-screen__scroll" contentClassName="wk-explore__content">
-      {results.length ? <section className="wk-section">{results.map(p =>
-        <CollectionCard key={p.key} image={p.thumb} title={p.title} caption={p.meta} right={p.focus === 'balance'}
+      {results.length ? <section className="wk-catalog__cards">{results.map(p =>
+        <CollectionCard key={p.key} image={p.cover} title={p.title} caption={p.meta} right={p.focus === 'balance'}
           onClick={() => openComplex(p.key, null, null, false, 'catalog')} action={<IconButton icon="heart" variant="plain" label={'Убрать из сохранённых: ' + p.title}
             size={40} className="wk-collection-card__favorite" onClick={() => toggleSaved(p.key)} />} />)}</section>
         : <>

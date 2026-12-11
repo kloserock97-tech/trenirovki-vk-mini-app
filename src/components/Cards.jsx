@@ -152,11 +152,12 @@ export function ScheduledCard({ image, overline, title, caption, action = 'На�
   </div>;
 }
 
-export function CollectionCard({ image, title, caption, right, onClick, action }) {
+export function CollectionCard({ image, title, caption, right, onClick, action, showChevron = false }) {
   return <article className="wk-collection-card">
-    <motion.button type="button" className="wk-collection-card__main" data-right={right || undefined} onClick={onClick} whileTap={{ scale: 0.98 }}>
+    <motion.button type="button" className="wk-collection-card__main" data-right={right || undefined} data-chevron={showChevron || undefined} onClick={onClick} whileTap={{ scale: 0.98 }}>
       <img src={image} alt="" draggable={false} />
       <span><strong>{title}</strong><span className="wk-caption">{caption}</span></span>
+      {showChevron && <Icon name="chevron-right" size={18} className="wk-collection-card__chevron" />}
     </motion.button>
     {action}
   </article>;
@@ -229,9 +230,8 @@ export function ComplexCover({ image, overline, title, tags = [], children, onBa
     <div className="wk-cover__bar">
       {onBack ? <IconButton icon="arrow-left" label="Назад" variant="frost" onClick={onBack} /> : <span />}
       <span className="wk-cover__actions">
-        {onLike && <motion.button type="button" className="wk-icon-button wk-icon-button--frost" aria-pressed={liked} aria-label={liked ? 'Убрать из избранного' : 'В избранное'}
-          whileTap={{ scale: 0.85 }} animate={liked ? { scale: [1, 1.25, 1] } : { scale: 1 }} transition={pop} onClick={() => { haptic.tap(); onLike(); }}>
-          <Icon name="heart" size={22} fill={liked ? 'currentColor' : 'none'} /></motion.button>}
+        {onLike && <IconButton icon="heart" variant="plain" className="wk-cover__favorite" aria-pressed={liked}
+          label={liked ? 'Убрать из избранного' : 'В избранное'} onClick={onLike} />}
         {onShare && <IconButton icon="share" label="Поделиться" variant="frost" onClick={onShare} />}
       </span>
     </div>

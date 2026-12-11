@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Button, IconButton } from './components/Button';
-import { CollectionCard, ExerciseRow, SessionRow } from './components/Cards';
+import { CollectionCard, ExerciseRow } from './components/Cards';
 import { ElasticScroll } from './components/ElasticScroll';
 import { Icon } from './components/Icon';
 import { Screen, ScreenHeader } from './components/Screen';
@@ -20,7 +20,20 @@ export const catalogSorts = [
 
 export const collectionCount = n => n + ' ' + pluralize(n, 'комплекс', 'комплекса', 'комплексов');
 
-const featured = ['warmup-morning-5', 'seated-break-5', 'body-start-8'];
+const collections = [
+  {
+    id: 'short', title: 'Короткие тренировки', description: 'До 10 минут',
+    matches: plan => plan.minutes <= 10, featured: ['warmup-morning-5', 'seated-break-5'],
+  },
+  {
+    id: 'supported', title: 'Тренировки с опорой', description: 'Понадобится стена или устойчивая опора',
+    matches: plan => plan.usesSupport, featured: ['strength-wall-8', 'balance-support-8'],
+  },
+  {
+    id: 'longer', title: 'Тренировки от 12 минут', description: 'От 12 до 20 минут',
+    matches: plan => plan.minutes >= 12, featured: ['strength-mat-12', 'body-20'],
+  },
+];
 const previewCount = 3;
 const listTitles = {
   'catalog-topics': 'Все темы',
@@ -42,12 +55,13 @@ export function showCatalogControls(screen, exploreTopic) {
 export function collectionResults(app, sort = app.sort) {
   const { state, screen, exploreTopic, exploreShort, exploreNoMat, exploreSupport, exploreQuery } = app;
   const scope = screen === 'explore' || screen === 'catalog-topics' ? null : exploreTopic;
-  const shortOnly = exploreShort || scope === 'short';
+  const collection = collections.find(item => item.id === scope);
+  const inScope = collection?.matches ?? (plan => !scope || scope === 'all' || plan.focus === scope);
   const words = queryWords(exploreQuery);
   const { compare } = catalogSorts.find(item => item.id === sort) ?? catalogSorts[0];
   return searchablePlans.filter(({ plan, searchText }) =>
-    (!scope || scope === 'all' || scope === 'short' || plan.focus === scope) &&
-    (!shortOnly || plan.minutes <= 10) &&
+    inScope(plan) &&
+    (!exploreShort || plan.minutes <= 10) &&
     (!exploreNoMat || !plan.needsMat) &&
     (!exploreSupport || plan.usesSupport) &&
     words.every(word => searchText.includes(word)))
@@ -63,22 +77,23 @@ export function WorkoutCatalog({ app }) {
   const listExercises = screen === 'catalog-exercises';
   const scopedTopic = topics.find(item => item.id === exploreTopic);
   const topic = screen === 'catalog-topic' ? scopedTopic : null;
-  const shortList = screen === 'catalog-topic' && exploreTopic === 'short';
+  const scopedCollection = collections.find(item => item.id === exploreTopic);
+  const collection = screen === 'catalog-topic' ? scopedCollection : null;
   const controls = showCatalogControls(screen, exploreTopic);
   const searching = Boolean(exploreQuery.trim());
   const overview = screen === 'explore' && !hasCatalogControls;
   const results = collectionResults(app);
   const words = queryWords(exploreQuery);
-  const exercises = topic || shortList || listExercises || searching ? [...new Map(results.flatMap(plan => plan.moves)
+  const exercises = topic || collection || listExercises || searching ? [...new Map(results.flatMap(plan => plan.moves)
     .filter(move => words.every(word => normalized(move.name).includes(word)))
     .map(move => [move.id, move])).values()] : [];
   const previewPlans = topic && !hasCatalogControls && results.length > previewCount;
   const previewExercises = !listExercises && !searching && exercises.length > previewCount;
   const visiblePlans = previewPlans ? results.slice(0, previewCount) : results;
   const visibleExercises = previewExercises ? exercises.slice(0, previewCount) : exercises;
-  const title = topic?.title ?? listTitles[screen] ?? (shortList ? 'Короткие тренировки' : controls ? catalogTitle : 'Все комплексы');
-  const description = topic?.description ??
-    ((listPlans || listExercises) && (scopedTopic?.title ?? (exploreTopic === 'short' ? 'Короткие тренировки' : null)));
+  const title = topic?.title ?? collection?.title ?? listTitles[screen] ?? (controls ? catalogTitle : 'Все комплексы');
+  const description = topic?.description ?? collection?.description ??
+    ((listPlans || listExercises) && (scopedTopic?.title ?? scopedCollection?.title));
   const openPlan = plan => openComplex(plan.key, null, null, false, 'catalog');
 
   return <Screen app={app} className="wk-screen--account wk-catalog" onBack={goBackInApp}>
@@ -100,13 +115,13 @@ export function WorkoutCatalog({ app }) {
         </div>
       </section>}
       {overview && <>
-        <section className="wk-catalog__section" aria-labelledby="catalog-quick-start">
+        {collections.map(item => <section key={item.id} className="wk-catalog__section" aria-labelledby={'catalog-' + item.id}>
           <div className="wk-catalog__section-head">
-            <h2 id="catalog-quick-start">Короткие тренировки</h2>
-            <button type="button" className="wk-link" aria-label="Все короткие тренировки" onClick={() => openTopic('short')}>Все</button>
+            <h2 id={'catalog-' + item.id}>{item.title}</h2>
+            <button type="button" className="wk-link" aria-label={'Все ' + item.title.toLowerCase()} onClick={() => openTopic(item.id)}>Все</button>
           </div>
-          <CatalogRows items={featured.map(key => plans[key])} onOpen={openPlan} />
-        </section>
+          <CatalogCards items={item.featured.map(key => plans[key])} onOpen={openPlan} />
+        </section>)}
         <Button variant="secondary" block onClick={() => openTopic('all')}>Все комплексы</Button>
       </>}
       {!overview && !listTopics && !listExercises && <section className="wk-catalog__section" aria-labelledby="catalog-results">
@@ -117,7 +132,7 @@ export function WorkoutCatalog({ app }) {
           {previewPlans && <button type="button" className="wk-link" aria-label="Все комплексы темы"
             onClick={() => go('catalog-plans')}>Все</button>}
         </div>
-        {results.length ? <CatalogRows items={visiblePlans} onOpen={openPlan} /> :
+        {results.length ? <CatalogCards items={visiblePlans} onOpen={openPlan} /> :
           <div className="wk-catalog__empty">
             <p>Попробуйте другой запрос или сбросьте условия.</p>
             <Button variant="secondary" size="medium" onClick={resetCatalogControls}>Сбросить условия</Button>
@@ -155,22 +170,22 @@ function CatalogControls({ app }) {
           input.current?.focus();
         }} />}
       </div>
-      <IconButton icon="sort" size={48} aria-haspopup="dialog" aria-pressed={Boolean(sort)}
+      <IconButton icon="sort" variant="outline" aria-haspopup="dialog" aria-pressed={Boolean(sort)}
         label={'Сортировка: ' + (catalogSorts.find(item => item.id === sort)?.label ?? 'По умолчанию')}
         onClick={() => setSheet('sort')} />
     </div>
     <div className="wk-catalog__chips" role="group" aria-label="Условия тренировки">
-      <ChoiceChip selected={!hasCatalogControls} onClick={resetCatalogControls}>Все</ChoiceChip>
-      <ChoiceChip selected={exploreShort} onClick={() => setExploreShort(!exploreShort)}>До 10 мин</ChoiceChip>
-      <ChoiceChip selected={exploreNoMat} onClick={() => setExploreNoMat(!exploreNoMat)}>Без коврика</ChoiceChip>
-      <ChoiceChip selected={exploreSupport} onClick={() => setExploreSupport(!exploreSupport)}>С опорой</ChoiceChip>
+      <ChoiceChip showCheck={false} selected={!hasCatalogControls} onClick={resetCatalogControls}>Все</ChoiceChip>
+      <ChoiceChip showCheck={false} selected={exploreShort} onClick={() => setExploreShort(!exploreShort)}>До 10 мин</ChoiceChip>
+      <ChoiceChip showCheck={false} selected={exploreNoMat} onClick={() => setExploreNoMat(!exploreNoMat)}>Без коврика</ChoiceChip>
+      <ChoiceChip showCheck={false} selected={exploreSupport} onClick={() => setExploreSupport(!exploreSupport)}>С опорой</ChoiceChip>
     </div>
   </div>;
 }
 
-function CatalogRows({ items, onOpen }) {
-  return <div className="wk-catalog__rows">
-    {items.map(plan => <SessionRow key={plan.key} image={plan.thumb} title={plan.title}
+function CatalogCards({ items, onOpen }) {
+  return <div className="wk-catalog__cards">
+    {items.map(plan => <CollectionCard key={plan.key} image={plan.cover} title={plan.title} showChevron
       caption={plan.minutes + ' мин' + (plan.setupLabel ? ' · ' + plan.setupLabel : '')}
       onClick={() => onOpen(plan)} />)}
   </div>;

@@ -1207,7 +1207,7 @@ function SavedCollections({ app }) {
       {results.length ? <section className="wk-catalog__cards">{results.map(p =>
         <CollectionCard key={p.key} image={p.cover} title={p.title} caption={<CatalogCardMeta plan={p} exercises />} right={p.focus === 'balance'}
           imageAnchor={p.needsMat ? 'center' : undefined} onClick={() => openComplex(p.key, null, null, false, 'catalog')} action={<IconButton icon="heart" variant="plain" label={'Убрать из сохранённых: ' + p.title}
-            size={40} iconSize={30} className="wk-collection-card__favorite" onClick={() => toggleSaved(p.key)} />} />)}</section>
+            size={40} iconSize={30} className="wk-collection-card__favorite" aria-pressed="true" feedback={haptic.select} onClick={() => toggleSaved(p.key)} />} />)}</section>
         : <>
           <div className="wk-saved-empty"><Icon name="heart" size={32} /><h2>Пока ничего не сохранено</h2>
             <p className="wk-secondary-sm">Нажмите на сердце в карточке комплекса, чтобы вернуться к нему позже.</p></div>

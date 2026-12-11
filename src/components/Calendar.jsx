@@ -1,7 +1,7 @@
 import { useId, useRef } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { Icon, WorkoutKindIcon } from './Icon';
-import { Button } from './Button';
+import { Button, IconButton } from './Button';
 import { SessionRow } from './Cards';
 import { Tooltip } from './Popup';
 import { weekdayShort, weekdayTitle } from '../calendar';
@@ -160,8 +160,8 @@ export function MonthCalendar({ title, weeks, selected, onSelect, onPrev, onNext
         <motion.h2 key={title} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>{title}</motion.h2>
       </AnimatePresence>
       {(onPrev || onNext) && <div className="wk-month__nav">
-        <motion.button type="button" whileTap={tapSmall} className="wk-icon-button wk-icon-button--plain" aria-label="Предыдущий месяц" onClick={onPrev} disabled={!onPrev}><Icon name="chevron-left" size={22} /></motion.button>
-        <motion.button type="button" whileTap={tapSmall} className="wk-icon-button wk-icon-button--plain" aria-label="Следующий месяц" onClick={onNext} disabled={!onNext}><Icon name="chevron-right" size={22} /></motion.button>
+        <IconButton icon="chevron-left" label="Предыдущий месяц" variant="plain" size={40} corner="rounded" onClick={onPrev} disabled={!onPrev} />
+        <IconButton icon="chevron-right" label="Следующий месяц" variant="plain" size={40} corner="rounded" onClick={onNext} disabled={!onNext} />
       </div>}
     </header>
     <div className="wk-month__weekdays" aria-hidden="true">{weekdayTitle.map(d => <span key={d}>{d}</span>)}</div>

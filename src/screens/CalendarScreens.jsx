@@ -186,7 +186,7 @@ function TodayWithPlan({ app, planSaved, firstPlan }) {
     <div className="wk-session-stack">
       <AnimatePresence initial={false}>{todaysSessions.filter(session => session !== featured).map(session => <WorkoutRow key={session.id} app={app} session={session} swipeScope="today"
         resumeVariant={session === primaryResume ? 'primary' : 'secondary'}
-        action={session.status === 'planned' ? <SessionMenu session={session} onClick={() => manageSession(session)} /> : undefined} />)}</AnimatePresence>
+        action={session.status === 'planned' ? <SessionMenu session={session} compact onClick={() => manageSession(session)} /> : undefined} />)}</AnimatePresence>
     </div>
     {!todaysSessions.length && <p className="wk-secondary-sm">Сегодня без тренировки</p>}
   </ScheduleSection>;
@@ -269,7 +269,7 @@ function SelectedDay({ app, date }) {
       <div className="wk-session-stack">
         <AnimatePresence initial={false}>{sessions.map(session => <WorkoutRow key={session.id} ref={session.id === upcomingTarget ? destination : undefined}
           app={app} session={session} swipeScope="week" resumeVariant={single ? 'primary' : 'secondary'}
-          action={session.status === 'planned' ? <SessionMenu session={session} onClick={() => manageSession(session)} /> : undefined}
+          action={session.status === 'planned' ? <SessionMenu session={session} compact onClick={() => manageSession(session)} /> : undefined}
           onMove={session.status === 'missed' ? () => manageSession(session) : undefined}
           moveVariant={single ? 'primary' : 'secondary'} />)}</AnimatePresence>
       </div>
@@ -334,7 +334,7 @@ export function MonthLayer({ app }) {
     className="wk-month-layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
     <div className="wk-month-layer__backdrop" onClick={closeMonth} aria-hidden="true" />
     <motion.div className="wk-month-bar" initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={spring}>
-      <IconButton icon="close" label="Свернуть календарь" variant="surface" onClick={closeMonth} />
+      <IconButton icon="close" label="Свернуть календарь" variant="surface" size={40} corner="rounded" onClick={closeMonth} />
       <CalendarToday surface onClick={() => {
         setMonthDir(-Math.sign(monthOffset)); setMonthOffset(0);
         if (!moving) setMovedHint(null);

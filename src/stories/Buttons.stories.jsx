@@ -80,11 +80,12 @@ export const IconButtons = {
   render: () => <>
     <Gallery title="Скруглённые квадраты">
       <Specimen label="Управление занятием · 40 px"><IconButton icon="more" size={40} corner="rounded" label="Управлять занятием" /></Specimen>
-      <Specimen label="Закрыть шторку · 44 px"><IconButton icon="close" corner="rounded" label="Закрыть" /></Specimen>
+      <Specimen label="Закрыть шторку · 40 px"><IconButton icon="close" size={40} corner="rounded" label="Закрыть" /></Specimen>
+      <Specimen label="Назад в шторке · 40 px"><IconButton icon="chevron-left" size={40} corner="rounded" label="Назад" /></Specimen>
     </Gallery>
     <Gallery title="Круглые и плавающие">
       <Specimen label="Меню занятия"><IconButton icon="more" label="Управлять занятием" /></Specimen>
-      <Specimen label="На поверхности"><IconButton icon="close" label="Свернуть календарь" variant="surface" /></Specimen>
+      <Specimen label="На поверхности"><IconButton icon="profile-bell" label="Уведомления" variant="surface" /></Specimen>
       <Specimen label="Светлое стекло" surface="photo"><IconButton icon="share" label="Поделиться" variant="frost" /></Specimen>
       <Specimen label="Без фона"><IconButton icon="profile" label="Профиль" variant="plain" /></Specimen>
       <Specimen label="Навигация плеера · 52 px">

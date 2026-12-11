@@ -3,7 +3,7 @@ import minus from '../assets/measurements/minus.svg';
 import plus from '../assets/measurements/plus.svg';
 import rulerDots from '../assets/measurements/ruler-dots.svg';
 import rulerIndicator from '../assets/measurements/ruler-indicator.svg';
-import { Button } from './Button';
+import { Button, IconButton } from './Button';
 import { Sheet, SheetFooter } from './Sheet';
 
 const minimum = 1;
@@ -20,15 +20,15 @@ export function MeasurementSheet({ name, unit, value, step, onChange, onClose, o
     footer={<SheetFooter divider={false} primary="Готово" onPrimary={onConfirm} />}>
     <div className="wk-measurement-picker">
       <div className="wk-measurement-picker__readout">
-        <Button variant="secondary" corner="rounded" className="wk-measurement-picker__step"
-          aria-label="Уменьшить" disabled={value <= minimum} onClick={() => select(value - step)}>
+        <IconButton size={40} corner="rounded" className="wk-measurement-picker__step"
+          label="Уменьшить" disabled={value <= minimum} onClick={() => select(value - step)}>
           <img src={minus} alt="" />
-        </Button>
+        </IconButton>
         <p><strong data-long={formatted.length > 4 || undefined}>{formatted}</strong><span>{unit}</span></p>
-        <Button variant="secondary" corner="rounded" className="wk-measurement-picker__step"
-          aria-label="Увеличить" disabled={value >= maximum} onClick={() => select(value + step)}>
+        <IconButton size={40} corner="rounded" className="wk-measurement-picker__step"
+          label="Увеличить" disabled={value >= maximum} onClick={() => select(value + step)}>
           <img src={plus} alt="" />
-        </Button>
+        </IconButton>
       </div>
       <div className="wk-measurement-picker__ruler" role="slider" tabIndex={0}
         aria-label={name + ', ' + unit} aria-valuemin={minimum / 100} aria-valuemax={maximum / 100}

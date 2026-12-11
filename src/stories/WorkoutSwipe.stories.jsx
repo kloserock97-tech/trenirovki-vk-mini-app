@@ -55,7 +55,7 @@ function Session({ row, todayView, swiped, onMenu, onMove, onDetails }) {
   if (featured) return <ScheduledCard image={plan.thumb} overline={overline} title={plan.title}
     caption={plan.meta} onOpen={onDetails} onDetails={onDetails} onMore={onMenu} swiped={swiped} />;
   const menu = !missed && !done && <IconButton icon="more" label={'Действия · ' + plan.title}
-    corner="rounded" aria-haspopup="dialog" data-swipe-menu="" onClick={onMenu} />;
+    size={40} corner="rounded" aria-haspopup="dialog" data-swipe-menu="" onClick={onMenu} />;
   const move = missed && <Button variant="secondary" size="compact" onClick={onMove}>Перенести</Button>;
   return <SessionRow image={plan.thumb} overline={overline} title={plan.title} caption={plan.meta}
     status={row.status} onClick={missed ? undefined : onDetails} showChevron={done} action={move || menu} />;

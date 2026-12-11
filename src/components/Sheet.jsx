@@ -14,9 +14,10 @@ export function SheetHeader({ title, onClose, onBack, divider = true, id, onDrag
     style={onDragStart ? { touchAction: 'none', cursor: 'grab' } : undefined}>
     <span className="wk-sheet-header__grabber" aria-hidden="true" />
     <div className="wk-sheet-header__bar">
-      {onBack ? <span onPointerDown={event => event.stopPropagation()}><IconButton icon="chevron-left" label="Назад" onClick={onBack} /></span> : <span />}
+      {onBack ? <IconButton icon="chevron-left" label="Назад" size={40} corner="rounded"
+        onPointerDown={event => event.stopPropagation()} onClick={onBack} /> : <span />}
       <h2 id={id}>{title}</h2>
-      {onClose ? <IconButton icon="close" label="Закрыть" corner="rounded"
+      {onClose ? <IconButton icon="close" label="Закрыть" size={40} corner="rounded"
         onPointerDown={event => event.stopPropagation()} onClick={onClose} /> : <span />}
     </div>
   </header>;

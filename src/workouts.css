@@ -598,6 +598,8 @@ button.wk-session-row__body { cursor: pointer; }
 .wk-cancelled__text { min-width: 0; flex: 1; display: grid; gap: 1px; color: var(--wk-text-secondary); }
 .wk-cancelled__text strong { font: var(--wk-type-row-title); font-size: 14px; overflow-wrap: anywhere; }
 .wk-cancelled__row > :is(.wk-button, .wk-icon-button) { flex: none; }
+.wk-cancelled__row > .wk-button { padding-inline: 8px; }
+.wk-cancelled__hint { margin: 6px 0 4px auto; --wk-tooltip-arrow: calc(100% - 84px); }
 @keyframes wk-session-highlight {
   0%, 35% { box-shadow: inset 0 0 0 2px var(--wk-accent); background-color: var(--wk-accent-soft); }
   to { box-shadow: inset 0 0 0 2px transparent; }

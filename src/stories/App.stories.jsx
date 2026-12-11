@@ -325,6 +325,7 @@ export const TripleToday = {
 };
 export const FullDayWithCancellation = {
   name: 'Три занятия · отменённое можно вернуть после освобождения места',
+  parameters: { fitPhone: true },
   args: { initialState: { ...triple, cancelledSessions: { [today]: [
     { sessionId: 'cancelled-balance', key: 'balance-15', oneOff: true, reminder: 'off' },
   ] } } },

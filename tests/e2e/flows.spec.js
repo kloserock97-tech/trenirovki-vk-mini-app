@@ -68,8 +68,22 @@ test('moves a scheduled session, undoes the move, and restores a cancellation', 
 test('opens details from the featured card and keeps a cancellation on a full day', async ({ page }) => {
   await page.goto(story('full-day-with-cancellation'));
   const cancelled = page.getByRole('region', { name: 'Отменённые занятия' });
-  await expect(cancelled.getByText(/На этот день уже записано три занятия/)).toBeVisible();
-  await expect(cancelled.getByRole('button', { name: /^Вернуть занятие:/ })).toBeDisabled();
+  const restore = cancelled.getByRole('button', { name: /^Вернуть занятие:/ });
+  await expect(restore).toBeDisabled();
+  await expect(restore).toHaveAccessibleDescription(/Освободите место, чтобы вернуть это занятие/);
+  await expect(cancelled.getByRole('note').getByText(/уже запланировано три занятия/)).toBeVisible();
+  const smallCardMenu = page.getByRole('button', { name: 'Управлять занятием: Занятие на всё тело', exact: true });
+  await expect(smallCardMenu).toHaveAttribute('data-corner', 'rounded');
+  await expect(smallCardMenu).toHaveAttribute('data-size', '40');
+  await smallCardMenu.click();
+  const menu = page.getByRole('dialog');
+  const close = menu.getByRole('button', { name: 'Закрыть', exact: true });
+  await expect(close).toHaveAttribute('data-corner', 'rounded');
+  await expect(close).toHaveAttribute('data-size', '40');
+  await menu.getByRole('button', { name: /^Отменить занятие/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Отменить занятие', exact: true }).click();
+  await expect(cancelled.getByRole('note')).toHaveCount(0);
+  await expect(cancelled.getByRole('button', { name: /^Вернуть занятие: Подвижность/ })).toBeEnabled();
   await expect(page.getByText('Повторить последнее занятие', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /Открыть занятие: Занятие на всё тело/ }).click();
   await expect(page.getByRole('heading', { name: 'Упражнения', exact: true })).toBeVisible();
@@ -234,6 +248,11 @@ test('edits a measurement in its slider sheet and persists a decimal value', asy
   await expect(weight).toContainText('64 кг');
   await weight.click();
   const sheet = page.getByRole('dialog', { name: 'Вес', exact: true });
+  for (const name of ['Увеличить', 'Уменьшить']) {
+    const step = sheet.getByRole('button', { name, exact: true });
+    await expect(step).toHaveAttribute('data-size', '40');
+    await expect(step).toHaveAttribute('data-corner', 'rounded');
+  }
   const ruler = sheet.getByRole('slider', { name: 'Вес, кг' });
   await expect(ruler).toHaveAttribute('aria-valuenow', '64');
   await ruler.scrollIntoViewIfNeeded();
